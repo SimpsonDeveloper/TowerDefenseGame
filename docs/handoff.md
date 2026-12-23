@@ -137,7 +137,7 @@ sources; crystal topology producing geometry; painted road tiles.
 
 ## 6. How you like to work
 
-- Work happens on `develop`. `master` does not move until something is fully developed and you have
+- Work happens on a feature branch, now `feat/playable-loop`. `master` does not move until something is fully developed and you have
   accepted it.
 - Explicit C# types, never `var`.
 - UI appearance lives in the theme `.tres`, authored in the Godot editor, not set from code.
