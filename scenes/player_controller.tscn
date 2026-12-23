@@ -79,8 +79,9 @@ viewport_path = NodePath("SubViewport")
 
 [node name="PlayerController" type="CharacterBody2D" groups=["Player"]]
 collision_layer = 2
+collision_mask = 129
 script = ExtResource("1_7va2w")
-MoveSpeed = 200.0
+MoveSpeed = 270.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_player")
@@ -93,6 +94,7 @@ script = ExtResource("4_lwvb4")
 HitBox = NodePath("../BreakerHitBox")
 
 [node name="BreakerHitBox" type="Area2D" parent="."]
+collision_mask = 128
 script = ExtResource("5_mfmwq")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BreakerHitBox"]

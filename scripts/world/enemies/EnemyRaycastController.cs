@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.components;
+using towerdefensegame.scripts.player;
 
 namespace towerdefensegame.scripts.world.enemies;
 
@@ -124,6 +125,22 @@ public partial class EnemyRaycastController : CharacterBody2D, IMoveSpeed
     [ExportGroup("Spawn-on-hit")]
     [Export] public EnemyType EnemyType { get; set; }
 
+    /// <summary>
+    /// Knows the way round obstacles: given where the enemy is, where to walk next. With one, the
+    /// enemy always hunts, never loses its target, and needs no raycasts. Without, it relies on
+    /// sight and steering.
+    /// </summary>
+    public System.Func<Vector2, Vector2?> Guide { get; set; }
+
+    /// <summary>Become this enemy. Call before entering the tree.</summary>
+    public void ApplyType(EnemyType type, float speedScale)
+    {
+        EnemyType = type;
+        MoveSpeed = type.MoveSpeed * speedScale;
+        if (type.Sprite != null) Sprite.Texture = type.Sprite;
+        Sprite.Scale *= type.Size;
+    }
+
     // ── Virtual hooks for subclasses ───────────────────────────────────────
 
     protected virtual void OnReady() { }
@@ -228,7 +245,7 @@ public partial class EnemyRaycastController : CharacterBody2D, IMoveSpeed
             NavigationTick();
 
         _steeringTimer -= (float)delta;
-        if (_steeringTimer <= 0f)
+        if (_steeringTimer <= 0f && Guide == null)
         {
             _steeringTimer = SteeringUpdateInterval;
             RecalculateSteering();
@@ -259,6 +276,7 @@ public partial class EnemyRaycastController : CharacterBody2D, IMoveSpeed
             var collision = GetSlideCollision(i);
             if (collision?.GetCollider() is not Node node) continue;
             if (!node.IsInGroup(TargetGroup)) continue;
+            if (node is PlayerController { IsDashing: true }) continue;
 
             if (EnemyType == null)
                 GD.PushWarning($"{Name}: EnemyType not assigned — player hit was not queued.");
@@ -278,6 +296,13 @@ public partial class EnemyRaycastController : CharacterBody2D, IMoveSpeed
         if (DebugDraw) _dbgHits.Clear();
 
         Vector2 targetPos = _target.GlobalPosition;
+        if (Guide != null)
+        {
+            _steeringDestination = Guide(GlobalPosition) ?? targetPos;
+            _desiredVelocity = GlobalPosition.DirectionTo(_steeringDestination) * MoveSpeed;
+            return;
+        }
+
         bool enemySeesTarget = HasLineOfSight(GlobalPosition, targetPos, SightRange);
 
         // Cache for _Draw — physics fields must not be read on the render thread.

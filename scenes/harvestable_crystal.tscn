@@ -7,6 +7,7 @@
 [ext_resource type="Shader" uid="uid://cqtpyfy41g601" path="res://crystal_crack.gdshader" id="6_shdr"]
 
 [node name="HarvestableCrystal" type="StaticBody2D" groups=["nav_obstacle"]]
+collision_layer = 128
 
 [node name="DropSpawner" type="Node2D" parent="."]
 script = ExtResource("1_harvr")

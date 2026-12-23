@@ -50,6 +50,15 @@ Each is a complete run. They share one build and are picked at the title screen.
 A version is three independent choices (`RunVersion`): when waves come, what the overworld throws at
 you, and what crystals power. A part that works in one version can be moved to another.
 
+## How it gets built
+
+In rounds, not in one go. Each round: build something playable, review it with bot runs and video,
+fix what is weak, then you play it. What you say sets the goal for the next round.
+
+| Round | Goal |
+|---|---|
+| 1 | Two Fronts, playable from title to win or loss |
+
 ## Open to interpretation
 
 - Overworld terrain and world generation.

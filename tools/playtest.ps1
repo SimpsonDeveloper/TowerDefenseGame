@@ -5,6 +5,7 @@ Build the game, run the unit tests, then play every scenario. See docs/playtest.
   tools/playtest.ps1 -Scenario WaveArrives   one or more scenarios, comma separated
   tools/playtest.ps1 -Shots                  also render on a hidden desktop and save screenshots
   tools/playtest.ps1 -Watch -Scenario X      play X in a visible window at normal speed
+  tools/playtest.ps1 -Scenario X -Seed 1-8   play X on eight different maps
   tools/playtest.ps1 -List                   list the scenarios
 
 Exit code 0 only if everything passed. Logs and screenshots: .godot/playtest/<scenario>/
@@ -16,11 +17,14 @@ param(
     [switch]$List,
     [switch]$SkipUnit,
     [int]$Parallel = 4,
-    [int]$Seed = 1,          # overworld terrain; another number is another map
+    [string[]]$Seed = @('1'),  # overworld terrain, one map each: 3 or 1,5 or 1-8
     [int]$TimeoutSeconds = 90
 )
 
 $ErrorActionPreference = 'Stop'
+$seeds = @($Seed | ForEach-Object { $_ -split ',' } | ForEach-Object {
+    if ($_ -match '^(\d+)-(\d+)$') { [int]$Matches[1]..[int]$Matches[2] } else { [int]$_ }
+})
 $root = Split-Path $PSScriptRoot -Parent
 $out  = Join-Path $root '.godot\playtest'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -94,6 +98,9 @@ function Show-Result($run) {
     $result = $log | Where-Object { $_ -match '^\[playtest\] RESULT (PASS|FAIL)' } | Select-Object -Last 1
     # An engine error or a C# exception fails the run even when every check passed.
     $errors = @(($log + $err) | Where-Object { $_ -match '^\s*(SCRIPT |USER )?ERROR:|Unhandled exception' } | Select-Object -Unique)
+    # Leaks at exit follow from an earlier error, so they are only worth showing on their own.
+    $causes = @($errors | Where-Object { $_ -notmatch 'leaked at exit|still in use at exit' })
+    if ($causes.Count) { $errors = $causes }
     $ok = $result -match 'RESULT PASS' -and $errors.Count -eq 0 -and -not $run.TimedOut
     $time = '{0:0.0}s' -f $run.Clock.Elapsed.TotalSeconds
 
@@ -105,19 +112,22 @@ function Show-Result($run) {
     if (-not $ok) { $script:failed++; Write-Output "        log: $($run.Dir)\run.log" }
 }
 
-$waiting = New-Object System.Collections.Queue (, $names)
+$plays = @(foreach ($name in $names) { foreach ($s in $seeds) {
+    [pscustomobject]@{ Scenario = $name; Seed = $s; Label = $(if ($seeds.Count -gt 1) { "$name-seed$s" } else { $name }) }
+} })
+$waiting = New-Object System.Collections.Queue (, $plays)
 $running = @()
 $reported = 0
 while ($waiting.Count -or $running.Count) {
     while ($waiting.Count -and $running.Count -lt $Parallel) {
-        $name = $waiting.Dequeue()
-        $dir = Join-Path $out $name
+        $play = $waiting.Dequeue()
+        $dir = Join-Path $out $play.Label
         New-Item -ItemType Directory -Force $dir | Out-Null
         Get-ChildItem $dir -Filter *.png | Remove-Item   # last run's screenshots, written by this tool
         $watchFlag = if ($Watch) { '--watch' } else { '' }
-        $arguments = "$mode --path . $scene -- $watchFlag --seed=$Seed --scenario=$name `"--out=$($dir -replace '\\', '/')`""
+        $arguments = "$mode --path . $scene -- $watchFlag --seed=$($play.Seed) --scenario=$($play.Scenario) `"--out=$($dir -replace '\\', '/')`""
         $running += [pscustomobject]@{
-            Name = $name; Dir = $dir; TimedOut = $false; Clock = [Diagnostics.Stopwatch]::StartNew()
+            Name = $play.Label; Dir = $dir; TimedOut = $false; Clock = [Diagnostics.Stopwatch]::StartNew()
             Process = Start-Godot $arguments "$dir\run"
         }
     }
@@ -139,7 +149,7 @@ while ($waiting.Count -or $running.Count) {
     $running = $still
 }
 
-if ($reported -ne $names.Count) { $failed++; Write-Output "only $reported of $($names.Count) scenarios reported" }
+if ($reported -ne $plays.Count) { $failed++; Write-Output "only $reported of $($plays.Count) runs reported" }
 if ($failed) { Write-Output "$failed failed"; exit 1 }
 Write-Output 'all passed'
 exit 0

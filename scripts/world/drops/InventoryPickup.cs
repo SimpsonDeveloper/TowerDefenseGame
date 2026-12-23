@@ -18,6 +18,10 @@ public partial class InventoryPickup : Node2D
     /// <summary>Seconds before an uncollected drop despawns. Default is 5 minutes.</summary>
     [Export] public float DespawnTime { get; set; } = 300f;
 
+    /// <summary>Drops this close fly to the player.</summary>
+    [Export] public float PullRadius { get; set; } = 220f;
+    [Export] public float PullSpeed { get; set; } = 520f;
+
     public ResourceId ItemResourceId { get; set; } = ResourceId.Unknown;
     private bool  _pickedUp;
     private float _age;
@@ -38,6 +42,13 @@ public partial class InventoryPickup : Node2D
         {
             GetParent().QueueFree();
             return;
+        }
+
+        if (GetTree().GetFirstNodeInGroup("Player") is Node2D near
+            && near.GlobalPosition.DistanceTo(GlobalPosition) < PullRadius)
+        {
+            Node2D drop = GetParent<Node2D>();
+            drop.GlobalPosition = drop.GlobalPosition.MoveToward(near.GlobalPosition, PullSpeed * (float)delta);
         }
 
         foreach (var body in HitBox.GetOverlappingBodies())

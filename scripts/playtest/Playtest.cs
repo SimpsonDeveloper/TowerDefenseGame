@@ -5,7 +5,9 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Godot;
 using towerdefensegame.scripts.camera;
+using towerdefensegame.scripts.player;
 using towerdefensegame.scripts.run;
+using towerdefensegame.scripts.run.core;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.towers.crystal.ui;
 using towerdefensegame.scripts.world;
@@ -57,6 +59,8 @@ public partial class Playtest : Node
     public CrystalLatticeEditor LatticeEditor { get; private set; }
     public RunDirector Run { get; private set; }
     public CrystalPurse Purse => Run.Purse;
+    public OverworldDirector Overworld => Run.GetNode<OverworldDirector>("OverworldDirector");
+    public PlayerController Player => (PlayerController)GetTree().GetFirstNodeInGroup("Player");
 
     /// <summary>Living enemies in the pocket dimension.</summary>
     public List<EnemyNavController> Enemies => InPocket<EnemyNavController>("enemies");
@@ -309,6 +313,53 @@ public partial class Playtest : Node
     {
         await Press(Key.Tab);
         await Until(() => PocketContainer.Position == Vector2.Zero, 2, "the pocket to become the main view");
+    }
+
+    /// <summary>
+    /// Walk the player with the movement keys, round obstacles, toward a point that may move.
+    /// Stops when <paramref name="done"/> is true or time runs out, and says which.
+    /// </summary>
+    public async Task<bool> WalkTo(Func<Vector2> goal, Func<bool> done, double timeout)
+    {
+        double end = _gameTime + timeout;
+        while (!done() && _gameTime < end)
+        {
+            Steer(NextStep(goal()) - Player.GlobalPosition);
+            await Frames(1);
+        }
+        Steer(Vector2.Zero);
+        return done();
+    }
+
+    private Vector2 NextStep(Vector2 goal)
+    {
+        IReadOnlyList<GroundCell> path = Overworld.Ground.PathTo(OverworldDirector.CellAt(goal));
+        // The survey is a moment old, so join its path at the point closest to the player.
+        int at = 0;
+        for (int i = 1; i < path.Count; i++)
+            if (Distance(path[i]) < Distance(path[at])) at = i;
+        return at + 1 < path.Count ? OverworldDirector.CentreOf(path[at + 1]) : goal;
+
+        float Distance(GroundCell cell) => OverworldDirector.CentreOf(cell).DistanceTo(Player.GlobalPosition);
+    }
+
+    private readonly HashSet<Key> _steering = new();
+
+    /// <summary>Hold whichever movement keys point this way.</summary>
+    public void Steer(Vector2 way)
+    {
+        const float Dead = 6f;
+        Set(Key.D, way.X > Dead);
+        Set(Key.A, way.X < -Dead);
+        Set(Key.S, way.Y > Dead);
+        Set(Key.W, way.Y < -Dead);
+
+        void Set(Key key, bool down)
+        {
+            if (down == _steering.Contains(key)) return;
+            if (down) _steering.Add(key); else _steering.Remove(key);
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = down });
+        }
     }
 
     private Vector2 ToScreen(Vector2 world) =>

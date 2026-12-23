@@ -66,6 +66,7 @@ mode_wards={
 2d_physics/layer_3="Enemies"
 2d_physics/layer_4="Drops"
 2d_physics/layer_5="Tower"
+2d_physics/layer_8="Crystals"
 
 [rendering]
 
