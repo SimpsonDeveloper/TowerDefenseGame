@@ -166,8 +166,8 @@ public partial class PocketReachabilityIndex : Node2D
 
     public override void _ExitTree()
     {
-        // Block on the in-flight worker so its captured BakeInput outlives it
-        // and no stray Commit lands after we tear down.
+        // Block on the in-flight worker so its captured BakeInput outlives it.
+        // The Commit it already deferred still arrives; Commit drops it.
         if (_bakeInFlight && _bakeTaskId != 0)
             WorkerThreadPool.WaitForTaskCompletion(_bakeTaskId);
 
@@ -248,6 +248,8 @@ public partial class PocketReachabilityIndex : Node2D
 
     private void Commit(Data built)
     {
+        if (!IsInstanceValid(this) || !IsInsideTree()) return;   // torn down mid-bake
+
         _bakeInFlight = false;
         _bakeTaskId   = 0;
         _current      = built;            // volatile publish
