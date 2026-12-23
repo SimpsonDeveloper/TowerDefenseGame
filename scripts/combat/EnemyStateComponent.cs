@@ -1,3 +1,5 @@
+using towerdefensegame.scripts.combat.core.ops;
+using System.Collections.Generic;
 using Godot;
 using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.components;
@@ -34,6 +36,9 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// </summary>
     [Export] public HuddleRegenComponent Huddle;
 
+    /// <summary>How far a Hexed enemy's states spread when it dies, in pixels.</summary>
+    [Export] public float HexRadius { get; set; } = 160f;
+
     /// <summary>
     /// Built on construction, not in <c>_Ready</c>, so a sibling can subscribe to it in its own
     /// <c>_Ready</c> whatever order the two run in — the same guarantee a <c>HealthComponent</c>
@@ -49,6 +54,7 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// slow would compound against its own output.
     /// </summary>
     private float _baseMoveSpeed;
+    private bool _shieldWasDown;
 
     // ---- IEnemyVitals: the port ops read the enemy through ------------------------------------
 
@@ -78,6 +84,7 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
         // snapshot taken here that would be wrong the moment the enemy is shot.
         State.Vitals = this;
 
+        if (Health != null) Health.Destroyed += SpreadIfHexed;
         if (Health == null)
             GD.PushWarning($"[combat] {GetParent()?.Name} has states but no HealthComponent — damage-over-time will go nowhere");
 
@@ -107,6 +114,7 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
         Huddle?.Suppress(State.TakeBuffSuppress());
         MirrorShieldDown();
         MirrorRegenerating();
+        foreach (PendingArc arc in State.TakeArcs()) Discharge(arc);
 
         double damage = State.TakeHpDamage();
         if (damage <= 0) return;
@@ -116,16 +124,17 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     }
 
     /// <summary>
-    /// Keep the <c>Shield-down</c> state in step with the shield itself. Derived every frame rather
-    /// than written once, because the shield goes down two ways and comes back up on its own
-    /// timer: anything stored would need every one of those paths to remember to update it.
+    /// Keep the <c>Shield-down</c> state in step with the shield itself. Watched every frame,
+    /// because the shield goes down two ways and comes back up on its own timer. Written only when
+    /// it changes: Short-circuit spends the state, and it must stay spent until the next drop.
     ///
     /// The state exists so ops can read it — Short-circuit consumes it — while the shield stays a
     /// plain component that knows nothing about the vocabulary.
     /// </summary>
     private void MirrorShieldDown()
     {
-        if (Shield == null) return;
+        if (Shield == null || Shield.IsDown == _shieldWasDown) return;
+        _shieldWasDown = Shield.IsDown;
 
         if (Shield.IsDown) State.SetFlag(StateId.ShieldDown, 0);
         else State.Clear(StateId.ShieldDown);
@@ -154,6 +163,59 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// current value: scaling what is already scaled compounds every frame and an enemy that was
     /// chilled once would crawl forever.
     /// </summary>
+    /// <summary>
+    /// Walk an arc from enemy to enemy: each jump goes to the nearest one in reach that carries the
+    /// conductor and has not been struck yet.
+    /// </summary>
+    private void Discharge(PendingArc arc)
+    {
+        Node2D from = GetParent<Node2D>();
+        HashSet<EnemyStateComponent> struck = new() { this };
+
+        for (int jump = 0; jump < arc.MaxJumps; jump++)
+        {
+            EnemyStateComponent next = null;
+            float nearest = (float)arc.Reach;
+            foreach (EnemyStateComponent other in Neighbours())
+            {
+                if (struck.Contains(other) || !other.State.Conducts(arc.Conductor)) continue;
+                float distance = other.GetParent<Node2D>().GlobalPosition.DistanceTo(from.GlobalPosition);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                next = other;
+            }
+            if (next == null) return;
+
+            Node2D to = next.GetParent<Node2D>();
+            ArcFlash.Show(GetParent().GetParent(), from.GlobalPosition, to.GlobalPosition, arc.Conductor);
+            next.State.DealHpDamage(arc.Damage);
+            struck.Add(next);
+            from = to;
+        }
+    }
+
+    /// <summary>Hex: what this enemy carried lands on everyone standing close when it dies.</summary>
+    private void SpreadIfHexed()
+    {
+        if (!State.IsActive(StateId.Hexed)) return;
+
+        Vector2 here = GetParent<Node2D>().GlobalPosition;
+        foreach (EnemyStateComponent other in Neighbours())
+            if (other.GetParent<Node2D>().GlobalPosition.DistanceTo(here) <= HexRadius)
+                State.SpreadTo(other.State);
+    }
+
+    /// <summary>The living enemies in this world, other than this one.</summary>
+    private IEnumerable<EnemyStateComponent> Neighbours()
+    {
+        foreach (Node node in GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node == GetParent() || node.IsQueuedForDeletion() || node.GetViewport() != GetViewport()) continue;
+            foreach (Node child in node.GetChildren())
+                if (child is EnemyStateComponent { Health.IsDead: false } states) yield return states;
+        }
+    }
+
     private void ApplyMovement()
     {
         if (_movement == null) return;

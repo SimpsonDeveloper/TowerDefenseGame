@@ -19,7 +19,7 @@ Roadmap items 1–4 are built and item 5 is partly built. Everything is committe
 | 2 | Op-flow (ordered shot) | Built |
 | 3 | Lattice UI and template editor | Built |
 | 4 | Primitive ops | Built: all 7 |
-| – | Interactive ops | None of the 14 built |
+| – | Interactive ops | Built: all 14 |
 | 5a | Wards (player-placed paths) | Placement, routing, preview and enemies walking the route built |
 | 5 | Mind-driven deviation | Not built. The Mind meter exists and drains |
 | 6 | Delivery shapes, impact cap, investment axes | Later |
@@ -31,37 +31,20 @@ no next task named.
 
 ## 2. What to do next
 
-*(Inferred from the roadmap and the gaps in the code.)*
+The current direction is in [vision.md](vision.md). Left over from the roadmap:
 
 1. **Mind deviation.** The wards exist to serve it and everything it needs is now in place. The math
    is decided: `p = Pmax · (Mind / MindMax)`, rolled at intervals, skipped while frozen. It needs a
    fourth `RouteCursor` stage for an enemy that has left the route and must not rejoin.
    See [illusion.md](tower-design/effect-vocab/vocab-overview/illusion.md) and
    [paths.md](tower-design/impl-planning/combat/paths.md) §7–§9.
-2. **First interactive ops.** Frostburn, Flareup, Dissolve, Detonate and Short-circuit look possible
-   on the current pipeline. Shatter needs the conflict in §3 settled first. The rest need new
-   machinery:
-
-   | Op | Missing piece |
-   |---|---|
-   | Fire / Frost / Acid Arc, Hex | Reaching several enemies |
-   | Focus | A targeting hook |
-   | Accelerant | A tick-rate role |
-   | Weather | A state-removal event |
-   | Numb | The Mind-to-freeze-threshold curve |
-
-3. **A lose condition.** `Core` raises `Fallen` and nothing listens.
 
 ## 3. Open decisions
 
 - **Is a Mind-0 enemy always railroaded?** If so, draining Mind at the entrance makes a huge ward
   maze a free, endless gauntlet, and only a cost can limit it. You leaned towards ward cost plus
   upkeep (options A and E in `paths.md` §6) and chose to note it and move on.
-- **What does Shatter spend?** Its doc bursts on the chill stacks held while frozen. `Chill` spends
-  the threshold stacks when it freezes, leaving only the overstack, so a freeze with no excess would
-  give a burst of about zero. Found while writing this; it needs a ruling before Shatter is built.
-- **Economy.** `TowerDef.Cost` exists but nothing charges it, so turrets are free as well as wards.
-  `paths.md` §6 assumes otherwise.
+- **Ward cost.** Turrets and crystals now cost harvested crystals. Wards are still free.
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
 - **Tuning.** Every `*Tuning` value in `scripts/combat/core/ops/` is a placeholder.
@@ -105,7 +88,7 @@ on PATH. **Tab** swaps between the overworld and the pocket dimension. In the po
 
 You asked for wards on 3. They ended up on 4 because Edit took 3.
 
-New turrets load `resources/crystal_templates/turret_starter.tres` (Ruby, Ruby, Sapphire). To test
+New turrets load `resources/crystal_templates/turret_starter.tres` (Ruby, Ruby, Citrine). To test
 an op, change that template. Tests run with `dotnet test tests/CrystalCore.Tests`.
 
 To build, run and play the game unattended, use the harness in [playtest.md](playtest.md).

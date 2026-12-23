@@ -12,6 +12,8 @@ target is Frozen or Brittle. Spends the Freeze/Brittle (charge resets after firi
 
 - **Freeze path:** `N` = the enemy's chill stacks at the instant it fires; must be Frozen
   (`stacks ≥ Tfreeze`). Overstacked chill keeps raising `N` — more chill = bigger burst.
+- **The chill spent on freezing counts.** It stays in the ice as the freeze's charge, so a freeze
+  with nothing piled on top is still worth its threshold.
 - **Brittle path:** Brittle is flat (no stacks) → fixed charge `Nbrittle`.
 - Linear by default; optional cap = sub-knob.
 

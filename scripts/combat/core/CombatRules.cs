@@ -21,6 +21,7 @@ public sealed class CombatRules
     private readonly Dictionary<OpId, IOp> _ops = new();
     private readonly Dictionary<StateId, ITickingState> _tickers = new();
     private readonly Dictionary<StateId, IMovementModifier> _movement = new();
+    private readonly Dictionary<StateId, ITickRateModifier> _tickRates = new();
 
     /// <summary>Everything currently implemented. Tests build their own to isolate one op.</summary>
     public static CombatRules Default { get; } = new CombatRules()
@@ -31,7 +32,20 @@ public sealed class CombatRules
         .Add(new MindDamage())
         .Add(new Scramble())
         .Add(new Mark())
-        .Add(new Purify());
+        .Add(new Purify())
+        .Add(new Frostburn(new Chill()))
+        .Add(new Flareup())
+        .Add(new Dissolve())
+        .Add(new Shatter())
+        .Add(new Detonate())
+        .Add(new ShortCircuit())
+        .Add(new Accelerant())
+        .Add(new Numb())
+        .Add(new Weather())
+        .Add(new Hex())
+        .Add(new Arc(OpId.FireArc, StateId.Burn))
+        .Add(new Arc(OpId.FrostArc, StateId.Chill))
+        .Add(new Arc(OpId.AcidArc, StateId.Corrode));
 
     /// <summary>
     /// Register a primitive. Generic rather than two overloads because a primitive usually
@@ -43,6 +57,7 @@ public sealed class CombatRules
         if (behavior is IOp op) _ops[op.Id] = op;
         if (behavior is ITickingState ticker) _tickers[ticker.State] = ticker;
         if (behavior is IMovementModifier movement) _movement[movement.State] = movement;
+        if (behavior is ITickRateModifier rate) _tickRates[rate.State] = rate;
         return this;
     }
 
@@ -57,4 +72,6 @@ public sealed class CombatRules
 
     /// <summary>Every state that changes movement. Walked fresh on each read, never cached.</summary>
     public IReadOnlyCollection<IMovementModifier> MovementModifiers => _movement.Values;
+
+    public IReadOnlyCollection<ITickRateModifier> TickRates => _tickRates.Values;
 }

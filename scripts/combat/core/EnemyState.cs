@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using towerdefensegame.scripts.combat.core.ops;
+
 namespace towerdefensegame.scripts.combat.core;
 
 /// <summary>
@@ -38,6 +40,7 @@ public sealed class EnemyState
     private double _pendingMindDamage;
     private double _pendingShieldDisable;
     private double _pendingBuffSuppress;
+    private readonly List<PendingArc> _pendingArcs = new();
 
     /// <summary>
     /// What ops may read about the enemy itself. Settable because the owner usually learns the real
@@ -63,6 +66,9 @@ public sealed class EnemyState
     /// will not have noticed.
     /// </summary>
     public event Action<StateId> Ticked;
+
+    /// <summary>How many freezes this enemy has come out of. Never goes down.</summary>
+    public int Thaws { get; private set; }
 
     /// <summary>Is this state on the enemy at all — as stacks or as a flag?</summary>
     public bool IsActive(StateId state) => _stacks.ContainsKey(state) || _flags.ContainsKey(state);
@@ -155,6 +161,7 @@ public sealed class EnemyState
     /// <summary>Strip a state outright — Purify, or a consumer spending a one-shot charge.</summary>
     public void Clear(StateId state)
     {
+        if (state == StateId.Freeze && IsActive(state)) Thaws++;
         _stacks.Remove(state);
         _flags.Remove(state);
         _tickTimers.Remove(state);
@@ -234,6 +241,39 @@ public sealed class EnemyState
         return owed;
     }
 
+    // ---- reaching other enemies -------------------------------------------------------------
+
+    /// <summary>Whether an arc of this kind can leave from, or land on, this enemy.</summary>
+    public bool Conducts(StateId conductor) =>
+        IsActive(conductor)
+        || (conductor == StateId.Corrode && IsActive(StateId.Corroding))
+        || (conductor == StateId.Chill && IsActive(StateId.Freeze));
+
+    public void QueueArc(PendingArc arc) => _pendingArcs.Add(arc);
+
+    /// <summary>Take the arcs waiting to leave. Empty most frames.</summary>
+    public IReadOnlyList<PendingArc> TakeArcs()
+    {
+        if (_pendingArcs.Count == 0) return Array.Empty<PendingArc>();
+        PendingArc[] owed = _pendingArcs.ToArray();
+        _pendingArcs.Clear();
+        return owed;
+    }
+
+    /// <summary>
+    /// Copy what this enemy carries onto another, for Hex. Stacks add, timers keep the longer.
+    /// The Hex itself stays behind, so it never chains, and so do states that only mirror a
+    /// component of this enemy (its shield, its regeneration).
+    /// </summary>
+    public void SpreadTo(EnemyState other)
+    {
+        foreach (KeyValuePair<StateId, int> stack in _stacks)
+            if (stack.Key != StateId.Freeze) other.AddStacks(stack.Key, stack.Value);
+        foreach (KeyValuePair<StateId, double> flag in _flags)
+            if (flag.Value > 0 && flag.Key is not (StateId.Hexed or StateId.Freeze))
+                other.SetFlag(flag.Key, flag.Value);
+    }
+
     // ---- time -------------------------------------------------------------------------------
 
     /// <summary>
@@ -288,7 +328,7 @@ public sealed class EnemyState
             if (!_tickTimers.TryGetValue(ticker.State, out double due))
                 due = ticker.Interval;
 
-            due -= delta;
+            due -= delta * TickRate(ticker.State, rules);
 
             // A loop, not an `if`: one long frame owes more than one tick, and dropping the extra
             // would quietly make a lagging game cheaper for the enemy.
@@ -302,5 +342,13 @@ public sealed class EnemyState
 
             if (IsActive(ticker.State)) _tickTimers[ticker.State] = due;
         }
+    }
+
+    private double TickRate(StateId ticking, CombatRules rules)
+    {
+        double rate = 1;
+        foreach (ITickRateModifier modifier in rules.TickRates)
+            if (IsActive(modifier.State)) rate *= modifier.Rate(ticking);
+        return rate;
     }
 }

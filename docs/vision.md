@@ -63,11 +63,3 @@ fix what is weak, then you play it. What you say sets the goal for the next roun
 
 - Overworld terrain and world generation.
 - When enemies attack towers. Today they break off for one within 240px, unless wards lead them.
-
-## Where it stands
-
-- 7 of the 21 crystal combos do something. The other 14 are inert.
-- Crystals, towers and wards are free. Harvested crystals go into an inventory nothing spends.
-- Five of the six harvested colours match a lattice crystal. Pink has none, and Quartz has no colour.
-- One enemy type exists. Two more enemy sprites are unused.
-- Nothing happens when the core falls.

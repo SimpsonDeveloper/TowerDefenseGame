@@ -84,3 +84,12 @@ public interface IMovementModifier
     /// </summary>
     double SpeedScale(EnemyState enemy);
 }
+
+/// <summary>A state that changes how fast other states tick while it is on the enemy.</summary>
+public interface ITickRateModifier
+{
+    StateId State { get; }
+
+    /// <summary>Rate multiplier for a ticking state; 1 leaves it alone.</summary>
+    double Rate(StateId ticking);
+}

@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using Godot;
 using towerdefensegame.scripts.combat;
+using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.towers.crystal;
 using towerdefensegame.scripts.towers.crystal.core;
@@ -43,6 +45,7 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	private TowerFootprintTracker _footprints;
 
 	private double _coreEnergy;
+	private bool _hasFocus;
 
 	public event Action<Node2D> Destroyed;
 
@@ -90,7 +93,20 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	/// can call it on every click.
 	/// </summary>
 	public void Recompile() =>
+		Compile();
+
+	private void Compile()
+	{
 		Shot = Lattice == null ? null : Compiler.Compile(Lattice, _coreEnergy);
+		_hasFocus = Shot?.Shot.Any(op => op.Op == OpId.Focus) ?? false;
+	}
+
+	private static bool IsMarked(Node2D enemy)
+	{
+		foreach (Node child in enemy.GetChildren())
+			if (child is EnemyStateComponent states) return states.State.IsActive(StateId.Mark);
+		return false;
+	}
 
 	public override void _Ready()
 	{
@@ -227,18 +243,22 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 		if (HitParticles != null) HitParticles.Restart();
 	}
 
-	// Returns the closest body in the DetectionZone that belongs to the enemies group.
+	// Returns the closest enemy in the DetectionZone. With Focus in the lattice, a marked one
+	// comes first however far it is.
 	private Node2D FindClosestInZone()
 	{
 		Node2D closest = null;
 		float closestDist = float.MaxValue;
+		bool closestMarked = false;
 
 		foreach (Node2D body in TargetingZone.GetOverlappingBodies())
 		{
 			if (!body.IsInGroup("enemies")) continue;
 			float dist = GlobalPosition.DistanceTo(body.GlobalPosition);
-			if (dist < closestDist)
+			bool marked = _hasFocus && IsMarked(body);
+			if (marked == closestMarked ? dist < closestDist : marked)
 			{
+				closestMarked = marked;
 				closestDist = dist;
 				closest = body;
 			}

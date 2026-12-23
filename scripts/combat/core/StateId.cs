@@ -49,4 +49,13 @@ public enum StateId
     Regenerating,
 
     Hexed,
+
+    /// <summary>Burn turned cold: ticks chill. A ladder like Burn.</summary>
+    Frostburn,
+
+    /// <summary>Damage over time ticks faster. Timed.</summary>
+    Accelerated,
+
+    /// <summary>Lost Mind makes freezing easier. Timed.</summary>
+    Numbed,
 }

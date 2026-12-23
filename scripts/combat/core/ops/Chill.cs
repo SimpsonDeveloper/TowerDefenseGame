@@ -26,6 +26,7 @@ public sealed record ChillTuning(
     int FreezeThreshold = 20,
     double ReferenceMaxHp = 200,
     double FreezeDuration = 2.0,
+    double NumbFloor = 0.4,
     int DecayPerTick = 1,
     double TickInterval = 1.0);
 
@@ -63,7 +64,13 @@ public sealed class Chill : IOp, ITickingState, IMovementModifier
     {
         if (quantity <= 0) return;
 
-        target.AddStacks(StateId.Chill, (int)Math.Ceiling(quantity * _tuning.StacksPerEnergy));
+        Add(target, (int)Math.Ceiling(quantity * _tuning.StacksPerEnergy));
+    }
+
+    /// <summary>Pile on chill, freezing if that is enough. Any op that chills goes through here.</summary>
+    public void Add(EnemyState target, int stacks)
+    {
+        target.AddStacks(StateId.Chill, stacks);
         TryFreeze(target);
     }
 
@@ -91,6 +98,11 @@ public sealed class Chill : IOp, ITickingState, IMovementModifier
     public int ThresholdFor(EnemyState enemy)
     {
         double scaled = _tuning.FreezeThreshold * (enemy.Vitals.MaxHp / _tuning.ReferenceMaxHp);
+
+        // Numb: a broken mind has no will left to resist the cold.
+        if (enemy.IsActive(StateId.Numbed) && enemy.Vitals.MaxMind > 0)
+            scaled *= _tuning.NumbFloor + (1 - _tuning.NumbFloor) * (enemy.Vitals.Mind / enemy.Vitals.MaxMind);
+
         return scaled < 1 ? 1 : (int)Math.Ceiling(scaled);
     }
 
@@ -101,7 +113,9 @@ public sealed class Chill : IOp, ITickingState, IMovementModifier
         int threshold = ThresholdFor(enemy);
         if (enemy.Stacks(StateId.Chill) < threshold) return;
 
+        // The chill that froze it stays in the ice, as the charge Shatter spends.
         enemy.TakeStacks(StateId.Chill, threshold);
+        enemy.AddStacks(StateId.Freeze, threshold);
         enemy.SetFlag(StateId.Freeze, _tuning.FreezeDuration);
     }
 }
