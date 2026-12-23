@@ -108,6 +108,8 @@ You asked for wards on 3. They ended up on 4 because Edit took 3.
 New turrets load `resources/crystal_templates/turret_starter.tres` (Ruby, Ruby, Sapphire). To test
 an op, change that template. Tests run with `dotnet test tests/CrystalCore.Tests`.
 
+To build, run and play the game unattended, use the harness in [playtest.md](playtest.md).
+
 ## 5. Decisions to keep
 
 **Design**
@@ -135,6 +137,8 @@ sources; crystal topology producing geometry; painted road tiles.
 
 ## 6. How you like to work
 
+- Work happens on `develop`. `master` does not move until something is fully developed and you have
+  accepted it.
 - Explicit C# types, never `var`.
 - UI appearance lives in the theme `.tres`, authored in the Godot editor, not set from code.
 - Prefer `[Export]` references and structure visible in the scene tree.

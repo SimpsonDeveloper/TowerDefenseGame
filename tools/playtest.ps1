@@ -1,0 +1,145 @@
+<#
+Build the game, run the unit tests, then play every scenario. See docs/playtest.md.
+
+  tools/playtest.ps1                         everything, headless (fast, nothing on screen)
+  tools/playtest.ps1 -Scenario WaveArrives   one or more scenarios, comma separated
+  tools/playtest.ps1 -Shots                  also render on a hidden desktop and save screenshots
+  tools/playtest.ps1 -Watch -Scenario X      play X in a visible window at normal speed
+  tools/playtest.ps1 -List                   list the scenarios
+
+Exit code 0 only if everything passed. Logs and screenshots: .godot/playtest/<scenario>/
+#>
+param(
+    [string[]]$Scenario = @(),
+    [switch]$Shots,
+    [switch]$Watch,
+    [switch]$List,
+    [switch]$SkipUnit,
+    [int]$Parallel = 4,
+    [int]$Seed = 1,          # overworld terrain; another number is another map
+    [int]$TimeoutSeconds = 90
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$out  = Join-Path $root '.godot\playtest'
+New-Item -ItemType Directory -Force $out | Out-Null
+
+# Godot: $env:GODOT, else the newest console build under C:\Godot.
+$godot = $env:GODOT
+if (-not $godot) {
+    $godot = Get-ChildItem 'C:\Godot' -Recurse -Depth 1 -Filter '*mono*console.exe' -File |
+        Sort-Object Name | Select-Object -Last 1 -ExpandProperty FullName
+}
+if (-not $godot) { throw 'Godot .NET not found. Set the GODOT environment variable to its console exe.' }
+
+Add-Type -Path (Join-Path $PSScriptRoot 'HiddenProcess.cs')
+
+# Godot runs on a desktop nobody sees, so it never pops up or takes focus. -Watch is the exception.
+function Start-Godot([string]$arguments, [string]$log) {
+    if ($Watch) { Start-Logged $godot $arguments $log }
+    else { New-Object HiddenProcess $godot, $arguments, $root, "$log.log", "$log.err.log" }
+}
+
+function Start-Logged([string]$exe, [string]$arguments, [string]$log) {
+    $p = Start-Process $exe $arguments -WorkingDirectory $root -NoNewWindow -PassThru `
+        -RedirectStandardOutput "$log.log" -RedirectStandardError "$log.err.log"
+    $null = $p.Handle   # without this, ExitCode is empty in Windows PowerShell
+    $p
+}
+
+# -- Build and unit tests, side by side (separate projects, separate obj folders) --
+$build = Start-Logged 'dotnet' 'build tower-defense-game.csproj --nologo -v q' "$out\build"
+$unit = $null
+if (-not $SkipUnit -and -not $List) {
+    $unit = Start-Logged 'dotnet' 'test tests/CrystalCore.Tests --nologo -v q' "$out\unit"
+}
+$build.WaitForExit()
+if ($build.ExitCode -ne 0) {
+    if ($unit) { $unit.WaitForExit() }
+    Write-Output 'BUILD FAILED'
+    Select-String -Path "$out\build.log" -Pattern 'error' | ForEach-Object { $_.Line } | Sort-Object -Unique
+    exit 1
+}
+Write-Output 'build   ok'
+$failed = 0
+if ($unit) {
+    $unit.WaitForExit()
+    if ($unit.ExitCode -eq 0) { Write-Output 'unit    ok' }
+    else { $failed++; Write-Output 'unit    FAILED'; Get-Content "$out\unit.log" | Select-Object -Last 40 }
+}
+
+# -- Which scenarios --
+$scene = 'res://scenes/playtest.tscn'
+$p = Start-Godot "--headless --path . $scene -- --list" "$out\list"
+$p.WaitForExit()
+$all = @(Select-String -Path "$out\list.log" -Pattern '^\[playtest\] scenario (\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+if ($all.Count -eq 0) { Write-Output 'No scenarios found.'; Get-Content "$out\list.log", "$out\list.err.log"; exit 1 }
+if ($List) { $all; exit 0 }
+
+$names = @($Scenario | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($names.Count -eq 0) { $names = $all }
+$unknown = @($names | Where-Object { $all -notcontains $_ })
+if ($unknown.Count) { Write-Output "Unknown scenario: $($unknown -join ', '). Known: $($all -join ', ')"; exit 1 }
+
+# -- Play them --
+# --fixed-fps gives the game a steady 1/60s step and lets it run as fast as the machine can.
+if ($Watch)     { $mode = '--windowed --resolution 1600x900'; $Parallel = 1; $TimeoutSeconds = 600 }
+elseif ($Shots) { $mode = '--windowed --resolution 640x360 --fixed-fps 60 --disable-vsync --audio-driver Dummy' }
+else            { $mode = '--headless --fixed-fps 60' }
+
+function Show-Result($run) {
+    $log = Get-Content "$($run.Dir)\run.log" -Encoding UTF8
+    $err = @(Get-Content "$($run.Dir)\run.err.log" -Encoding UTF8)
+    $result = $log | Where-Object { $_ -match '^\[playtest\] RESULT (PASS|FAIL)' } | Select-Object -Last 1
+    # An engine error or a C# exception fails the run even when every check passed.
+    $errors = @(($log + $err) | Where-Object { $_ -match '^\s*(SCRIPT |USER )?ERROR:|Unhandled exception' } | Select-Object -Unique)
+    $ok = $result -match 'RESULT PASS' -and $errors.Count -eq 0 -and -not $run.TimedOut
+    $time = '{0:0.0}s' -f $run.Clock.Elapsed.TotalSeconds
+
+    Write-Output ("{0,-7} {1}  ({2})" -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $run.Name, $time)
+    if ($run.TimedOut) { Write-Output "        stopped after $TimeoutSeconds s" }
+    elseif (-not $result) { Write-Output "        ended without a result (exit code $($run.Process.ExitCode))" }
+    $log | Where-Object { $_ -match '^\[playtest\].* (FAIL|note|shot) ' } | ForEach-Object { "        $($_ -replace '^\[playtest\]\s*', '')" }
+    $errors | Select-Object -First 8 | ForEach-Object { "        $_" }
+    if (-not $ok) { $script:failed++; Write-Output "        log: $($run.Dir)\run.log" }
+}
+
+$waiting = New-Object System.Collections.Queue (, $names)
+$running = @()
+$reported = 0
+while ($waiting.Count -or $running.Count) {
+    while ($waiting.Count -and $running.Count -lt $Parallel) {
+        $name = $waiting.Dequeue()
+        $dir = Join-Path $out $name
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        Get-ChildItem $dir -Filter *.png | Remove-Item   # last run's screenshots, written by this tool
+        $watchFlag = if ($Watch) { '--watch' } else { '' }
+        $arguments = "$mode --path . $scene -- $watchFlag --seed=$Seed --scenario=$name `"--out=$($dir -replace '\\', '/')`""
+        $running += [pscustomobject]@{
+            Name = $name; Dir = $dir; TimedOut = $false; Clock = [Diagnostics.Stopwatch]::StartNew()
+            Process = Start-Godot $arguments "$dir\run"
+        }
+    }
+    Start-Sleep -Milliseconds 100
+    foreach ($run in $running) {
+        if (-not $run.Process.HasExited -and $run.Clock.Elapsed.TotalSeconds -gt $TimeoutSeconds) {
+            # Godot runs as a child of this process, so stop the whole tree. All of it is ours.
+            taskkill /PID $run.Process.Id /T /F | Out-Null
+            $run.TimedOut = $true
+            $run.Process.WaitForExit()
+        }
+    }
+    # Ask each process once: one that exits between two looks would drop out unreported.
+    $still = @()
+    foreach ($run in $running) {
+        if ($run.Process.HasExited) { $run.Clock.Stop(); Show-Result $run; $reported++ }
+        else { $still += $run }
+    }
+    $running = $still
+}
+
+if ($reported -ne $names.Count) { $failed++; Write-Output "only $reported of $($names.Count) scenarios reported" }
+if ($failed) { Write-Output "$failed failed"; exit 1 }
+Write-Output 'all passed'
+exit 0

@@ -9,5 +9,9 @@
        of the game build. -->
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
+    <!-- Compiled by tools/playtest.ps1 itself, not part of the game. -->
+    <Compile Remove="tools/**/*.cs" />
+    <!-- The playtest driver is for development only (docs/playtest.md). -->
+    <Compile Remove="scripts/playtest/**/*.cs" Condition=" '$(Configuration)' == 'ExportRelease' " />
   </ItemGroup>
 </Project>

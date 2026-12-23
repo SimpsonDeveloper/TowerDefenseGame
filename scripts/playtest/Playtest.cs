@@ -1,0 +1,370 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using Godot;
+using towerdefensegame.scripts.camera;
+using towerdefensegame.scripts.towers;
+using towerdefensegame.scripts.towers.crystal.ui;
+using towerdefensegame.scripts.world;
+using towerdefensegame.scripts.world.enemies;
+using towerdefensegame.scripts.world.paths;
+using towerdefensegame.scripts.world.structures;
+
+namespace towerdefensegame.scripts.playtest;
+
+/// <summary>
+/// Plays the real game without a person. Loads the main scene, runs one <see cref="IScenario"/>
+/// against it, and quits with exit code 0 (passed) or 1 (failed).
+///
+/// The game runs inside a viewport of its own rather than the window. Mouse positions there come
+/// only from the events sent in, so the real cursor is never read or moved, and a run behaves the
+/// same headless, on a hidden desktop or being watched.
+///
+/// Input goes in as key and mouse events, so a scenario exercises the same path a player does.
+/// Game state is read straight off the nodes. Launched by <c>tools/playtest.ps1</c>; see
+/// <c>docs/playtest.md</c>. Not compiled into release exports.
+/// </summary>
+public partial class Playtest : Node
+{
+    private const string MainScene = "res://scenes/main_scene.tscn";
+    private const string PocketPath = "Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension";
+
+    /// <summary>Keep clicks this far from the screen edge, clear of edge-scroll.</summary>
+    private const float ScreenMargin = 120f;
+
+    private string _outDir = "";
+    private int _failures;
+    private int _checks;
+    private double _gameTime;
+
+    // ── The game ─────────────────────────────────────────────────────────────────
+
+    /// <summary>What the player would see and click: the game's whole screen.</summary>
+    public SubViewport Screen { get; private set; }
+
+    public Node Game { get; private set; }
+    public Node2D Pocket { get; private set; }
+    public SubViewport PocketViewport { get; private set; }
+    public SubViewportContainer PocketContainer { get; private set; }
+    public PocketCameraController PocketCamera { get; private set; }
+    public TowerPlacementManager Builder { get; private set; }
+    public MiragePath Wards { get; private set; }
+    public Core Core { get; private set; }
+    public PocketDimensionEnemySpawner WaveSpawner { get; private set; }
+    public CrystalLatticeEditor LatticeEditor { get; private set; }
+
+    /// <summary>Living enemies in the pocket dimension.</summary>
+    public List<EnemyNavController> Enemies => InPocket<EnemyNavController>("enemies");
+
+    /// <summary>Standing turrets.</summary>
+    public List<TurretTower> Turrets => InPocket<TurretTower>("Towers");
+
+    public override async void _Ready()
+    {
+        ProcessMode = ProcessModeEnum.Always;   // a scenario outlives a paused game
+        Dictionary<string, string> args = ParseArgs();
+
+        if (args.ContainsKey("list"))
+        {
+            foreach (Type type in Scenarios()) GD.Print($"[playtest] scenario {type.Name}");
+            GetTree().Quit();
+            return;
+        }
+
+        // The project starts fullscreen whatever the command line says.
+        if (args.ContainsKey("watch")) GetWindow().Mode = Window.ModeEnum.Windowed;
+
+        _outDir = args.GetValueOrDefault("out", "");
+
+        // Terrain is random. A fixed seed keeps a scenario the same from run to run.
+        GD.Seed(ulong.Parse(args.GetValueOrDefault("seed", "1")));
+        string name = args.GetValueOrDefault("scenario", "");
+
+        try
+        {
+            Type type = Scenarios().FirstOrDefault(t => t.Name == name)
+                        ?? throw new PlaytestFailure($"no scenario called '{name}'");
+            IScenario scenario = (IScenario)Activator.CreateInstance(type);
+            await LoadGame(scenario.KeepStartingEnemies);
+            await scenario.Run(this);
+            if (_checks == 0) Fail("the scenario checked nothing");
+        }
+        catch (PlaytestFailure failure)
+        {
+            Fail(failure.Message);
+            await Shot("failure");
+        }
+        catch (Exception exception)
+        {
+            Fail(exception.ToString());
+            await Shot("failure");
+        }
+
+        // The runner looks for this line: a crash or hang never prints it.
+        GD.Print($"[playtest] RESULT {(_failures == 0 ? "PASS" : "FAIL")} {name} " +
+                 $"checks={_checks} failures={_failures} game={_gameTime:0.0}s");
+        GetTree().Quit(_failures == 0 ? 0 : 1);
+    }
+
+    public override void _Process(double delta) => _gameTime += delta;
+
+    private async Task LoadGame(bool keepEnemies)
+    {
+        // Added at the start of a physics step, as it is when the game boots: the nav server then
+        // syncs its maps before the first _Process asks them anything.
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        Game = GD.Load<PackedScene>(MainScene).Instantiate();
+        Screen = new SubViewport
+        {
+            Size = new Vector2I(1920, 1080),
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+            CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,   // as project.godot
+            GuiEmbedSubwindows = true,
+            ProcessMode = ProcessModeEnum.Pausable,   // this node ignores pause; the game must not
+        };
+        AddChild(Screen);
+        Screen.AddChild(Game);
+        Screen.NotifyMouseEntered();
+
+        // Only for whoever is watching. It shows the picture and takes no input.
+        TextureRect view = new()
+        {
+            Texture = Screen.GetTexture(),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        view.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(view);
+
+        Pocket = Game.GetNode<Node2D>(PocketPath);
+        PocketViewport = (SubViewport)Pocket.GetViewport();
+        PocketContainer = PocketViewport.GetParent<SubViewportContainer>();
+        PocketCamera = Pocket.GetNode<PocketCameraController>("PocketCamera");
+        Builder = Pocket.GetNode<TowerPlacementManager>("TowerPlacementManager");
+        Wards = Pocket.GetNode<MiragePath>("MiragePath");
+        Core = Pocket.GetNode<Core>("Core");
+        WaveSpawner = Pocket.GetNode<PocketDimensionEnemySpawner>("PocketDimensionEnemySpawner");
+        LatticeEditor = Game.GetNode<CrystalLatticeEditor>("WhenPaused/LatticeEditorLayer/CrystalLatticeEditor");
+
+        // At once: the overworld enemy reaches the player within seconds and queues a stray wave.
+        if (!keepEnemies)
+            foreach (Node enemy in GetTree().GetNodesInGroup("enemies")) enemy.QueueFree();
+
+        await Until(() => PathLength(new Vector2(900, 900), new Vector2(1500, 1500)) > 0,
+                    20, "the pocket nav mesh to bake");
+
+        // The fade covers the screen and swallows the mouse until it is done.
+        CanvasLayer fade = Game.GetNode<CanvasLayer>("Pausable/SpawnFadeOverlay");
+        await Until(() => !IsInstanceValid(fade) || !fade.GetChildren().OfType<Control>().Any(c => c.IsVisibleInTree()),
+                    10, "the spawn fade to finish");
+    }
+
+    // ── Reporting ────────────────────────────────────────────────────────────────
+
+    /// <summary>Record a check. A failed one fails the run but lets the scenario carry on.</summary>
+    public void Check(bool ok, string what)
+    {
+        _checks++;
+        if (ok) GD.Print($"[playtest] {_gameTime,6:0.0}s ok    {what}");
+        else Fail(what);
+    }
+
+    /// <summary>Put a measurement in the log.</summary>
+    public void Note(string text) => GD.Print($"[playtest] {_gameTime,6:0.0}s note  {text}");
+
+    private void Fail(string what)
+    {
+        _failures++;
+        GD.Print($"[playtest] {_gameTime,6:0.0}s FAIL  {what}");
+    }
+
+    /// <summary>Save what the player would see. Headless runs draw nothing, so this does nothing there.</summary>
+    public async Task Shot(string name)
+    {
+        if (DisplayServer.GetName() == "headless" || _outDir == "" || Screen == null) return;
+
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        string path = $"{_outDir}/{name}.png";
+        Screen.GetTexture().GetImage().SavePng(path);
+        GD.Print($"[playtest] {_gameTime,6:0.0}s shot  {path}");
+    }
+
+    // ── Time ─────────────────────────────────────────────────────────────────────
+
+    public async Task Frames(int count)
+    {
+        for (int i = 0; i < count; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    /// <summary>Let the game run for this much game time.</summary>
+    public async Task Seconds(double seconds)
+    {
+        double end = _gameTime + seconds;
+        while (_gameTime < end) await Frames(1);
+    }
+
+    /// <summary>
+    /// Wait for something to become true, and stop the scenario if it never does. Prefer this to
+    /// <see cref="Seconds"/>: nav bakes run on other threads, so how many frames they take varies.
+    /// </summary>
+    public async Task Until(Func<bool> condition, double timeout, string what)
+    {
+        double end = _gameTime + timeout;
+        while (!condition())
+        {
+            if (_gameTime >= end) throw new PlaytestFailure($"gave up after {timeout:0.#}s waiting for {what}");
+            await Frames(1);
+        }
+    }
+
+    // ── Hands ────────────────────────────────────────────────────────────────────
+
+    public async Task Press(Key key)
+    {
+        await Hold(key, true);
+        await Hold(key, false);
+    }
+
+    /// <summary>Push a key down or let it up. For keys held over time, like walking.</summary>
+    public async Task Hold(Key key, bool down)
+    {
+        InputEventKey press = new() { Keycode = key, PhysicalKeycode = key, Pressed = down };
+        Input.ParseInputEvent(press);                    // for code polling Input.IsKeyPressed
+        Screen.PushInput((InputEvent)press.Duplicate()); // for _Input and _UnhandledInput
+        await Frames(2);
+    }
+
+    /// <summary>Move the mouse to a point on screen.</summary>
+    public async Task HoverScreen(Vector2 screen)
+    {
+        Screen.PushInput(new InputEventMouseMotion { Position = screen, GlobalPosition = screen });
+        await Frames(3);
+    }
+
+    public async Task ClickScreen(Vector2 screen, MouseButton button = MouseButton.Left)
+    {
+        await HoverScreen(screen);
+        foreach (bool pressed in new[] { true, false })
+        {
+            Screen.PushInput(new InputEventMouseButton
+            {
+                ButtonIndex = button, Pressed = pressed, Position = screen, GlobalPosition = screen,
+            });
+            await Frames(2);
+        }
+    }
+
+    /// <summary>Click a visible button by its text, anywhere under <paramref name="under"/>.</summary>
+    public async Task ClickButton(Node under, string text)
+    {
+        Button button = under.FindChildren("*", nameof(Button), true, false).OfType<Button>()
+                             .FirstOrDefault(b => b.IsVisibleInTree() && b.Text == text)
+                        ?? throw new PlaytestFailure($"no visible button '{text}'");
+        await ClickScreen(button.GetGlobalRect().GetCenter());
+    }
+
+    /// <summary>Click a point in the pocket world, scrolling there if it is off screen.</summary>
+    public async Task ClickWorld(Vector2 world, MouseButton button = MouseButton.Left)
+    {
+        await BringIntoView(world);
+        await ClickScreen(ToScreen(world), button);
+    }
+
+    /// <summary>Centre the pocket camera on a point.</summary>
+    public async Task LookAt(Vector2 world)
+    {
+        PocketCamera.Position = world;
+        await Frames(2);
+    }
+
+    /// <summary>Make the pocket dimension the main view, as Tab does.</summary>
+    public async Task EnterPocket()
+    {
+        await Press(Key.Tab);
+        await Until(() => PocketContainer.Position == Vector2.Zero, 2, "the pocket to become the main view");
+    }
+
+    private Vector2 ToScreen(Vector2 world) =>
+        PocketContainer.GetGlobalTransformWithCanvas()
+        * (PocketViewport.GetFinalTransform() * (PocketViewport.CanvasTransform * world));
+
+    private async Task BringIntoView(Vector2 world)
+    {
+        Vector2 size = Screen.GetVisibleRect().Size;
+        Rect2 usable = new Rect2(Vector2.Zero, size).Grow(-ScreenMargin);
+        Rect2 mini = new(0, size.Y * 0.7f, size.X * 0.3f, size.Y * 0.3f);   // the other world's inset
+        Vector2 screen = ToScreen(world);
+        if (!usable.HasPoint(screen) || mini.HasPoint(screen)) await LookAt(world);
+    }
+
+    // ── Setup shortcuts ──────────────────────────────────────────────────────────
+
+    /// <summary>Spawn one enemy in the pocket through the same factory the waves use.</summary>
+    public EnemyNavController SpawnEnemy(Vector2 world, EnemyType type = null) =>
+        (EnemyNavController)EnemyFactory.Spawn(
+            WaveSpawner.EnemyScene,
+            type ?? GD.Load<EnemyType>("res://assets/enemies/chonky_enemy.tres"),
+            world, WaveSpawner.EnemiesContainer);
+
+    /// <summary>Length of the walkable path between two pocket points, or 0 if there is none.</summary>
+    public float PathLength(Vector2 from, Vector2 to)
+    {
+        Rid map = PocketViewport.FindWorld2D().NavigationMap;
+        if (NavigationServer2D.MapGetIterationId(map) == 0) return 0;
+
+        Vector2[] path = NavigationServer2D.MapGetPath(map, from, to, true);
+        float length = 0;
+        for (int i = 1; i < path.Length; i++) length += path[i - 1].DistanceTo(path[i]);
+        return length;
+    }
+
+    /// <summary>First child of a node with this type: <c>play.Part&lt;HealthComponent&gt;(enemy)</c>.</summary>
+    public T Part<T>(Node owner) where T : Node =>
+        owner.GetChildren().OfType<T>().FirstOrDefault()
+        ?? throw new PlaytestFailure($"{owner.Name} has no {typeof(T).Name}");
+
+    // ── Plumbing ─────────────────────────────────────────────────────────────────
+
+    private List<T> InPocket<T>(string group) where T : Node =>
+        GetTree().GetNodesInGroup(group).OfType<T>()
+                 .Where(n => !n.IsQueuedForDeletion() && n.GetViewport() == PocketViewport).ToList();
+
+    private static IEnumerable<Type> Scenarios() =>
+        Assembly.GetExecutingAssembly().GetTypes()
+                .Where(t => typeof(IScenario).IsAssignableFrom(t) && t is { IsClass: true, IsAbstract: false })
+                .OrderBy(t => t.Name);
+
+    /// <summary><c>--key=value</c> and <c>--flag</c> after the <c>--</c> on the command line.</summary>
+    private static Dictionary<string, string> ParseArgs()
+    {
+        Dictionary<string, string> args = new();
+        foreach (string arg in OS.GetCmdlineUserArgs())
+        {
+            string[] parts = arg.TrimStart('-').Split('=', 2);
+            args[parts[0]] = parts.Length > 1 ? parts[1] : "";
+        }
+        return args;
+    }
+}
+
+/// <summary>One thing to try in the running game. Any class implementing this is found by name.</summary>
+public interface IScenario
+{
+    /// <summary>
+    /// Scenarios start with both worlds empty of enemies. True keeps the ones the main scene
+    /// spawns by itself.
+    /// </summary>
+    bool KeepStartingEnemies => false;
+
+    Task Run(Playtest play);
+}
+
+/// <summary>The scenario cannot go on.</summary>
+public sealed class PlaytestFailure : Exception
+{
+    public PlaytestFailure(string message) : base(message) { }
+}

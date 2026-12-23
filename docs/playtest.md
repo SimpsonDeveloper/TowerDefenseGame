@@ -1,0 +1,72 @@
+# Playtest harness
+
+Builds the game, runs it, plays it and checks what happened, with nobody at the keyboard. It exists
+so Claude can work from a broad direction and verify its own changes.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/playtest.ps1
+```
+
+| Option | Effect |
+|---|---|
+| *(none)* | Build, unit tests, every scenario. Headless, opens no window |
+| `-Scenario A,B` | Only these scenarios |
+| `-Shots` | Also render on the GPU and save screenshots |
+| `-Watch -Scenario A` | Play one in a visible window at normal speed. Does not use your mouse |
+| `-List` | List the scenarios |
+| `-Seed 7` | Another overworld map. The default is always 1 |
+| `-SkipUnit` | Leave out the unit tests |
+
+The exit code is 0 only if everything passed. An engine error or C# exception fails a scenario even
+when all its checks passed. Logs and screenshots land in `.godot/playtest/<scenario>/`, which git
+ignores. Each run of a scenario clears its previous screenshots.
+
+## How it works
+
+- **`tools/playtest.ps1`** builds, then starts one Godot process per scenario, four at a time.
+- **`tools/HiddenProcess.cs`** starts those on a separate Windows desktop that is never shown, so
+  nothing pops up or takes focus. Rendering still uses the GPU.
+- **`scripts/playtest/Playtest.cs`** loads `main_scene.tscn` into a viewport of its own, sends it key
+  and mouse events, and reads state off the nodes. It is left out of release exports.
+- **`scripts/playtest/scenarios/`** holds the scenarios.
+
+The game steps a fixed 1/60 s per frame and runs as fast as the machine allows.
+
+## Writing a scenario
+
+Any class implementing `IScenario` is picked up by its class name.
+
+```csharp
+public sealed class TurretCanBePlaced : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.EnterPocket();                          // Tab
+        await play.Press(Key.Key2);                        // turret mode
+        await play.ClickWorld(new Vector2(1024, 1024));    // scrolls there if needed
+        play.Check(play.Turrets.Count == 1, "a click places a turret");
+        await play.Shot("placed");
+    }
+}
+```
+
+- Act through `Press`, `ClickWorld` and `ClickButton` when testing something a player does. Use
+  `SpawnEnemy` and direct access for setup.
+- Wait with `Until(condition, timeout, what)` rather than `Seconds`. Nav bakes run on other threads,
+  so the number of frames they take varies.
+- Both worlds start without enemies. Override `KeepStartingEnemies` to keep them.
+- `Note` puts a measurement in the output.
+
+## The loop for a change
+
+1. Write or extend a scenario that shows the new behaviour. Run it and see it fail.
+2. Make the change and run that scenario until it passes.
+3. Run everything.
+4. If it is visible, run with `-Shots` and **look at the pictures**. Checks cannot see ugly.
+
+## What it cannot tell you
+
+- Whether the game is fun, readable or well paced.
+- Frame rate. Runs are not in real time.
+- Sound.
+- Exact repeats: wave portals pick random spots, and bakes finish on their own threads.
