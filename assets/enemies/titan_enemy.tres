@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/enemies/EnemyType.cs" id="1"]
+[ext_resource type="Script" path="res://scripts/world/enemies/targeting/CoreTargetingPattern.cs" id="2"]
+[ext_resource type="Texture2D" path="res://assets/world_resources/sprites/enemies/pincer.png" id="3"]
+
+[sub_resource type="Resource" id="targeting"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+DisplayName = "Titan"
+Sprite = ExtResource("3")
+MaxHp = 2200
+MaxShield = 600.0
+MaxMind = 400.0
+MoveSpeed = 110.0
+Damage = 40
+AttackInterval = 0.8
+Targeting = SubResource("targeting")
+AggroRadius = 260.0
+Size = 2.5

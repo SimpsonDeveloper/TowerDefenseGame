@@ -1,4 +1,5 @@
 using Godot;
+using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.world;
 
 namespace towerdefensegame.scripts.ui;
@@ -36,6 +37,17 @@ public partial class WaveTimerOverlay : CanvasLayer
         }
 
         int queued = Spawner.QueueSize;
+        RunDirector run = RunDirector.Instance;
+        if (run is { IsRunning: true })
+        {
+            string wave = run.Phase == RunDirector.RunPhase.Endless
+                ? $"Wave {run.Wave} (endless)"
+                : $"Wave {run.Wave} of {run.Config.FinalWave}";
+            _label.Text = $"{wave}\nArrives in {Spawner.SecondsRemaining:F0}s\nIncoming: {queued}\n" +
+                          $"Core: {run.Core.Health.Hp:F0}";
+            return;
+        }
+
         if (!Spawner.IsTimerActive)
             _label.Text = $"Queue: {queued}\nNext wave: —";
         else

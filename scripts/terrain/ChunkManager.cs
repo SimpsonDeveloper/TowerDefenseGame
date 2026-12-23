@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
+using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.world;
 
 namespace towerdefensegame.scripts.terrain;
@@ -111,6 +112,7 @@ public partial class ChunkManager : Node2D
 
         _debugDraw = new ChunkDebugDraw();
         AddChild(_debugDraw);
+        DebugView.Follow(_debugDraw);
 
         if (PreGenerateAll && BoundsEnabled)
             QueueAllBoundedChunks();

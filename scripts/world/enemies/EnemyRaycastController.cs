@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.components;
 
 namespace towerdefensegame.scripts.world.enemies;
@@ -604,7 +605,7 @@ public partial class EnemyRaycastController : CharacterBody2D, IMoveSpeed
 
     public override void _Draw()
     {
-        if (!DebugDraw) return;
+        if (!DebugDraw || !DebugView.On) return;
 
         switch (_state)
         {

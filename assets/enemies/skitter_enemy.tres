@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyType" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/enemies/EnemyType.cs" id="1"]
+[ext_resource type="Script" path="res://scripts/world/enemies/targeting/CoreTargetingPattern.cs" id="2"]
+[ext_resource type="Texture2D" path="res://assets/world_resources/sprites/enemies/rocket.png" id="3"]
+
+[sub_resource type="Resource" id="targeting"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+DisplayName = "Skitter"
+Sprite = ExtResource("3")
+MaxHp = 60
+MaxShield = 0.0
+MaxMind = 60.0
+MoveSpeed = 300.0
+Damage = 6
+AttackInterval = 0.5
+Targeting = SubResource("targeting")
+AggroRadius = 0.0
+Size = 1.0

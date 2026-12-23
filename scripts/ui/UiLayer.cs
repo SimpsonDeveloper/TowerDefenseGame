@@ -27,4 +27,7 @@ public static class UiLayer
 
     /// <summary>The crystal lattice editor, full-screen over a paused game.</summary>
     public const int LatticeEditor = 110;
+
+    /// <summary>Title, won and lost. Above everything: nothing else matters while one is up.</summary>
+    public const int RunMenu = 120;
 }

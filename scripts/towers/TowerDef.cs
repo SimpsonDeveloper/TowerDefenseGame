@@ -50,6 +50,10 @@ public partial class TowerDef : Resource
     /// <summary>Seconds between shots once aimed.</summary>
     [Export] public float FireInterval { get; set; } = 0.5f;
 
-    /// <summary>Resources consumed when the tower is built.</summary>
-    [Export] public Array<TowerCost> Cost { get; set; } = new();
+
+    /// <summary>Crystals of any kind the first one costs. Zero is free.</summary>
+    [Export] public int Price { get; set; }
+
+    /// <summary>How much more each one already standing adds to the price.</summary>
+    [Export] public int PriceStep { get; set; }
 }

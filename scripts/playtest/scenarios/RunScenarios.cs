@@ -1,0 +1,103 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using towerdefensegame.scripts.components;
+using towerdefensegame.scripts.run;
+using towerdefensegame.scripts.towers;
+using towerdefensegame.scripts.world.enemies;
+
+namespace towerdefensegame.scripts.playtest.scenarios;
+
+/// <summary>Waves keep coming by themselves, and an undefended core falls and offers a new run.</summary>
+public sealed class RunIsLostAndRestarted : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Title, "the game opens on the title");
+        await play.Shot("title");
+
+        await play.ClickButton(play.Run, "Two Fronts");
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Playing, "picking a version starts a run");
+        await play.Until(() => play.Run.Wave >= 3, 90, "the third wave to be on its way");
+        play.Check(play.Enemies.Count > 0, "the first waves are in the pocket");
+
+        play.Core.Health.TakeDamage(play.Core.Health.Hp);
+        await play.Frames(3);
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Lost, "the run is lost when the core falls");
+        play.Check(play.GetTree().Paused, "the game stops behind the screen");
+        await play.Shot("lost");
+
+        await play.ClickButton(play.Run, "New run");
+        await play.FollowRestart();
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Title, $"a new run opens at the title ({play.Run.Phase})");
+        play.Check(play.Enemies.Count == 0, $"no enemies carried over ({play.Enemies.Count})");
+        play.Check(!play.GetTree().Paused, "the new game is not paused");
+    }
+}
+
+/// <summary>Clearing the final wave wins, and the run can carry on past it.</summary>
+public sealed class RunIsWonThenEndless : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        play.Run.Config.FinalWave = 2;
+        play.Run.Config.WaveInterval = 3;
+        await play.ClickButton(play.Run, "Two Fronts");
+
+        await play.Until(() => play.Run.Wave == 2 && play.WaveSpawner.QueueSize == 0, 30, "the final wave to fire");
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Playing, "the run is not won while the wave lives");
+
+        await play.Until(() =>
+        {
+            foreach (EnemyNavController enemy in play.Enemies)
+                play.Part<HealthComponent>(enemy).TakeDamage(1e9);
+            return play.Run.Phase == RunDirector.RunPhase.Won;
+        }, 30, "the run to be won once the field is clear");
+        await play.Shot("won");
+
+        await play.ClickButton(play.Run, "Continue into endless");
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Endless, "the run carries on");
+        await play.Until(() => play.Run.Wave >= 5, 40, "waves past the final one");
+    }
+}
+
+/// <summary>In a run, turrets and crystals are paid for out of what was harvested, and given back.</summary>
+public sealed class CrystalsCostWhatYouHarvest : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        await play.ClickButton(play.Run, "Two Fronts");
+        int start = play.Purse.Total;
+        play.Check(start > 0, $"a run starts with some crystals ({start})");
+
+        await play.EnterPocket();
+        await play.Press(Key.Key2);
+        int price = play.Builder.PriceOf(play.Builder.PendingTower);
+        await play.ClickWorld(new Vector2(1024, 1024));
+        play.Check(play.Turrets.Count == 1, "the turret is built");
+        play.Check(play.Purse.Total == start - price, $"it cost {price}");
+        play.Check(play.Builder.PriceOf(play.Builder.PendingTower) > price, "the next one costs more");
+
+        TurretTower turret = play.Turrets[0];
+        int inside = turret.Lattice.Cells.Count;
+        int before = play.Purse.Total;
+        await play.Press(Key.Key3);
+        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.Shot("editor");
+        await play.ClickButton(play.LatticeEditor, "Clear");
+        play.Check(play.Purse.Total == before + inside, "clearing the lattice hands its crystals back");
+        await play.ClickButton(play.LatticeEditor, "Done");
+
+        play.Purse.TryTakeAny(play.Purse.Total);
+        await play.Press(Key.Key2);
+        await play.ClickWorld(new Vector2(1300, 1024));
+        play.Check(play.Turrets.Count == 1, "with nothing left, no turret is built");
+        await play.Shot("broke");
+    }
+}

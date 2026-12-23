@@ -54,7 +54,8 @@ public sealed class TurretCanBePlaced : IScenario
   `SpawnEnemy` and direct access for setup.
 - Wait with `Until(condition, timeout, what)` rather than `Seconds`. Nav bakes run on other threads,
   so the number of frames they take varies.
-- Both worlds start without enemies. Override `KeepStartingEnemies` to keep them.
+- Scenarios start in the sandbox: no waves, no enemies, nothing costs anything. Override
+  `StartsAtTitle` to play a real run from the title screen.
 - `Note` puts a measurement in the output.
 
 ## The loop for a change

@@ -1,4 +1,5 @@
 using Godot;
+using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.combat;
 using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.world.enemies.targeting;
@@ -101,6 +102,7 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
             GD.PushWarning($"{Name}: Hitbox missing or not a CircleShape2D — physical radius won't match nav radius.");
 
         AddToGroup("enemies");
+        DebugView.Follow(this, shown => NavAgent.DebugEnabled = shown);
 
         if (Targeter != null)
         {
@@ -176,7 +178,11 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
             if (Health.Shield != null) Health.Shield.MaxShield = type.MaxShield;
         }
         if (Mind != null) Mind.MaxMind = type.MaxMind;
-        if (Sprite != null && type.Sprite != null) Sprite.Texture = type.Sprite;
+        if (Sprite != null)
+        {
+            if (type.Sprite != null) Sprite.Texture = type.Sprite;
+            Sprite.Scale *= type.Size;
+        }
         if (Attacker != null)
         {
             Attacker.Damage = type.Damage;

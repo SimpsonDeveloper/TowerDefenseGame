@@ -15,4 +15,5 @@ script = ExtResource("4_dly2r")
 HarvestableTexture = ExtResource("2_12p25")
 DropTexture = ExtResource("1_kvfa1")
 ResourceId = SubResource("Resource_qoqap")
+Crystal = 0
 metadata/_custom_type_script = "uid://crt2c3ejj8hxo"

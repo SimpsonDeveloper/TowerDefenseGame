@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.combat.core;
 
 namespace towerdefensegame.scripts.combat;
@@ -79,7 +80,7 @@ public partial class EnemyStateDebug : Node2D
 
     public override void _Process(double delta)
     {
-        if (!Enabled)
+        if (!Enabled || !DebugView.On)
         {
             Unsubscribe();
             if (Visible) { Visible = false; QueueRedraw(); }

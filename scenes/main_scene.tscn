@@ -16,7 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://dw7guwm5ixpgi" path="res://scenes/harvestable_crystal.tscn" id="12_iav3h"]
 [ext_resource type="Resource" uid="uid://xy1eclrvo3n5" path="res://assets/world_resources/variants/crystal_variant_blue.tres" id="13_womr8"]
 [ext_resource type="Resource" uid="uid://b8jemsaw2ge3g" path="res://assets/world_resources/variants/crystal_variant_green.tres" id="14_onjth"]
-[ext_resource type="Resource" uid="uid://dl04mqg0y28qf" path="res://assets/world_resources/variants/crystal_variant_pink.tres" id="15_xa0eo"]
+[ext_resource type="Resource" uid="uid://dl04mqg0y28qf" path="res://assets/world_resources/variants/crystal_variant_white.tres" id="15_xa0eo"]
 [ext_resource type="Resource" uid="uid://cq0ed2xdk5qpl" path="res://assets/world_resources/variants/crystal_variant_purple.tres" id="16_3mjum"]
 [ext_resource type="Resource" uid="uid://ckum4aocvikdm" path="res://assets/world_resources/variants/crystal_variant_red.tres" id="17_p27gv"]
 [ext_resource type="Resource" uid="uid://dfds2240tu2v7" path="res://assets/world_resources/variants/crystal_variant_yellow.tres" id="18_cn4eu"]
@@ -24,7 +24,6 @@
 [ext_resource type="PackedScene" uid="uid://bbotgxu1swyi8" path="res://scenes/player_controller.tscn" id="25_pndb5"]
 [ext_resource type="Resource" uid="uid://b7o2x6r0q7jwv" path="res://assets/terrain_configs/rock_config.tres" id="26_rock"]
 [ext_resource type="Resource" uid="uid://cs0ux6r0q7jwv" path="res://assets/terrain_configs/sand_config.tres" id="27_sand"]
-[ext_resource type="PackedScene" uid="uid://dkbb3vtt55g4i" path="res://scenes/enemy_raycast.tscn" id="28_7b1ka"]
 [ext_resource type="Resource" uid="uid://cxr1s1s660n54" path="res://assets/terrain_configs/water_config.tres" id="28_water"]
 [ext_resource type="Resource" path="res://assets/terrain_configs/terrain_config.tres" id="29_terrain"]
 [ext_resource type="Script" uid="uid://dl4mma1ufub27" path="res://scripts/camera/PocketCameraController.cs" id="30_gnlsw"]
@@ -42,10 +41,14 @@
 [ext_resource type="Script" uid="uid://pgvdnd4maxey" path="res://scripts/world/PocketDimensionEnemySpawner.cs" id="39_hp8ga"]
 [ext_resource type="PackedScene" uid="uid://ct8oyhx38cldu" path="res://scenes/enemy_nav_agent.tscn" id="40_s3172"]
 [ext_resource type="PackedScene" uid="uid://drutvmxnk4bx0" path="res://scenes/SpawnerPortal.tscn" id="41_lwwcw"]
-[ext_resource type="Script" uid="uid://cnndnd6o714x4" path="res://scripts/world/DebugEnemySpawner.cs" id="42_fghut"]
-[ext_resource type="Resource" uid="uid://y2qahljinvs4" path="res://assets/enemies/chonky_enemy.tres" id="43_4m6mh"]
 [ext_resource type="Script" uid="uid://tlhjdrc6ew80" path="res://scripts/world/paths/MiragePath.cs" id="51_mirage"]
 [ext_resource type="PackedScene" path="res://scenes/core.tscn" id="52_core"]
+
+[ext_resource type="Script" path="res://scripts/run/RunDirector.cs" id="60_run"]
+[ext_resource type="Resource" path="res://assets/run/run_config.tres" id="61_runcfg"]
+[ext_resource type="PackedScene" path="res://scenes/run_menu.tscn" id="62_runmenu"]
+[ext_resource type="Script" path="res://scripts/run/CrystalPurse.cs" id="63_purse"]
+[ext_resource type="Script" path="res://scripts/ui/DebugToggle.cs" id="64_debug"]
 
 [sub_resource type="Resource" id="Resource_ak604"]
 script = ExtResource("7_02d50")
@@ -78,6 +81,25 @@ LastIndex = 1
 metadata/_custom_type_script = "uid://bn66bgttlo0pn"
 
 [node name="Node2D" type="Node2D"]
+
+[node name="Run" type="Node" parent="." node_paths=PackedStringArray("Spawner", "Core", "Purse")]
+process_mode = 3
+script = ExtResource("60_run")
+Config = ExtResource("61_runcfg")
+Spawner = NodePath("../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
+Core = NodePath("../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/Core")
+Purse = NodePath("CrystalPurse")
+
+[node name="RunMenu" parent="Run" node_paths=PackedStringArray("Director") instance=ExtResource("62_runmenu")]
+Director = NodePath("..")
+
+[node name="CrystalPurse" type="Node" parent="Run"]
+script = ExtResource("63_purse")
+Crystals = [ExtResource("13_womr8"), ExtResource("14_onjth"), ExtResource("15_xa0eo"), ExtResource("16_3mjum"), ExtResource("17_p27gv"), ExtResource("18_cn4eu")]
+
+[node name="DebugToggle" type="Node" parent="Run" node_paths=PackedStringArray("Sliders")]
+script = ExtResource("64_debug")
+Sliders = NodePath("../../Pausable/OverworldContainer/OverworldViewport/GensUI")
 
 [node name="WhenPaused" type="Node" parent="."]
 process_mode = 2
@@ -123,7 +145,7 @@ canvas_item_default_texture_filter = 0
 size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
-[node name="InventoryUI" type="CanvasLayer" parent="Pausable/OverworldContainer/OverworldViewport"]
+[node name="InventoryUI" type="CanvasLayer" parent="Pausable"]
 script = ExtResource("2_u0fll")
 
 [node name="GensUI" type="CanvasLayer" parent="Pausable/OverworldContainer/OverworldViewport"]
@@ -237,9 +259,6 @@ ChunkManager = NodePath("../TerrainGen/ChunkManager")
 CoordConfig = ExtResource("33_coordcfg")
 DebugDrawEnabled = true
 
-[node name="EnemyRaycastAgent" parent="Pausable/OverworldContainer/OverworldViewport" instance=ExtResource("28_7b1ka")]
-position = Vector2(1147, 560)
-
 [node name="PocketDimensionContainer" type="SubViewportContainer" parent="Pausable"]
 texture_filter = 1
 stretch = true
@@ -301,13 +320,14 @@ script = ExtResource("51_mirage")
 Coords = ExtResource("33_coordcfg")
 FootprintTracker = NodePath("../TowerFootprintTracker")
 
-[node name="TowerPlacementManager" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("FootprintTracker", "PlacedTowersContainer", "Camera", "Path")]
+[node name="TowerPlacementManager" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("FootprintTracker", "PlacedTowersContainer", "Camera", "Path", "Purse")]
 script = ExtResource("32_p8dcq")
 Coords = ExtResource("33_coordcfg")
 FootprintTracker = NodePath("../TowerFootprintTracker")
 PlacedTowersContainer = NodePath("PlacedTowers")
 Camera = NodePath("../PocketCamera")
 Path = NodePath("../MiragePath")
+Purse = NodePath("../../../../../Run/CrystalPurse")
 
 [node name="PlacedTowers" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager"]
 
@@ -347,13 +367,6 @@ EnemyScene = ExtResource("40_s3172")
 PortalScene = ExtResource("41_lwwcw")
 EnemiesContainer = NodePath("../SpawnedEnemies")
 
-[node name="DebugEnemySpawner" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("EnemiesContainer")]
-position = Vector2(1800, 1800)
-script = ExtResource("42_fghut")
-EnemyScene = ExtResource("40_s3172")
-EnemyType = ExtResource("43_4m6mh")
-EnemiesContainer = NodePath("../SpawnedEnemies")
-
 [node name="WaveTimerOverlay" type="CanvasLayer" parent="Pausable" node_paths=PackedStringArray("Spawner")]
 script = ExtResource("1_wto")
 Spawner = NodePath("../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
@@ -362,6 +375,7 @@ Spawner = NodePath("../PocketDimensionContainer/PocketDimensionViewport/PocketDi
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementUI" method="OnDimensionSwapped"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/SpawnFadeOverlay" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/WorldManager" method="OnPlayerSpawned"]
-[connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/OverworldContainer/OverworldViewport/InventoryUI" method="OnPlayerSpawned"]
+[connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/InventoryUI" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/OverworldContainer/OverworldViewport/PlayerCamera" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/OverworldContainer/OverworldViewport/CrystalSpawner" method="OnPlayerSpawned"]
+[connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Run/CrystalPurse" method="OnPlayerSpawned"]

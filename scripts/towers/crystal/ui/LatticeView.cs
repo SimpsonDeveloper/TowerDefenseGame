@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers.crystal.core;
 
 namespace towerdefensegame.scripts.towers.crystal.ui;
@@ -51,6 +52,9 @@ public partial class LatticeView : Control
     public LatticeMask Mask => Lattice.Mask;
     public CompileResult Result { get; private set; }
     public CrystalKind SelectedKind { get; set; } = CrystalKind.Ruby;
+
+    /// <summary>Where placed crystals come from. Null in the standalone template editor.</summary>
+    public CrystalPurse Purse { get; set; }
 
     private readonly LatticeCamera _camera = new LatticeCamera(new LatticeGeometry(side: 1));
     private readonly List<CellCoord> _slots = new();
@@ -242,7 +246,7 @@ public partial class LatticeView : Control
         bool changed = click.ButtonIndex switch
         {
             MouseButton.Left => PaintMask ? Paint(coord, usable: true) : PlaceCrystal(coord),
-            MouseButton.Right => PaintMask ? Paint(coord, usable: false) : Lattice.Remove(coord.Row, coord.Col),
+            MouseButton.Right => PaintMask ? Paint(coord, usable: false) : RemoveCrystal(coord),
             _ => false,
         };
 
@@ -256,7 +260,20 @@ public partial class LatticeView : Control
     private bool PlaceCrystal(CellCoord coord)
     {
         if (!Lattice.CanPlace(coord.Row, coord.Col)) return false;
+        if (Purse != null && !Purse.TryTake(SelectedKind)) return false;
         Lattice.Place(coord.Row, coord.Col, SelectedKind);
+        return true;
+    }
+
+    /// <summary>Take a crystal out and hand it back to the player.</summary>
+    private bool RemoveCrystal(CellCoord coord)
+    {
+        Cell cell = Lattice.At(coord.Row, coord.Col);
+        if (cell == null) return false;
+
+        CrystalKind kind = cell.Kind;
+        if (!Lattice.Remove(coord.Row, coord.Col)) return false;
+        Purse?.Give(kind);
         return true;
     }
 

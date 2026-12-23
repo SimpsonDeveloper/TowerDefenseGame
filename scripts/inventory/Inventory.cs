@@ -29,6 +29,23 @@ public partial class Inventory : Node2D
     /// </summary>
     public IEnumerable<InventoryItemStack> Items => _items.Values.SelectMany(list => list);
 
+    public int Count(ResourceId resourceId) =>
+        _items.TryGetValue(resourceId, out List<InventoryItemStack> stacks) ? stacks.Sum(s => s.Count) : 0;
+
+    /// <summary>Take one item out. False if there is none.</summary>
+    public bool TryRemove(ResourceId resourceId)
+    {
+        if (!_items.TryGetValue(resourceId, out List<InventoryItemStack> stacks)) return false;
+
+        InventoryItemStack last = stacks[^1];
+        last.Count--;
+        if (last.Count == 0) stacks.Remove(last);
+        if (stacks.Count == 0) _items.Remove(resourceId);
+
+        EmitSignal(SignalName.InventoryChanged);
+        return true;
+    }
+
     public void AddItem(ResourceId resourceId)
     {
         // Check for existing item stacks with the same resourceEnumValue

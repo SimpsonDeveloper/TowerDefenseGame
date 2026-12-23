@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using towerdefensegame.scripts.camera;
+using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.world;
 using towerdefensegame.scripts.world.paths;
 using towerdefensegame.scripts.world.enemies;
@@ -32,6 +33,9 @@ namespace towerdefensegame.scripts.towers;
 public partial class TowerPlacementManager : Node2D
 {
     [Export] public CoordConfig Coords { get; set; }
+
+    /// <summary>Pays for towers. Null builds for free.</summary>
+    [Export] public CrystalPurse Purse { get; set; }
     [Export] public TowerFootprintTracker FootprintTracker { get; set; }
     [Export] public Node2D PlacedTowersContainer { get; set; }
     [Export] public PocketCameraController Camera { get; set; }
@@ -151,6 +155,8 @@ public partial class TowerPlacementManager : Node2D
     /// tower's <c>Destroyed</c> event.</summary>
     public void DestroyTower(Node2D tower)
     {
+        // Taken down by choice, it gives its crystals back. One an enemy kills does not.
+        if (tower is TurretTower turret) Purse?.GiveAll(turret.Lattice);
         if (tower is ITowerPlaceable placeable)
             placeable.Destroy();
     }
@@ -178,7 +184,8 @@ public partial class TowerPlacementManager : Node2D
         List<Vector2I> footprint = new(TowerSnapHelper.FootprintTiles(snapped, _pending.SizePixels, Coords));
         bool valid = FootprintTracker.CanPlace(footprint)
                      && !AnyEnemyInFootprint(snapped, _pending.SizePixels)
-                     && !AnyWardInFootprint(footprint);
+                     && !AnyWardInFootprint(footprint)
+                     && (Purse?.CanTakeAny(PriceOf(_pending)) ?? true);
         _ghost.Modulate = valid ? ValidColor : InvalidColor;
     }
 
@@ -211,6 +218,10 @@ public partial class TowerPlacementManager : Node2D
             GetViewport().SetInputAsHandled();
         }
     }
+
+    /// <summary>What the next one of these costs, in crystals of any kind.</summary>
+    public int PriceOf(TowerDef def) =>
+        def.Price + def.PriceStep * (PlacedTowersContainer?.GetChildCount() ?? 0);
 
     // ── Private helpers ──────────────────────────────────────────────────────────
 
@@ -252,6 +263,7 @@ public partial class TowerPlacementManager : Node2D
         if (!FootprintTracker.CanPlace(footprint)) return;
         if (AnyEnemyInFootprint(snapped, _pending.SizePixels)) return;
         if (AnyWardInFootprint(footprint)) return;
+        if (Purse != null && !Purse.TryTakeAny(PriceOf(_pending))) return;
 
         Node2D tower = _pending.TowerScene.Instantiate<Node2D>();
         tower.GlobalPosition = snapped;

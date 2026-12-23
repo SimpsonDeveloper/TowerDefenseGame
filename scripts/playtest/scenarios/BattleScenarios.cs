@@ -108,10 +108,9 @@ public sealed class FreeEnemyAttacksTurret : IScenario
 /// <summary>Left alone, the overworld enemy finds the player and sends a wave to the pocket.</summary>
 public sealed class OverworldContactSendsWave : IScenario
 {
-    public bool KeepStartingEnemies => true;
-
     public async Task Run(Playtest play)
     {
+        play.SpawnOverworldEnemy(new Vector2(0, -90));
         await play.Until(() => play.WaveSpawner.QueueSize > 0, 30, "the overworld enemy to touch the player");
         play.Check(play.WaveSpawner.IsTimerActive, "contact starts the wave timer");
         await play.Shot("overworld");

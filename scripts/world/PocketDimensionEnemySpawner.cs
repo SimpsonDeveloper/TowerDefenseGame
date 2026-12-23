@@ -80,6 +80,9 @@ public partial class PocketDimensionEnemySpawner : Node2D
     private bool _timerActive;
     private RandomNumberGenerator _rng = new();
 
+    /// <summary>HP and shield multiplier for whatever spawns next. The run raises it wave by wave.</summary>
+    public float HpScale { get; set; } = 1f;
+
     public int QueueSize => _queue.Count;
     public bool IsTimerActive => _timerActive;
     public float SecondsRemaining => _timerActive ? Mathf.Max(0f, _timer) : 0f;
@@ -117,6 +120,18 @@ public partial class PocketDimensionEnemySpawner : Node2D
     }
 
     /// <summary>Portals wanted right now: ceil(queueSize / MinEnemiesPerPortal), clamped to [1, MaxCheckpointsPerWave].</summary>
+    /// <summary>Nothing alive in this world and nothing still coming out of a portal.</summary>
+    public bool FieldIsClear()
+    {
+        foreach (Node child in GetChildren())
+            if (child is PocketCheckpointSpawner) return false;
+
+        foreach (Node node in GetTree().GetNodesInGroup("enemies"))
+            if (node.GetViewport() == GetViewport() && !node.IsQueuedForDeletion()) return false;
+
+        return true;
+    }
+
     private int DesiredPortalCount()
     {
         if (_queue.Count == 0) return 0;
@@ -190,7 +205,7 @@ public partial class PocketDimensionEnemySpawner : Node2D
 
         ShuffleQueue();
         for (int i = 0; i < _queue.Count; i++)
-            lists[i % n].Add(_queue[i]);
+            lists[i % n].Add(_queue[i].Scaled(HpScale));
 
         int totalEnemies = _queue.Count;
         _queue.Clear();

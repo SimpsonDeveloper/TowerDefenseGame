@@ -190,7 +190,7 @@ public partial class TowerPlacementUI : CanvasLayer
         _editing = turret;
 
         LatticeEditor.Visible = true;
-        LatticeEditor.Edit(turret.Lattice, turret.DisplayName, turret.CoreEnergy);
+        LatticeEditor.Edit(turret.Lattice, turret.DisplayName, turret.CoreEnergy, PlacementManager.Purse);
         GetTree().Paused = true;
     }
 

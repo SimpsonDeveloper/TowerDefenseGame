@@ -1,4 +1,5 @@
 using Godot;
+using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.world.enemies.targeting;
 
 namespace towerdefensegame.scripts.world.enemies;
@@ -45,7 +46,7 @@ public partial class EnemyTargetDebug : Node2D
 
     public override void _Process(double delta)
     {
-        if (!Enabled)
+        if (!Enabled || !DebugView.On)
         {
             if (Visible) { Visible = false; QueueRedraw(); }
             return;

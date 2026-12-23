@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers.crystal.core;
 using towerdefensegame.scripts.towers.crystal;
 using towerdefensegame.scripts.ui;
@@ -44,6 +45,10 @@ public partial class CrystalLatticeEditor : Control
     private Button _close;
     private SpinBox _coreSpin;
     private bool _editingExisting;
+    private CrystalPurse _purse;
+    private Control _authoring;
+    private CheckBox _paint;
+    private readonly Dictionary<CrystalKind, Button> _swatches = new();
 
     /// <summary>The lattice changed. A host editing a tower's lattice recompiles on this.</summary>
     public event Action LatticeEdited;
@@ -80,9 +85,10 @@ public partial class CrystalLatticeEditor : Control
     /// Point the editor at a lattice that already exists — a placed tower's — instead of the
     /// scratch one it builds for itself. Call after adding to the tree.
     /// </summary>
-    public void Edit(Lattice lattice, string title, double coreEnergy)
+    public void Edit(Lattice lattice, string title, double coreEnergy, CrystalPurse purse = null)
     {
         _editingExisting = true;
+        SetPurse(purse);
         CoreEnergy = coreEnergy;
 
         _coreSpin.Value = coreEnergy;      // fires ValueChanged → view.CoreEnergy + Rebuild
@@ -90,6 +96,35 @@ public partial class CrystalLatticeEditor : Control
         _view.Setup(lattice);
         _close.Visible = true;
         Refresh();
+    }
+
+    /// <summary>
+    /// In a run the player spends what they harvested, so the authoring tools go away: a turret's
+    /// energy and contour are the game's to decide, and templates would be free crystals.
+    /// </summary>
+    private void SetPurse(CrystalPurse purse)
+    {
+        if (_purse != null) _purse.Changed -= RefreshCounts;
+        _purse = purse;
+        if (_purse != null) _purse.Changed += RefreshCounts;
+
+        _view.Purse = purse;
+        _authoring.Visible = purse == null || purse.Free;
+        _paint.Visible = _authoring.Visible;
+        _paint.ButtonPressed = false;
+        RefreshCounts();
+    }
+
+    private void RefreshCounts()
+    {
+        bool counted = _purse is { Free: false };
+        foreach ((CrystalKind kind, Button swatch) in _swatches)
+        {
+            swatch.Text = counted
+                ? $"{kind}  ×{_purse.Count(kind)}"
+                : $"{kind}  ({CrystalStats.Default.Cost(kind):0})";
+            swatch.TooltipText = $"Draws {CrystalStats.Default.Cost(kind):0} energy";
+        }
     }
 
     // ── UI construction ──────────────────────────────────────────────────────────
@@ -159,6 +194,7 @@ public partial class CrystalLatticeEditor : Control
                 ThemeTypeVariation = UiTheme.Swatch(kind),
             };
             button.Toggled += on => { if (on) _view.SelectedKind = captured; };
+            _swatches[kind] = button;
             panel.AddChild(button);
         }
 
@@ -181,6 +217,7 @@ public partial class CrystalLatticeEditor : Control
             Refresh();
         };
         panel.AddChild(paint);
+        _paint = paint;
 
         CheckBox ops = new CheckBox { Text = "Show ops", ButtonPressed = true };
         ops.Toggled += on => { _view.ShowOps = on; _view.QueueRedraw(); };
@@ -190,12 +227,15 @@ public partial class CrystalLatticeEditor : Control
         energy.Toggled += on => { _view.ShowEnergy = on; _view.QueueRedraw(); };
         panel.AddChild(energy);
 
-        panel.AddChild(new HSeparator());
-        panel.AddChild(new Label { Text = "Core energy" });
+        VBoxContainer authoring = new VBoxContainer();
+        _authoring = authoring;
+
+        authoring.AddChild(new HSeparator());
+        authoring.AddChild(new Label { Text = "Core energy" });
 
         _coreSpin = new SpinBox { MinValue = 0, MaxValue = 5000, Step = 25, Value = CoreEnergy };
         _coreSpin.ValueChanged += value => { _view.CoreEnergy = value; _view.Rebuild(); Refresh(); };
-        panel.AddChild(_coreSpin);
+        authoring.AddChild(_coreSpin);
 
         Button reset = new Button { Text = "Clear" };
         reset.Pressed += NewLattice;
@@ -206,22 +246,23 @@ public partial class CrystalLatticeEditor : Control
         _close.Pressed += () => CloseRequested?.Invoke();
         panel.AddChild(_close);
 
-        panel.AddChild(new HSeparator());
-        panel.AddChild(new Label { Text = "Template" });
+        panel.AddChild(authoring);
+        authoring.AddChild(new HSeparator());
+        authoring.AddChild(new Label { Text = "Template" });
 
         _templateName = new LineEdit { Text = "Untitled", PlaceholderText = "name" };
-        panel.AddChild(_templateName);
+        authoring.AddChild(_templateName);
 
         Button save = new Button { Text = "Save…" };
         save.Pressed += () => ShowFileDialog(FileDialog.FileModeEnum.SaveFile);
-        panel.AddChild(save);
+        authoring.AddChild(save);
 
         Button load = new Button { Text = "Load…" };
         load.Pressed += () => ShowFileDialog(FileDialog.FileModeEnum.OpenFile);
-        panel.AddChild(load);
+        authoring.AddChild(load);
 
         _status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        panel.AddChild(_status);
+        authoring.AddChild(_status);
 
         return outer;
     }
@@ -303,7 +344,10 @@ public partial class CrystalLatticeEditor : Control
         if (_editingExisting && _view?.Lattice != null)
         {
             foreach (Cell cell in _view.Lattice.Cells.ToList())
+            {
                 _view.Lattice.Remove(cell.Row, cell.Col);
+                _purse?.Give(cell.Kind);
+            }
 
             _view.Rebuild();
             Refresh();

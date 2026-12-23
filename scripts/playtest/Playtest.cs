@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Godot;
 using towerdefensegame.scripts.camera;
+using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.towers.crystal.ui;
 using towerdefensegame.scripts.world;
@@ -54,6 +55,8 @@ public partial class Playtest : Node
     public Core Core { get; private set; }
     public PocketDimensionEnemySpawner WaveSpawner { get; private set; }
     public CrystalLatticeEditor LatticeEditor { get; private set; }
+    public RunDirector Run { get; private set; }
+    public CrystalPurse Purse => Run.Purse;
 
     /// <summary>Living enemies in the pocket dimension.</summary>
     public List<EnemyNavController> Enemies => InPocket<EnemyNavController>("enemies");
@@ -87,7 +90,8 @@ public partial class Playtest : Node
             Type type = Scenarios().FirstOrDefault(t => t.Name == name)
                         ?? throw new PlaytestFailure($"no scenario called '{name}'");
             IScenario scenario = (IScenario)Activator.CreateInstance(type);
-            await LoadGame(scenario.KeepStartingEnemies);
+            await LoadGame();
+            if (!scenario.StartsAtTitle) await ClickButton(Run, "Sandbox");
             await scenario.Run(this);
             if (_checks == 0) Fail("the scenario checked nothing");
         }
@@ -110,7 +114,7 @@ public partial class Playtest : Node
 
     public override void _Process(double delta) => _gameTime += delta;
 
-    private async Task LoadGame(bool keepEnemies)
+    private async Task LoadGame()
     {
         // Added at the start of a physics step, as it is when the game boots: the nav server then
         // syncs its maps before the first _Process asks them anything.
@@ -139,6 +143,26 @@ public partial class Playtest : Node
         view.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(view);
 
+        FindParts();
+
+
+        await WaitUntilPlayable();
+    }
+
+    /// <summary>Follow the game to the fresh copy a restart put in its place.</summary>
+    public async Task FollowRestart()
+    {
+        Node old = Game;
+        await Until(() => !IsInstanceValid(old) || !old.IsInsideTree(), 5, "the old game to go");
+        await Frames(2);
+        Game = Screen.GetChildren().Last(n => !n.IsQueuedForDeletion());
+        FindParts();
+        await WaitUntilPlayable();
+    }
+
+    private void FindParts()
+    {
+        Run = Game.GetNode<RunDirector>("Run");
         Pocket = Game.GetNode<Node2D>(PocketPath);
         PocketViewport = (SubViewport)Pocket.GetViewport();
         PocketContainer = PocketViewport.GetParent<SubViewportContainer>();
@@ -148,11 +172,10 @@ public partial class Playtest : Node
         Core = Pocket.GetNode<Core>("Core");
         WaveSpawner = Pocket.GetNode<PocketDimensionEnemySpawner>("PocketDimensionEnemySpawner");
         LatticeEditor = Game.GetNode<CrystalLatticeEditor>("WhenPaused/LatticeEditorLayer/CrystalLatticeEditor");
+    }
 
-        // At once: the overworld enemy reaches the player within seconds and queues a stray wave.
-        if (!keepEnemies)
-            foreach (Node enemy in GetTree().GetNodesInGroup("enemies")) enemy.QueueFree();
-
+    private async Task WaitUntilPlayable()
+    {
         await Until(() => PathLength(new Vector2(900, 900), new Vector2(1500, 1500)) > 0,
                     20, "the pocket nav mesh to bake");
 
@@ -310,6 +333,17 @@ public partial class Playtest : Node
             type ?? GD.Load<EnemyType>("res://assets/enemies/chonky_enemy.tres"),
             world, WaveSpawner.EnemiesContainer);
 
+    /// <summary>Put an enemy in the overworld, a little way off the player.</summary>
+    public EnemyRaycastController SpawnOverworldEnemy(Vector2 offset)
+    {
+        Node2D player = (Node2D)GetTree().GetFirstNodeInGroup("Player");
+        EnemyRaycastController enemy =
+            GD.Load<PackedScene>("res://scenes/enemy_raycast.tscn").Instantiate<EnemyRaycastController>();
+        enemy.Position = player.GlobalPosition + offset;
+        player.GetParent().AddChild(enemy);
+        return enemy;
+    }
+
     /// <summary>Length of the walkable path between two pocket points, or 0 if there is none.</summary>
     public float PathLength(Vector2 from, Vector2 to)
     {
@@ -355,10 +389,10 @@ public partial class Playtest : Node
 public interface IScenario
 {
     /// <summary>
-    /// Scenarios start with both worlds empty of enemies. True keeps the ones the main scene
-    /// spawns by itself.
+    /// Scenarios start in the sandbox: no waves, nothing costs anything. True starts at the title
+    /// screen instead, to play a real run.
     /// </summary>
-    bool KeepStartingEnemies => false;
+    bool StartsAtTitle => false;
 
     Task Run(Playtest play);
 }

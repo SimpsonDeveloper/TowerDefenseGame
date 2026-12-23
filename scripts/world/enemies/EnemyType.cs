@@ -19,6 +19,9 @@ public partial class EnemyType : Resource
     /// <summary>Sprite texture applied to the enemy's SpriteComponent.</summary>
     [Export] public Texture2D Sprite { get; set; }
 
+    /// <summary>How big it is drawn, against the usual sprite size. Its footprint does not change.</summary>
+    [Export] public float Size { get; set; } = 1f;
+
     [Export] public int MaxHp { get; set; } = 100;
     [Export] public float MoveSpeed { get; set; } = 220f;
 
@@ -53,4 +56,15 @@ public partial class EnemyType : Resource
     /// believes in (<c>impl-planning/combat/paths.md</c>).
     /// </summary>
     [Export] public float AggroRadius { get; set; } = 240f;
+
+    /// <summary>A copy with this much more HP and shield. Itself when the scale is 1.</summary>
+    public EnemyType Scaled(float scale)
+    {
+        if (Mathf.IsEqualApprox(scale, 1f)) return this;
+
+        EnemyType copy = (EnemyType)Duplicate();
+        copy.MaxHp = Mathf.RoundToInt(MaxHp * scale);
+        copy.MaxShield = MaxShield * scale;
+        return copy;
+    }
 }

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RunConfig" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/run/RunConfig.cs" id="1"]
+[ext_resource type="Script" path="res://scripts/run/RunVersion.cs" id="2"]
+[ext_resource type="Resource" path="res://assets/enemies/skitter_enemy.tres" id="3"]
+[ext_resource type="Resource" path="res://assets/enemies/chonky_enemy.tres" id="4"]
+[ext_resource type="Resource" path="res://assets/enemies/grasper_enemy.tres" id="5"]
+[ext_resource type="Resource" path="res://assets/enemies/titan_enemy.tres" id="6"]
+
+[sub_resource type="Resource" id="two_fronts"]
+script = ExtResource("2")
+DisplayName = "Two Fronts"
+Description = "Gather while hunted. The waves never wait."
+Clock = 0
+Crystals = 0
+Threat = 0
+
+[resource]
+script = ExtResource("1")
+Versions = Array[ExtResource("2")]([SubResource("two_fronts")])
+Swarm = ExtResource("3")
+Line = ExtResource("4")
+Brute = ExtResource("5")
+Boss = ExtResource("6")
+FinalWave = 20
+WaveInterval = 30.0

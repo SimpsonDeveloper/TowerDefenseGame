@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.terrain;
 
 namespace towerdefensegame.scripts.world;
@@ -85,6 +86,7 @@ public partial class PolygonTerrainManager : Node2D
 
         _debugDraw = new DebugObstructionDraw();
         AddChild(_debugDraw);
+        DebugView.Follow(_debugDraw);
 
         ChunkManager.ChunksBatchApplied += OnChunksBatchApplied;
         ChunkManager.ChunksCleared      += OnChunksCleared;

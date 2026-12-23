@@ -1,0 +1,100 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/run/ui/RunMenu.cs" id="1"]
+[ext_resource type="Theme" path="res://resources/ui/run_theme.tres" id="2"]
+
+[node name="RunMenu" type="CanvasLayer" node_paths=PackedStringArray("Title", "VersionList", "Sandbox", "Ended", "Headline", "Summary", "Continue", "Again")]
+script = ExtResource("1")
+Title = NodePath("Title")
+VersionList = NodePath("Title/Center/Panel/Rows/Versions")
+Sandbox = NodePath("Title/Center/Panel/Rows/Sandbox")
+Ended = NodePath("Ended")
+Headline = NodePath("Ended/Center/Panel/Rows/Heading")
+Summary = NodePath("Ended/Center/Panel/Rows/Summary")
+Continue = NodePath("Ended/Center/Panel/Rows/Continue")
+Again = NodePath("Ended/Center/Panel/Rows/Again")
+
+[node name="Title" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+
+[node name="Dim" type="ColorRect" parent="Title"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.016, 0.035, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Title"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Title/Center"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Title/Center/Panel"]
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Title/Center/Panel/Rows"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Choose a run"
+horizontal_alignment = 1
+
+[node name="Versions" type="VBoxContainer" parent="Title/Center/Panel/Rows"]
+layout_mode = 2
+
+[node name="Sandbox" type="Button" parent="Title/Center/Panel/Rows"]
+layout_mode = 2
+text = "Sandbox"
+
+[node name="Ended" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+
+[node name="Dim" type="ColorRect" parent="Ended"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.016, 0.035, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Ended"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Ended/Center"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Ended/Center/Panel"]
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Ended/Center/Panel/Rows"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "The core holds"
+horizontal_alignment = 1
+
+[node name="Summary" type="Label" parent="Ended/Center/Panel/Rows"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Continue" type="Button" parent="Ended/Center/Panel/Rows"]
+layout_mode = 2
+text = "Continue into endless"
+
+[node name="Again" type="Button" parent="Ended/Center/Panel/Rows"]
+layout_mode = 2
+text = "New run"

@@ -1,4 +1,5 @@
 using Godot;
+using towerdefensegame.scripts.towers.crystal.core;
 
 namespace towerdefensegame.scripts.world;
 
@@ -17,4 +18,7 @@ public partial class ResourceData : Resource
     
     /// <summary>Resource Id</summary>
     [Export] public ResourceId ResourceId { get; set; }
+
+    /// <summary>The lattice crystal this becomes.</summary>
+    [Export] public CrystalKind Crystal { get; set; }
 }
