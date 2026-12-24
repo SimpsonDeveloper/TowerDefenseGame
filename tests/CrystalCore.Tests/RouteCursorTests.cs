@@ -123,4 +123,27 @@ public class RouteCursorTests
         Assert.True(cursor.Sync(new[] { 50, 60 }));
         Assert.Equal(60, cursor.Target);
     }
+
+    [Fact]
+    public void ADeviatedWalkerIsFreeForGood()
+    {
+        RouteCursor<int> cursor = Joined(10, 20, 30);
+
+        Assert.True(cursor.Deviate());
+        Assert.False(cursor.OnRoute);
+        Assert.False(cursor.Sync(new[] { 10, 20, 30, 40 }));
+        Assert.Equal(RouteStage.Deviated, cursor.Stage);
+        Assert.False(cursor.Advance());
+        Assert.False(cursor.Deviate());
+    }
+
+    [Fact]
+    public void LessMindMeansFewerChancesToDeviate()
+    {
+        Deviation doubt = new(MostPerRoll: 0.1);
+
+        Assert.Equal(0.1, doubt.Chance(100, 100), 9);
+        Assert.Equal(0.05, doubt.Chance(50, 100), 9);
+        Assert.Equal(0, doubt.Chance(0, 100));
+    }
 }

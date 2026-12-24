@@ -139,15 +139,15 @@ mode: the left button makes the thing, the right unmakes it.
 The preview routes rather than guessing, so the player sees the thread bend around a tower
 **before** committing. A tile that cannot take a ward previews red and a click on it does nothing.
 
-Wards are free and unlimited for now. There is no cost model because there is no economy to
-charge against yet, and guessing one would be a number nobody can tune.
+Each ward costs one crystal of any kind, and lifting it gives nothing back.
 
 Removing a middle ward rejoins the route rather than splitting it, because a path with a hole in
 it has no meaning — there is exactly one route, and it is ordered.
 
-## 6. Balancing an unbounded maze — open
+## 6. Balancing an unbounded maze
 
-Wards are free and unlimited, so a player can lay a hundred-ward hairball. **Noted, not solved.**
+Nothing caps the number of wards, so what stops a hundred-ward hairball? **Built: option A.** Wards
+cost crystals, which are also what towers are made of.
 
 Against enemies with Mind intact this is already self-punishing and needs no rule: more time alive
 means more deviation rolls, `1 − (1−p)^n` climbs, and a deviating enemy shortcuts to the core,
@@ -156,7 +156,7 @@ so a huge maze leaks nearly everything
 
 **The hole is Mind-0.** Drain Mind at the entrance — which the illusion design explicitly
 recommends as the placement role — and every enemy is permanently railroaded, deviation never
-fires, and the hairball becomes a free infinite gauntlet. The exploit is the intended strategy
+fires, and with free wards the hairball becomes an infinite gauntlet. The exploit is the intended strategy
 taken to its limit, and no deviation-based lever can reach it.
 
 Candidates, in rough order of preference:
@@ -171,12 +171,8 @@ Candidates, in rough order of preference:
 | **D** | A hard length cap, shown as a counter | yes, but a visible leash |
 | **G** | Forbid self-crossing legs | shape only |
 
-**Leaning A + E** — the cost side. Wards being free is the real anomaly: nothing else in the game
-is, and the economy (`Inventory`, `TowerDef.Cost`) is already there to charge against.
-
-The decision that gates the rest: **is a Mind-0 enemy unconditionally railroaded?** If yes, only
-the cost levers can ever bind. If an absurd enough route can still be broken, **F** becomes the
-whole answer and the cost is optional.
+**A Mind-0 enemy is unconditionally railroaded**, so only the cost levers bind. **E** (upkeep) is the
+next one to add if long mazes still win too easily.
 
 ## 7. The core, and where enemies go without a route
 
@@ -224,8 +220,7 @@ targeter, so a turret the enemy merely squeezes past gets chewed anyway — beca
 standing next to it, not because anything chose it.
 
 `Railroaded` on the targeter is derived from the route cursor (§8): true while the enemy is
-walking wards or on the last leg home, false when no route is laid. Deviation will be the other
-way off the route.
+walking wards or on the last leg home, false when no route is laid or it has deviated.
 
 **Seeing it:** `EnemyTargetDebug` on the enemy draws the aggro ring and a line to the current
 objective, coloured by state — aqua for the core, orange for a turret it broke off onto, purple for
@@ -250,13 +245,14 @@ already has does the walking — one more mode beside "choose a structure", not 
 emits each ward as a plain destination, so the controller never learns there is a route at all.
 
 **Which ward am I on** belongs to `RouteCursor<T>` (`scripts/world/paths/core/`), engine-free and
-covered by `RouteCursorTests`. It has three stages:
+covered by `RouteCursorTests`. It has four stages:
 
 | Stage | Meaning | Railroaded |
 |---|---|---|
 | **Free** | no wards laid | no |
 | **Following** | walking toward a ward | yes |
 | **Home** | past the last ward, on the leg into the core | yes |
+| **Deviated** | saw through the route; never rejoins it | no |
 
 The rules, each answering one of the questions this section used to leave open:
 
@@ -276,6 +272,9 @@ The rules, each answering one of the questions this section used to leave open:
   ward is unreachable is terrain — an island the enemy cannot get to. Walking at it forever would
   stall the wave, so it moves on inward.
 
+**Deviating.** Once a second, a railroaded enemy that is not frozen rolls `Deviation.Chance`: 5% with
+its Mind whole, falling in a straight line to nothing at Mind 0.
+
 A ward is reached inside one tile of its centre. Tighter, and a crowd jostling round one ward could
 hold an enemy off it forever.
 
@@ -283,14 +282,10 @@ Known rough edges:
 
 - An enemy hunting a turret when the first ward is laid drops the turret and walks to the far end.
   Defensible — the route is what it now believes — but it reads as abrupt.
-- With no Mind roll there is no deviation, so every enemy on a laid route walks all of it.
 
 ## 9. Not done here
 
-- **No lose condition.** The core raises `Fallen` and nothing listens.
-- **Deviation**, which needs the Mind roll (`enemy-mind.md` §4) and a fourth cursor stage for an
-  enemy that has stepped off the route and must not rejoin it.
 - **More than one route.** One path, one spawn, one core. Branching is undesigned.
 - **Persistence.** The route lives in the scene tree and dies with it; nothing saves it beside a
   `CrystalTemplate`.
-- **Cost or limits**, per §3.
+- **Ward upkeep**, §6 option E.

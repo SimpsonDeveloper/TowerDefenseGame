@@ -16,6 +16,11 @@ public enum RouteStage
     /// point 0 — so still railroaded. Wards laid after this do not pull it back out.
     /// </summary>
     Home,
+
+    /// <summary>
+    /// Saw through the route. Acts as if there were none, and never believes in one again.
+    /// </summary>
+    Deviated,
 }
 
 /// <summary>
@@ -50,7 +55,7 @@ public sealed class RouteCursor<T>
     public T Target => Index >= 0 ? _seen[Index] : default;
 
     /// <summary>True while the enemy believes the route: following it, or on its last leg home.</summary>
-    public bool OnRoute => Stage != RouteStage.Free;
+    public bool OnRoute => Stage is RouteStage.Following or RouteStage.Home;
 
     /// <summary>
     /// Bring the cursor up to date with the route. Call on spawn and after every edit.
@@ -60,6 +65,8 @@ public sealed class RouteCursor<T>
     {
         RouteStage stage = Stage;
         T target = Target;
+
+        if (Stage == RouteStage.Deviated) return false;
 
         if (route.Count == 0)
         {
@@ -95,6 +102,15 @@ public sealed class RouteCursor<T>
 
         Index--;
         if (Index < 0) Stage = RouteStage.Home;
+        return true;
+    }
+
+    /// <summary>The enemy sees through the route. Returns true if it was on one.</summary>
+    public bool Deviate()
+    {
+        if (!OnRoute) return false;
+        Stage = RouteStage.Deviated;
+        Index = -1;
         return true;
     }
 

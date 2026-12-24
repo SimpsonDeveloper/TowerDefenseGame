@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using towerdefensegame.scripts.combat;
 using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.world.enemies;
+using towerdefensegame.scripts.world.enemies.targeting;
 
 namespace towerdefensegame.scripts.playtest.scenarios;
 
@@ -62,6 +64,7 @@ public sealed class EnemyWalksWards : IScenario
         play.Check(!play.Wards.IsBroken, "every leg of the route is walkable");
 
         EnemyNavController enemy = play.SpawnEnemy(new Vector2(1800, 700));
+        play.Part<EnemyStateComponent>(enemy).State.DealMindDamage(1e9);   // or it may see through the route
         HealthComponent core = play.Part<HealthComponent>(play.Core);
         List<int> visited = new();
 
@@ -81,6 +84,44 @@ public sealed class EnemyWalksWards : IScenario
                    "it walked the wards from the far end inward");
         await play.LookAt(play.Core.GlobalPosition);
         await play.Shot("at_core");
+    }
+}
+
+/// <summary>A crowd with its Mind whole loses some of its number from the route; one without loses none.</summary>
+public sealed class MindBreaksFromTheRoute : IScenario
+{
+    private const int Crowd = 24;
+
+    public async Task Run(Playtest play)
+    {
+        await play.EnterPocket();
+        await play.Press(Key.Key4);
+        foreach (Vector2 spot in new Vector2[] { new(1100, 600), new(1100, 1400), new(1700, 1400) })
+            await play.ClickWorld(spot);
+
+        int whole = await Strayed(play, drained: false);
+        int drained = await Strayed(play, drained: true);
+        play.Note($"strayed: {whole} of {Crowd} with Mind, {drained} without");
+        play.Check(whole > 0, "some enemies see through the route");
+        play.Check(whole < Crowd, "most of a crowd is still fooled for a while");
+        play.Check(drained == 0, "an enemy with no Mind never does");
+    }
+
+    private static async Task<int> Strayed(Playtest play, bool drained)
+    {
+        List<EnemyNavController> crowd = new();
+        for (int i = 0; i < Crowd; i++)
+        {
+            EnemyNavController enemy = play.SpawnEnemy(new Vector2(1500 + i % 8 * 45, 400 + i / 8 * 45));
+            if (drained) play.Part<EnemyStateComponent>(enemy).State.DealMindDamage(1e9);
+            crowd.Add(enemy);
+        }
+        await play.Seconds(8);
+
+        int strayed = crowd.Count(e => e.Targeter is EnemyStructureTargeter { Strayed: true });
+        foreach (EnemyNavController enemy in crowd) enemy.QueueFree();
+        await play.Frames(3);
+        return strayed;
     }
 }
 

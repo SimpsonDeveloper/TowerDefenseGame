@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Godot;
+using towerdefensegame.scripts.combat.core;
+using towerdefensegame.scripts.combat;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.world.paths;
 using towerdefensegame.scripts.world.paths.core;
@@ -62,11 +64,13 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// <summary>
     /// While true the enemy cannot break off, whatever it walks past — it is following a route it
     /// believes in, wards and the final leg home alike. Derived from the route cursor rather than
-    /// stored, so there is one answer. A <b>deviating</b> enemy will step off the route and become
-    /// free to turn on a turret beside it (<c>impl-planning/combat/paths.md</c>); deviation is not
-    /// built, so for now only an empty route frees an enemy.
+    /// stored, so there is one answer. A <b>deviating</b> enemy has stepped off the route and is
+    /// free to turn on a turret beside it (<c>impl-planning/combat/paths.md</c>).
     /// </summary>
     public bool Railroaded => _cursor.OnRoute;
+
+    /// <summary>True once it has seen through the route and left it.</summary>
+    public bool Strayed => _cursor.Stage == RouteStage.Deviated;
 
     /// <summary>The ward being walked toward, in world space, or null when not on a ward leg. Debug readout.</summary>
     public Vector2? Waypoint { get; private set; }
@@ -99,9 +103,15 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// </summary>
     private bool _announceWaypoint;
 
+    private static readonly Deviation Doubt = new();
+    private EnemyStateComponent _states;
+    private double _untilRoll = Doubt.RollInterval;
+
     public override void _Ready()
     {
         _owner = GetParent<Node2D>();
+        foreach (Node sibling in _owner.GetChildren())
+            if (sibling is EnemyStateComponent states) _states = states;
         Viewport viewport = GetViewport();
         _coordinator = PathfindingResourceCoordinator.ForViewport(viewport);
         _footprints  = TowerFootprintTracker.ForViewport(viewport);
@@ -140,6 +150,8 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// </summary>
     public override void Tick(double delta)
     {
+        RollToDeviate(delta);
+
         if (_cursor.Stage == RouteStage.Following)
         {
             if (_announceWaypoint && Waypoint.HasValue)
@@ -164,6 +176,22 @@ public partial class EnemyStructureTargeter : EnemyTargeter
             ClearTarget();
         if (_retargetTimer <= 0f || CurrentTarget == null)
             TryRetarget();
+    }
+
+    /// <summary>
+    /// While it believes the route, an enemy keeps getting chances to see through it, fewer the
+    /// less Mind it has. A frozen one is not thinking, so its clock stops.
+    /// </summary>
+    private void RollToDeviate(double delta)
+    {
+        if (!Railroaded || _states == null || _states.State.IsActive(StateId.Freeze)) return;
+
+        _untilRoll -= delta;
+        if (_untilRoll > 0) return;
+        _untilRoll = Doubt.RollInterval;
+
+        IEnemyVitals vitals = _states;
+        if (GD.Randf() < Doubt.Chance(vitals.Mind, vitals.MaxMind) && _cursor.Deviate()) OnStageMoved();
     }
 
     /// <summary>Drops the current target and notifies subscribers.</summary>
