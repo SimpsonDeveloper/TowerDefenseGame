@@ -67,8 +67,12 @@ internal static class Plans
     private static readonly Vector2[] Loop = Enumerable.Range(0, 5)
         .Select(i => Vector2.FromAngle(Out - Mathf.Tau * (4 - i) / 5) * (345f + 6f * i)).ToArray();
 
-    /// <summary>Round the turrets, then out past where enemies notice them.</summary>
-    public static readonly Vector2[] Well = [.. Loop, Vector2.FromAngle(Out) * 880f];
+    /// <summary>
+    /// An arc across the side enemies come from, in the band where the first turrets can shoot (512px)
+    /// but do not pull enemies in yet (about 365px).
+    /// </summary>
+    public static readonly Vector2[] Well = Enumerable.Range(0, 6)
+        .Select(i => Vector2.FromAngle(-0.35f + 0.45f * i) * 690f).ToArray();
 
     /// <summary>As many wards, all in among the turrets.</summary>
     public static readonly Vector2[] Badly = [.. Loop, Vector2.FromAngle(Out + 0.6f) * 345f];

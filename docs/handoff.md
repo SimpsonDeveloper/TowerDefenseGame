@@ -37,9 +37,12 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
-- **How often a good player should win.** On 8 maps (2026-12-23): wards out past the turrets won 5, as many
+- **How often a good player should win.** On 8 maps (2026-12-23): a loop of wards with one out past the turrets won 5, as many
   wards in among the turrets won 1, no wards 0, and the bots skipping exploring or crystals 0. The dial is
   `WaveTuning.MostTurretDamage`: at 2.5 those were 7, 0 and 3 for the ward bots.
+- **The best place for a trail** is the band where turrets shoot (512px from their middle) but do not pull
+  enemies in yet (about 365px). Arcs there won 23 of 32, against 18 of 32 for a loop inside or an arc
+  further out. That is a lead, not proof. `Plans.Well` uses the arc.
 - **Ward upkeep.** Wards cost crystals by distance. Whether they should also cost something per wave waits on
   playing it.
 
