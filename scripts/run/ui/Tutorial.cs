@@ -37,7 +37,7 @@ public partial class Tutorial : CanvasLayer
     /// <summary>Crystals to pick up before moving on.</summary>
     [Export] public int ToGather { get; set; } = 3;
 
-    /// <summary>Crystals to have in hand before laying two wards.</summary>
+    /// <summary>Ore to have in hand before laying two wards.</summary>
     private const int ForTwoWards = 8;
 
     private enum Place { Anywhere, Overworld, Pocket }
@@ -51,7 +51,7 @@ public partial class Tutorial : CanvasLayer
     private Step[] _steps;
     private int _step = -1;
     private Vector2 _startedAt;
-    private int _hadCrystals;
+    private int _had;
 
     /// <summary>Which step is showing, or -1.</summary>
     public int Current => _step;
@@ -74,10 +74,15 @@ public partial class Tutorial : CanvasLayer
             () => Overworld.Player.GlobalPosition.DistanceTo(_startedAt) > 160f,
             Begin: () => _startedAt = Overworld.Player.GlobalPosition),
 
-        new(null, "Crystals pay for everything.\nStand beside one to break it, then pick up the pieces.", Place.Overworld,
-            () => Run.Purse.Total >= _hadCrystals + ToGather,
+        new(null, "Crystals go inside your turrets.\nStand beside one to break it, then pick up the pieces.", Place.Overworld,
+            () => Run.Purse.Total >= _had + ToGather,
             () => Overworld.CrystalsByDistance.FirstOrDefault() is { } crystal ? OnScreen(crystal) : null,
-            () => _hadCrystals = Run.Purse.Total),
+            () => _had = Run.Purse.Total),
+
+        new(null, "Ore pays for turrets and wards.\nIt lies on gray, rocky ground: look for the\norange marks on the map.", Place.Overworld,
+            () => Run.Purse.Ore >= _had + ToGather,
+            () => Overworld.OreByDistance.FirstOrDefault() is { } ore ? OnScreen(ore) : null,
+            () => _had = Run.Purse.Ore),
 
         new("Tab", "The small picture is the pocket dimension.\nYour core is in there. Go and see it.", Place.Anywhere,
             () => Worlds.PocketIsMain, TabHint),
@@ -102,9 +107,9 @@ public partial class Tutorial : CanvasLayer
             () => Run.Spawner.SendOne(Run.Config.Swarm)),
 
         new("4", "Enemies that touch a trail of wards follow it and\nleave turrets alone. Lay two, across their way.\nInside red, turrets draw enemies in.\nInside blue, turrets can shoot them.", Place.Pocket,
-            () => Towers.Path.Wards.Count >= (Run.Purse.Total > 0 ? 2 : 1),   // one far one may take it all
+            () => Towers.Path.Wards.Count >= (Run.Purse.Ore > 0 ? 2 : 1),   // one far one may take it all
             () => Towers.Mode == TowerPlacementManager.BuildMode.Wards ? null : TopOf(Tools.Wards),
-            () => AtLeast(CrystalKind.Quartz, ForTwoWards - Run.Purse.Total + Run.Purse.Count(CrystalKind.Quartz))),
+            () => Run.Purse.GiveOre(ForTwoWards - Run.Purse.Ore)),
 
         new("Space", "Enemies out here chase you. If one touches you,\nyou are not hurt, but it joins the next attack\non your core. Dash to get away. Try it now.", Place.Overworld,
             () => Overworld.Player.IsDashing),

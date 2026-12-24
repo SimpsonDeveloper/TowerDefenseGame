@@ -18,7 +18,7 @@ namespace towerdefensegame.scripts.run;
 public partial class RunDirector : Node
 {
     /// <summary>
-    /// <c>Sandbox</c> is the game with no waves and no crystal costs, for trying things.
+    /// <c>Sandbox</c> is the game with no waves and no costs, for trying things.
     /// <c>Tutorial</c> is a run whose waves have not been called yet.
     /// </summary>
     public enum RunPhase { Title, Tutorial, Sandbox, Playing, Won, Endless, Lost }
@@ -28,7 +28,7 @@ public partial class RunDirector : Node
     [Export] public RunConfig Config { get; set; }
     [Export] public PocketDimensionEnemySpawner Spawner { get; set; }
     [Export] public Core Core { get; set; }
-    [Export] public CrystalPurse Purse { get; set; }
+    [Export] public Purse Purse { get; set; }
 
     /// <summary>The run in this game, or null in a scene without one.</summary>
     public static RunDirector Instance { get; private set; }
@@ -109,6 +109,7 @@ public partial class RunDirector : Node
         Spawner.WaveInterval = Config.WaveInterval * Difficulty.Pace;
         Purse.Free = false;
         foreach (CrystalKind kind in System.Enum.GetValues<CrystalKind>()) Purse.Give(kind, Config.StartingCrystals);
+        Purse.GiveOre(Config.StartingOre);
     }
 
     /// <summary>Whether there is a countdown to cut short.</summary>

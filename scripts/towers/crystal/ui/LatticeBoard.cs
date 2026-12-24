@@ -56,7 +56,7 @@ public partial class LatticeBoard : Control
     private readonly LatticeCamera _camera = new(new LatticeGeometry(side: 1));
     private readonly List<CellCoord> _slots = new();
     private CrystalKind _selected = CrystalKind.Ruby;
-    private CrystalPurse _purse;
+    private Purse _purse;
     private string _refusal;
     private double _energy;
     private CellCoord? _hover;
@@ -69,7 +69,7 @@ public partial class LatticeBoard : Control
         MouseExited += () => Hover(null);
     }
 
-    public void Setup(Lattice lattice, double energy, CrystalPurse purse)
+    public void Setup(Lattice lattice, double energy, Purse purse)
     {
         Lattice = lattice;
         _energy = energy;

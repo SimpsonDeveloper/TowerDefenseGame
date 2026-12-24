@@ -67,23 +67,23 @@ public sealed class RunIsWonThenEndless : IScenario
     }
 }
 
-/// <summary>In a run, turrets and crystals are paid for out of what was harvested, and never given back.</summary>
-public sealed class CrystalsCostWhatYouHarvest : IScenario
+/// <summary>In a run, ore pays for turrets and charging, crystals fill them, and neither is given back.</summary>
+public sealed class TurretsCostOre : IScenario
 {
     public bool StartsAtTitle => true;
 
     public async Task Run(Playtest play)
     {
         await play.StartRun();
-        int start = play.Purse.Total;
-        play.Check(start > 0, $"a run starts with some crystals ({start})");
+        int start = play.Purse.Ore, crystals = play.Purse.Total;
+        play.Check(start > 0 && crystals > 0, $"a run starts with {start} ore and {crystals} crystals");
 
         await play.EnterPocket();
         await play.Press(Key.Key2);
         int price = play.Builder.PriceOf(play.Builder.PendingTower);
         await play.ClickWorld(new Vector2(1024, 1024));
         play.Check(play.Turrets.Count == 1, "the turret is built");
-        play.Check(play.Purse.Total == start - price, $"it cost {price}");
+        play.Check(play.Purse.Ore == start - price && play.Purse.Total == crystals, $"it cost {price} ore and no crystals");
         play.Check(play.Builder.PriceOf(play.Builder.PendingTower) > price, "the next one costs more");
 
         TurretTower turret = play.Turrets[0];
@@ -98,17 +98,21 @@ public sealed class CrystalsCostWhatYouHarvest : IScenario
         await play.ClickButton(play.Editor, other.ToString());
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 0)));
         play.Check(turret.Lattice.At(0, 0).Kind == other && play.Purse.Total == before - inside - 1, "one put over another destroys it");
+        int ore = play.Purse.Ore, charge = turret.ChargePrice!.Value, held = play.Purse.Total;
+        play.Purse.GiveOre(charge);
+        await play.ClickButton(play.Editor, "Charge up");
+        play.Check(turret.Charge == 1 && play.Purse.Ore == ore && play.Purse.Total == held, $"charging it cost {charge} ore and no crystals");
         await play.ClickButton(play.Editor, "Done");
 
-        int left = play.Purse.Total;
+        int left = play.Purse.Total + play.Purse.Ore;
         await play.Press(Key.Key2);
         await play.ClickWorld(new Vector2(1024, 1024), MouseButton.Right);
-        play.Check(play.Turrets.Count == 0 && play.Purse.Total == left, "taking the turret down gives nothing back");
+        play.Check(play.Turrets.Count == 0 && play.Purse.Total + play.Purse.Ore == left, "taking the turret down gives nothing back");
 
-        play.Purse.TryTakeAny(play.Purse.Total);
+        play.Purse.TryPay(play.Purse.Ore);
         await play.Press(Key.Key2);
         await play.ClickWorld(new Vector2(1300, 1024));
-        play.Check(play.Turrets.Count == 0, "with nothing left, no turret is built");
+        play.Check(play.Turrets.Count == 0, "with no ore left, no turret is built, whatever crystals there are");
         await play.Shot("broke");
     }
 }
@@ -138,11 +142,11 @@ public sealed class LongWardsCostMore : IScenario
         await play.HoverScreen(play.Core.GetViewport().CanvasTransform * spot);
         await play.Frames(4);
         await play.Shot(name);
-        int shown = play.Builder.WardPrice, before = play.Purse.Total, wards = play.Wards.Wards.Count;
+        int shown = play.Builder.WardPrice, before = play.Purse.Ore, wards = play.Wards.Wards.Count;
         await play.ClickWorld(spot);
         await play.Frames(2);
         play.Check(play.Wards.Wards.Count == wards + 1, $"the {name} ward is laid");
-        play.Check(before - play.Purse.Total == shown, $"it took the {shown} it said it would");
+        play.Check(before - play.Purse.Ore == shown, $"it took the {shown} it said it would");
         return shown;
     }
 }

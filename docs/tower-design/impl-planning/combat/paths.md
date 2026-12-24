@@ -139,7 +139,7 @@ mode: the left button makes the thing, the right unmakes it.
 The preview routes rather than guessing, so the player sees the thread bend around a tower
 **before** committing. A tile that cannot take a ward previews red and a click on it does nothing.
 
-A ward costs a crystal of any kind for every 12 tiles enemies walk to it from the ward before (from the
+A ward costs one ore for every 12 tiles enemies walk to it from the ward before (from the
 core, for the first), rounded up. That is three of the small rings on the trail. Priced by length, so
 short hops are never cheaper than one long stretch (`WardCost`). Lifting one gives nothing back.
 
@@ -149,7 +149,7 @@ it has no meaning — there is exactly one route, and it is ordered.
 ## 6. Balancing an unbounded maze
 
 Nothing caps the number of wards, so what stops a hundred-ward hairball? **Built: option A.** Wards
-cost crystals by the length of trail they add, and crystals are also what towers are made of.
+cost ore by the length of trail they add, and ore is also what turrets are built and charged with.
 
 Against enemies with Mind intact this is already self-punishing and needs no rule: more time alive
 means more deviation rolls, `1 − (1−p)^n` climbs, and a deviating enemy shortcuts to the core,

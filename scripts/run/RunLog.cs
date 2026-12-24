@@ -26,6 +26,8 @@ public partial class RunLog : Node
     private int _wave;
     private int _gathered;
     private int _purse;
+    private int _gatheredOre;
+    private int _ore;
     private bool _over;
 
     public override void _Ready()
@@ -70,6 +72,10 @@ public partial class RunLog : Node
         int now = Run.Purse.Total;
         if (now > _purse) _gathered += now - _purse;
         _purse = now;
+
+        int ore = Run.Purse.Ore;
+        if (ore > _ore) _gatheredOre += ore - _ore;
+        _ore = ore;
     }
 
     private void Write(string what)
@@ -86,6 +92,8 @@ public partial class RunLog : Node
             core = Math.Round(Run.Core.Health.Hp / Run.Core.Health.MaxHp, 3),
             gathered = _gathered,
             purse = Run.Purse.Total,
+            gatheredOre = _gatheredOre,
+            ore = Run.Purse.Ore,
             hunters = Overworld.HunterCount,
             wards = Wards.Wards.Count,
             turrets = turrets.Count,

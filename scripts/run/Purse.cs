@@ -10,15 +10,16 @@ using towerdefensegame.scripts.world;
 namespace towerdefensegame.scripts.run;
 
 /// <summary>
-/// The crystals the player can spend. A view onto their <see cref="Inventory"/> in terms of
-/// <see cref="CrystalKind"/>, so lattices and turrets need not know about items.
+/// What the player can spend: ore, which pays for turrets, wards and charging, and crystals, which only
+/// go inside turrets. A view onto their <see cref="Inventory"/>, so nothing else need know about items.
 ///
 /// In the sandbox everything is free: taking always works and nothing is counted.
 /// </summary>
-public partial class CrystalPurse : Node
+public partial class Purse : Node
 {
     /// <summary>One resource per crystal kind.</summary>
     [Export] public ResourceData[] Crystals { get; set; } = [];
+    [Export] public ResourceData OreData { get; set; }
 
     public event Action Changed;
 
@@ -44,23 +45,31 @@ public partial class CrystalPurse : Node
 
     public int Count(CrystalKind kind) => _inventory?.Count(_ids[kind]) ?? 0;
 
+    public int Ore => _inventory?.Count(OreData.ResourceId) ?? 0;
+
+    /// <summary>Crystals of every kind.</summary>
     public int Total => Enum.GetValues<CrystalKind>().Sum(Count);
 
     public bool CanTake(CrystalKind kind) => Free || Count(kind) > 0;
 
-    public bool CanTakeAny(int amount) => Free || Total >= amount;
+    /// <summary>Is there this much ore?</summary>
+    public bool CanPay(int ore) => Free || Ore >= ore;
 
     public bool TryTake(CrystalKind kind) => Free || (_inventory?.TryRemove(_ids[kind]) ?? false);
 
-    /// <summary>Pay with whatever there is most of, so a price never eats the last of a rare kind first.</summary>
-    public bool TryTakeAny(int amount)
+    /// <summary>All of the price in ore, or nothing.</summary>
+    public bool TryPay(int ore)
     {
         if (Free) return true;
-        if (Total < amount) return false;
-
-        for (int i = 0; i < amount; i++)
-            TryTake(Enum.GetValues<CrystalKind>().MaxBy(Count));
+        if (Ore < ore) return false;
+        for (int i = 0; i < ore; i++) _inventory.TryRemove(OreData.ResourceId);
         return true;
+    }
+
+    public void GiveOre(int amount)
+    {
+        if (Free) return;
+        for (int i = 0; i < amount; i++) _inventory?.AddItem(OreData.ResourceId);
     }
 
     public void Give(CrystalKind kind, int amount = 1)

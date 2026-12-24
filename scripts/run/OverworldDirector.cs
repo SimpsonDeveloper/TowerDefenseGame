@@ -13,7 +13,7 @@ using towerdefensegame.scripts.world.resources;
 namespace towerdefensegame.scripts.run;
 
 /// <summary>
-/// Keeps the overworld stocked around the player: crystals to gather wherever they go, and
+/// Keeps the overworld stocked around the player: crystals on open land, ore among the rocks, and
 /// whatever this version of the game sends after them. Things appear out of sight and are taken
 /// away again once left far behind, so the world stays full without growing.
 /// </summary>
@@ -33,11 +33,19 @@ public partial class OverworldDirector : Node
     [Export] public int LargestPatch { get; set; } = 6;
     [Export] public float PatchRadius { get; set; } = 240f;
 
-    /// <summary>Closest two patches may be, middle to middle.</summary>
+    /// <summary>Closest two patches of crystals, or two of ore, may be, middle to middle.</summary>
     [Export] public float PatchSpacing { get; set; } = 850f;
 
     /// <summary>Closest two crystals may stand to each other.</summary>
     [Export] public float CrystalSpacing { get; set; } = 140f;
+
+    [ExportGroup("Ore")]
+    [Export] public PackedScene OreScene { get; set; }
+    [Export] public ResourceData Ore { get; set; }
+    /// <summary>Patches kept on stony ground around the player.</summary>
+    [Export] public int OrePatchCount { get; set; } = 3;
+    /// <summary>Fewer lumps than this are not worth the walk, so no patch starts where they do not fit.</summary>
+    [Export] public int SmallestOrePatch { get; set; } = 3;
 
     [ExportGroup("Hunters")]
     [Export] public PackedScene EnemyScene { get; set; }
@@ -64,7 +72,7 @@ public partial class OverworldDirector : Node
 
     private const double RestockInterval = 0.4;
 
-    private readonly List<CrystalPatch> _patches = new();
+    private readonly List<ResourcePatch> _patches = new();
     private readonly List<Node2D> _hunters = new();
     private readonly RandomNumberGenerator _rng = new();
     private PlayerController _player;
@@ -76,12 +84,18 @@ public partial class OverworldDirector : Node
     public int HunterCount => _hunters.Count;
     public PlayerController Player => _player;
     public TerrainSurvey Survey => _survey;
-    public IReadOnlyList<CrystalPatch> Patches => _patches;
+    public IReadOnlyList<ResourcePatch> Patches => _patches;
+    public bool IsOre(ResourcePatch patch) => patch.Data == Ore;
     public IEnumerable<Node2D> Hunters => _hunters.Where(IsAlive);
 
     /// <summary>Crystals standing, nearest first.</summary>
-    public IReadOnlyList<Node2D> CrystalsByDistance =>
-        _patches.SelectMany(p => p.Standing).OrderBy(c => c.GlobalPosition.DistanceSquaredTo(_player.GlobalPosition)).ToList();
+    public IReadOnlyList<Node2D> CrystalsByDistance => ByDistance(_patches.Where(p => !IsOre(p)));
+
+    /// <summary>Lumps of ore standing, nearest first.</summary>
+    public IReadOnlyList<Node2D> OreByDistance => ByDistance(_patches.Where(IsOre));
+
+    private List<Node2D> ByDistance(IEnumerable<ResourcePatch> patches) =>
+        patches.SelectMany(p => p.Standing).OrderBy(c => c.GlobalPosition.DistanceSquaredTo(_player.GlobalPosition)).ToList();
 
     /// <summary>Called via the PlayerSpawner.PlayerSpawned signal.</summary>
     public void OnPlayerSpawned(PlayerController player)
@@ -92,9 +106,12 @@ public partial class OverworldDirector : Node
 
         _survey = new TerrainSurvey(Chunks);
 
-        // The first patch grows in view, so the first thing seen is something to do.
+        // The first patch grows in view, so the first thing seen is something to do. The first ore is the
+        // closest there can be.
         SurveyGround();
-        AddPatch(300f, 420f);
+        AddCrystals(300f, 420f);
+        foreach (Vector2 at in _ground.Cells.Select(TerrainSurvey.CentreOf).OrderBy(at => at.DistanceSquaredTo(_player.GlobalPosition)))
+            if (at.DistanceTo(_player.GlobalPosition) >= PatchRadius && GrowOre(at)) break;
     }
 
     public override void _Process(double delta)
@@ -114,7 +131,9 @@ public partial class OverworldDirector : Node
         PrunePatches();
         Prune(_hunters);
 
-        if (_patches.Count < PatchCount) AddPatch(NearestSpawn + PatchRadius, FarthestPatch);
+        int ore = _patches.Count(IsOre);
+        if (_patches.Count - ore < PatchCount) AddCrystals(NearestSpawn + PatchRadius, FarthestPatch);
+        if (ore < OrePatchCount) AddOre(NearestSpawn + PatchRadius, FarthestPatch);
         if (Run.IsRunning && Run.Version.Threat == OverworldThreat.Hunters && _untilHunter <= 0
             && _hunters.Count < HuntersWanted())
             AddHunter();
@@ -123,27 +142,60 @@ public partial class OverworldDirector : Node
     private int HuntersWanted() =>
         Mathf.Min(MaxHunters, Mathf.FloorToInt(HuntersAtStart + HuntersPerWave * (Run.Wave - 1)));
 
-    private void AddPatch(float nearest, float farthest)
+    /// <summary>Far from its own sort, so there is a choice of where to go. The other sort need only not overlap.</summary>
+    private bool HasRoom(Vector2 at, bool ore) =>
+        _patches.All(p => p.Centre.DistanceTo(at) >= (IsOre(p) == ore ? PatchSpacing : 2 * PatchRadius));
+
+    private bool IsStony(Vector2 at) => _survey.At(TerrainSurvey.CellAt(at)).Terrain == TerrainType.Stone;
+
+    private void AddOre(float nearest, float farthest)
     {
-        bool HasRoom(Vector2 at) => _patches.All(p => p.Centre.DistanceTo(at) >= PatchSpacing);
-        if (FindGround(nearest, farthest, HasRoom) is not { } centre) return;
+        if (FindGround(nearest, farthest, at => IsStony(at) && HasRoom(at, ore: true)) is { } centre) GrowOre(centre);
+    }
+
+    /// <summary>Ore around here, if the rocks leave room for enough of it.</summary>
+    private bool GrowOre(Vector2 centre)
+    {
+        if (!IsStony(centre) || !HasRoom(centre, ore: true)) return false;
+        List<Vector2> spots = Spots(centre, stony: true);
+        if (spots.Count < SmallestOrePatch) return false;
+        Grow(centre, Ore, OreScene, spots);
+        return true;
+    }
+
+    private void AddCrystals(float nearest, float farthest)
+    {
+        if (FindGround(nearest, farthest, at => !IsStony(at) && HasRoom(at, ore: false)) is not { } centre) return;
 
         // Whichever kind there is least of, so the choice is where to go and never whether it exists.
         ResourceData data = Variants.OrderBy(v => _patches.Count(p => p.Data == v)).ThenBy(_ => _rng.Randf()).First();
-        CrystalPatch patch = new() { Centre = centre, Data = data };
+        Grow(centre, data, CrystalScene, Spots(centre, stony: false));
+    }
+
+    /// <summary>A patch's worth of places to stand around a point, on one sort of ground only.</summary>
+    private List<Vector2> Spots(Vector2 centre, bool stony)
+    {
         int wanted = _rng.RandiRange(SmallestPatch, LargestPatch);
-
+        List<Vector2> spots = new();
         foreach (Vector2 at in _ground.Cells.Select(TerrainSurvey.CentreOf)
-                     .Where(at => at.DistanceTo(centre) <= PatchRadius).OrderBy(_ => _rng.Randf()).ToList())
+                     .Where(at => at.DistanceTo(centre) <= PatchRadius && IsStony(at) == stony).OrderBy(_ => _rng.Randf()).ToList())
         {
-            if (patch.Crystals.Count == wanted) break;
-            if (patch.Crystals.Any(c => c.Position.DistanceTo(at) < CrystalSpacing)) continue;
+            if (spots.Count == wanted) break;
+            if (spots.All(s => s.DistanceTo(at) >= CrystalSpacing)) spots.Add(at);
+        }
+        return spots;
+    }
 
-            Node2D crystal = CrystalScene.Instantiate<Node2D>();
-            Dress(crystal, data);
-            crystal.Position = at;
-            World.AddChild(crystal);
-            patch.Crystals.Add(crystal);
+    private void Grow(Vector2 centre, ResourceData data, PackedScene scene, List<Vector2> spots)
+    {
+        ResourcePatch patch = new() { Centre = centre, Data = data };
+        foreach (Vector2 at in spots)
+        {
+            Node2D node = scene.Instantiate<Node2D>();
+            Dress(node, data);
+            node.Position = at;
+            World.AddChild(node);
+            patch.Nodes.Add(node);
         }
         _patches.Add(patch);
     }
@@ -152,9 +204,9 @@ public partial class OverworldDirector : Node
     {
         for (int i = _patches.Count - 1; i >= 0; i--)
         {
-            CrystalPatch patch = _patches[i];
+            ResourcePatch patch = _patches[i];
             bool left = patch.Centre.DistanceTo(_player.GlobalPosition) > Forget;
-            if (left) foreach (Node2D crystal in patch.Standing) crystal.QueueFree();
+            if (left) foreach (Node2D node in patch.Standing) node.QueueFree();
             if (left || !patch.Standing.Any()) _patches.RemoveAt(i);
         }
     }
@@ -241,9 +293,9 @@ public partial class OverworldDirector : Node
 
     private static bool IsAlive(Node2D node) => IsInstanceValid(node) && !node.IsQueuedForDeletion();
 
-    private static void Dress(Node2D crystal, ResourceData data)
+    private static void Dress(Node2D node, ResourceData data)
     {
-        foreach (Node child in crystal.GetChildren())
+        foreach (Node child in node.GetChildren())
         {
             if (child is SpriteComponent sprite) sprite.Texture = data.HarvestableTexture;
             else if (child is DropSpawner drops) drops.ResourceId = data.ResourceId;

@@ -30,52 +30,61 @@ public sealed class TutorialTeaches : IScenario
             await play.Seconds(1);
         }
 
-        await Step(play, 2, "tab");
+        await Step(play, 2, "ore");
+        for (int tries = 0; tries < 8 && play.Tutorial.Current == 2; tries++)
+        {
+            Node2D ore = play.Overworld.OreByDistance.First();
+            await play.WalkTo(() => GodotObject.IsInstanceValid(ore) ? ore.GlobalPosition : play.Player.GlobalPosition,
+                () => !GodotObject.IsInstanceValid(ore) || play.Tutorial.Current != 2, 40);
+            await play.Seconds(1);
+        }
+
+        await Step(play, 3, "tab");
         await play.EnterPocket();
 
-        await Step(play, 3, "build");
+        await Step(play, 4, "build");
         await play.Press(Key.Key2);
         Vector2 spot = play.Core.GlobalPosition + new Vector2(280, 0);
         await play.ClickWorld(spot);
 
-        await Step(play, 4, "open");
+        await Step(play, 5, "open");
         await play.Press(Key.Tab);
         await play.Frames(3);
         await play.Shot("wrong_world");
         await play.Press(Key.Tab);
         await play.ClickWorld(spot);
 
-        await Step(play, 5, "combo");
+        await Step(play, 6, "combo");
         await play.Press(Key.Escape);
         await play.Frames(3);
-        play.Check(play.Tutorial.Current == 4, "closing it early goes back a step");
+        play.Check(play.Tutorial.Current == 5, "closing it early goes back a step");
         await play.ClickWorld(spot);
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 0)));
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 1)));
 
-        await Step(play, 6, "close");
+        await Step(play, 7, "close");
         await play.ClickButton(play.Editor, "Done");
 
-        await Step(play, 7, "enemy");
+        await Step(play, 8, "enemy");
         await play.Until(() => play.Enemies.Count == 1, 5, "one enemy to come");
         await play.Seconds(1);
         await play.Shot("enemy_here");
-        await play.Until(() => play.Tutorial.Current == 8, 60, "the turret to deal with it");
+        await play.Until(() => play.Tutorial.Current == 9, 60, "the turret to deal with it");
         play.Check(play.Turrets.Count == 1, "the turret survives its lesson");
 
-        await Step(play, 8, "wards");
+        await Step(play, 9, "wards");
         await play.Press(Key.Key4);
         await play.ClickWorld(spot + new Vector2(0, 260));
         await play.ClickWorld(spot + new Vector2(260, 260));
 
         await play.Press(Key.Tab);
-        await Step(play, 9, "dash");
+        await Step(play, 10, "dash");
         await play.Hold(Key.D, true);
         await play.Press(Key.Space);
         await play.Hold(Key.D, false);
-        await play.Until(() => play.Tutorial.Current == 10, 3, "a dash to count");
+        await play.Until(() => play.Tutorial.Current == 11, 3, "a dash to count");
 
-        await Step(play, 10, "last");
+        await Step(play, 11, "last");
         await play.ClickButton(play.Tutorial, "Start the first wave");
         play.Check(play.Run.Phase == RunDirector.RunPhase.Playing && play.WaveSpawner.IsTimerActive, "the run begins");
         play.Check(!play.Tutorial.Visible, "and the tutorial is gone");

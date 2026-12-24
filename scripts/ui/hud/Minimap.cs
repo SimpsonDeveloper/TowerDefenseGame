@@ -8,8 +8,8 @@ using towerdefensegame.scripts.world;
 namespace towerdefensegame.scripts.ui.hud;
 
 /// <summary>
-/// The overworld around the player, one block per 64px of ground: where each colour of crystal grows
-/// and where the hunters are. Shown while the overworld fills the screen.
+/// The overworld around the player, one block per 64px of ground: where each colour of crystal grows,
+/// where ore lies and where the hunters are. Shown while the overworld fills the screen.
 /// </summary>
 public partial class Minimap : Control
 {
@@ -76,7 +76,9 @@ public partial class Minimap : Control
         Vector2 corner = new((centre.X - _side / 2) * TerrainSurvey.CellSize, (centre.Y - _side / 2) * TerrainSurvey.CellSize);
         Map.DrawTextureRect(_ground, new Rect2(OnMap(corner), Vector2.One * _side * Block), false);
 
-        foreach (CrystalPatch patch in Overworld.Patches) Diamond(OnMap(patch.Centre), CrystalVisuals.Tint(patch.Kind));
+        foreach (ResourcePatch patch in Overworld.Patches)
+            if (Overworld.IsOre(patch)) Lump(OnMap(patch.Centre));
+            else Diamond(OnMap(patch.Centre), CrystalVisuals.Tint(patch.Data.Crystal));
         foreach (Node2D hunter in Overworld.Hunters) Dot(OnMap(hunter.GlobalPosition), new Color("ff3b30"), 8);
         Dot(OnMap(Overworld.Player.GlobalPosition), Colors.White, 8);
     }
@@ -97,7 +99,16 @@ public partial class Minimap : Control
         for (int row = -3; row <= 3; row++) Bar(at, row, 4 - Mathf.Abs(row), row < 0 ? color.Lightened(0.25f) : color);
     }
 
-    // One row of a diamond, in pixels of two like the rest of the interface.
+    private static readonly Color Copper = new("f07020");
+
+    /// <summary>Ore: a low mound, so it is told from a crystal by shape as well as colour.</summary>
+    private void Lump(Vector2 at)
+    {
+        for (int row = -3; row <= 3; row++) Bar(at, row, row == -3 ? 3 : row == -2 ? 5 : 6, Colors.Black);
+        for (int row = -2; row <= 2; row++) Bar(at, row, row == -2 ? 3 : row == -1 ? 4 : 5, row < 0 ? Copper.Lightened(0.35f) : Copper);
+    }
+
+    // One row of a mark, in pixels of two like the rest of the interface.
     private void Bar(Vector2 at, int row, int half, Color color) =>
         Map.DrawRect(new Rect2(at + new Vector2(-half * 2 + 1, row * 2 - 1), new Vector2(half * 4 - 2, 2)), color);
 }

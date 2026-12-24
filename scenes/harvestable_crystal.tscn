@@ -12,6 +12,8 @@ collision_layer = 128
 [node name="DropSpawner" type="Node2D" parent="."]
 script = ExtResource("1_harvr")
 DropScene = ExtResource("4_drop")
+MinDropCount = 1
+MaxDropCount = 2
 
 [node name="Breakable" type="Node2D" parent="." node_paths=PackedStringArray("Sprite")]
 script = ExtResource("2_harv")

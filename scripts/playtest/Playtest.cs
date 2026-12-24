@@ -62,7 +62,7 @@ public partial class Playtest : Node
     public TurretEditor Editor { get; private set; }
     public RunDirector Run { get; private set; }
     public Tutorial Tutorial => Run.GetNode<Tutorial>("Tutorial");
-    public CrystalPurse Purse => Run.Purse;
+    public Purse Purse => Run.Purse;
     public double GameTime => _gameTime;
 
     /// <summary>The turret on offer.</summary>

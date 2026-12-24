@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hud/ToolButton.cs" id="ToolButton_script"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/crystal.png" id="crystal_texture2d"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/ore.png" id="ore_texture2d"]
 
 [node name="ToolButton" type="Button" node_paths=PackedStringArray("KeyLabel", "NameLabel", "PictureRect", "PriceRow", "PriceLabel")]
 custom_minimum_size = Vector2(226, 84)
@@ -59,7 +59,7 @@ layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-texture = ExtResource("crystal_texture2d")
+texture = ExtResource("ore_texture2d")
 
 [node name="Cost" type="Label" parent="Row/Words/Price"]
 layout_mode = 2

@@ -35,7 +35,7 @@ The crystal upgrade system is what makes the game unique. It gets the most depth
 | Player | A dark swirling orb, but chaotic and finished-looking | Yours |
 | Winning | Takes all three: smart exploration, smart crystal combos and well-placed wards. Neglect one and you lose | Yours |
 | Crystals in a turret | One connected piece, no loose ones | Yours |
-| Economy | Two resources, both from exploring. Ore pays for turrets and wards, crystals only go inside turrets. Defending never pays: it keeps you alive. Not built yet | Yours |
+| Economy | Two resources, both from exploring. Ore pays for turrets, wards and charging up; crystals only go inside turrets. Defending never pays: it keeps you alive | Yours |
 | Difficulty | Hard is the game as intended. Easy and medium give more time and send fewer, weaker enemies | Yours |
 | Crystals are an investment | Once in a turret they never come back out, and they are lost with it | Yours |
 

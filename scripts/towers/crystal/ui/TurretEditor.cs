@@ -56,7 +56,7 @@ public partial class TurretEditor : Control
     private readonly HashSet<OpId> _elsewhere = new();
     private IReadOnlyList<PlacedCrystal> _lastBuild = [];
     private TurretTower _turret;
-    private CrystalPurse _purse;
+    private Purse _purse;
 
     public override void _Ready()
     {
@@ -75,7 +75,7 @@ public partial class TurretEditor : Control
     }
 
     /// <param name="others">The player's other turrets, whose combos can set up this one's.</param>
-    public void Open(TurretTower turret, CrystalPurse purse, IEnumerable<TurretTower> others)
+    public void Open(TurretTower turret, Purse purse, IEnumerable<TurretTower> others)
     {
         if (_purse != purse)
         {
@@ -168,7 +168,7 @@ public partial class TurretEditor : Control
 
     private void OnCharge()
     {
-        if (_turret.ChargePrice is not { } price || !_purse.TryTakeAny(price)) return;
+        if (_turret.ChargePrice is not { } price || !_purse.TryPay(price)) return;
         _turret.ChargeUp();
         Board.Setup(_turret.Lattice, _turret.CoreEnergy, _purse);
         Refresh();
@@ -193,8 +193,8 @@ public partial class TurretEditor : Control
         EnergyText.ThemeTypeVariation = result.Over ? "PriceShort" : "Label";
 
         int? price = _turret.ChargePrice;
-        Charge.Text = price is { } cost ? (_purse.Free ? "Charge up" : $"Charge up  {cost} crystals") : "Fully charged";
-        Charge.Disabled = price is not { } needed || !_purse.CanTakeAny(needed);
+        Charge.Text = price is { } cost ? (_purse.Free ? "Charge up" : $"Charge up  {cost} ore") : "Fully charged";
+        Charge.Disabled = price is not { } needed || !_purse.CanPay(needed);
         ChargeGain.Visible = price != null;
     }
 

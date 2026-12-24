@@ -14,7 +14,7 @@ public partial class BuildBar : Control
 {
     [Export] public TowerPlacementManager Builder { get; set; }
     [Export] public TowerPlacementUI Tools { get; set; }
-    [Export] public CrystalPurse Purse { get; set; }
+    [Export] public Purse Purse { get; set; }
     [Export] public WorldManager Worlds { get; set; }
 
     [ExportGroup("Parts")]
@@ -54,8 +54,8 @@ public partial class BuildBar : Control
         int turret = Tools.NextTurretPrice;
         bool warding = Builder.Mode == BuildMode.Wards;
         int ward = warding ? Builder.WardPrice : 1;
-        Turrets.ShowPrice(Purse.Free ? null : turret, Purse.CanTakeAny(turret));
-        Wards.ShowPrice(Purse.Free ? null : ward, Purse.CanTakeAny(ward), orMore: !warding);
+        Turrets.ShowPrice(Purse.Free ? null : turret, Purse.CanPay(turret));
+        Wards.ShowPrice(Purse.Free ? null : ward, Purse.CanPay(ward), orMore: !warding);
         ShowTag(Builder.Mode == BuildMode.Turrets ? turret : ward);
     }
 
@@ -76,7 +76,7 @@ public partial class BuildBar : Control
         TagProblem.ThemeTypeVariation = onTurret ? "Label" : "PriceShort";
         TagProblem.Text = Builder.Problem switch
         {
-            PlacementProblem.TooExpensive => "Not enough crystals",
+            PlacementProblem.TooExpensive => "Not enough ore",
             PlacementProblem.Blocked => "Blocked",
             PlacementProblem.OnTurret => "Click to open its crystals",
             _ => "",
@@ -86,8 +86,8 @@ public partial class BuildBar : Control
         if (!Tag.Visible) return;
 
         TagCost.Text = price.ToString();
-        TagCost.ThemeTypeVariation = Purse.CanTakeAny(price) ? "Price" : "PriceShort";
-        TagHave.Text = $"of {Purse.Total}";
+        TagCost.ThemeTypeVariation = Purse.CanPay(price) ? "Price" : "PriceShort";
+        TagHave.Text = $"of {Purse.Ore}";
         Tag.ResetSize();
         Tag.GlobalPosition = GetGlobalMousePosition() + TagOffset;
     }

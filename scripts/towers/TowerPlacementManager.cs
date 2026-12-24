@@ -37,7 +37,7 @@ public partial class TowerPlacementManager : Node2D
     [Export] public CoordConfig Coords { get; set; }
 
     /// <summary>Pays for towers. Null builds for free.</summary>
-    [Export] public CrystalPurse Purse { get; set; }
+    [Export] public Purse Purse { get; set; }
     [Export] public TowerFootprintTracker FootprintTracker { get; set; }
     [Export] public Node2D PlacedTowersContainer { get; set; }
     [Export] public PocketCameraController Camera { get; set; }
@@ -55,11 +55,11 @@ public partial class TowerPlacementManager : Node2D
     [Export] public float EnemyClearancePx { get; set; } = 20f;
 
     /// <summary>
-    /// Tiles of trail a crystal pays for, of any kind. Not given back when the ward is lifted. It is
+    /// Tiles of trail one ore pays for. Not given back when the ward is lifted. It is
     /// what keeps a maze from growing without end (<c>impl-planning/combat/paths.md</c> §6). Three of
     /// the small rings drawn along the trail, so the price can be read off the ground.
     /// </summary>
-    [Export] public float TilesPerCrystal { get; set; } = 12f;
+    [Export] public float TilesPerOre { get; set; } = 12f;
 
     /// <summary>What a ward under the mouse would cost, while placing wards.</summary>
     public int WardPrice { get; private set; } = 1;
@@ -218,7 +218,7 @@ public partial class TowerPlacementManager : Node2D
     }
 
     private PlacementProblem ProblemWith(bool fits, int price) =>
-        !(Purse?.CanTakeAny(price) ?? true) ? PlacementProblem.TooExpensive
+        !(Purse?.CanPay(price) ?? true) ? PlacementProblem.TooExpensive
         : fits ? PlacementProblem.None : PlacementProblem.Blocked;
 
     public override void _UnhandledInput(InputEvent @event)
@@ -264,12 +264,12 @@ public partial class TowerPlacementManager : Node2D
         }
     }
 
-    /// <summary>What the next one of these costs, in crystals of any kind.</summary>
+    /// <summary>What the next one of these costs, in ore.</summary>
     public int PriceOf(TowerDef def) =>
         def.Price + def.PriceStep * (PlacedTowersContainer?.GetChildCount() ?? 0);
 
     /// <summary>What a ward here costs: more, the further enemies walk to it from the one before.</summary>
-    public int WardPriceAt(Vector2I tile) => WardCost.Of(Path?.TilesTo(tile) ?? 0f, TilesPerCrystal);
+    public int WardPriceAt(Vector2I tile) => WardCost.Of(Path?.TilesTo(tile) ?? 0f, TilesPerOre);
 
     // ── Private helpers ──────────────────────────────────────────────────────────
 
@@ -282,7 +282,7 @@ public partial class TowerPlacementManager : Node2D
     {
         Vector2I tile = CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords);
         if (Path == null || !Path.CanWard(tile)) return;
-        if (Purse == null || Purse.TryTakeAny(WardPriceAt(tile))) Path.Add(tile);
+        if (Purse == null || Purse.TryPay(WardPriceAt(tile))) Path.Add(tile);
     }
 
     /// <summary>Lift the ward under the cursor, if there is one. The route rejoins over the gap.</summary>
@@ -321,7 +321,7 @@ public partial class TowerPlacementManager : Node2D
         if (!FootprintTracker.CanPlace(footprint)) return;
         if (AnyEnemyInFootprint(snapped, _pending.SizePixels)) return;
         if (AnyWardInFootprint(footprint)) return;
-        if (Purse != null && !Purse.TryTakeAny(PriceOf(_pending))) return;
+        if (Purse != null && !Purse.TryPay(PriceOf(_pending))) return;
 
         Node2D tower = _pending.TowerScene.Instantiate<Node2D>();
         tower.GlobalPosition = snapped;

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceData" load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/world_resources/sprites/ore/ore_lump.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/world_resources/sprites/ore/ore.png" id="2"]
+[ext_resource type="Script" path="res://scripts/world/resources/ResourceId.cs" id="3"]
+[ext_resource type="Script" path="res://scripts/world/resources/ResourceData.cs" id="4"]
+
+[sub_resource type="Resource" id="id"]
+script = ExtResource("3")
+Id = "ore"
+
+[resource]
+script = ExtResource("4")
+HarvestableTexture = ExtResource("2")
+DropTexture = ExtResource("1")
+ResourceId = SubResource("id")

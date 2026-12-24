@@ -5,15 +5,15 @@ using towerdefensegame.scripts.world;
 
 namespace towerdefensegame.scripts.ui.hud;
 
-/// <summary>What the player is carrying: always the same six crystals in the same places, and the total.</summary>
+/// <summary>What the player is carrying: always the same six crystals in the same places, and the ore.</summary>
 public partial class CrystalBar : Control
 {
-    [Export] public CrystalPurse Purse { get; set; }
+    [Export] public Purse Purse { get; set; }
 
     [ExportGroup("Parts")]
     [Export] public Container Slots { get; set; }
     [Export] public PackedScene SlotScene { get; set; }
-    [Export] public Label Total { get; set; }
+    [Export] public Label Ore { get; set; }
 
     private readonly System.Collections.Generic.Dictionary<CrystalKind, CrystalSlot> _slots = new();
 
@@ -37,6 +37,6 @@ public partial class CrystalBar : Control
     private void Refresh()
     {
         foreach ((CrystalKind kind, CrystalSlot slot) in _slots) slot.Show(Purse.Count(kind));
-        Total.Text = Purse.Total.ToString();
+        Ore.Text = Purse.Ore.ToString();
     }
 }

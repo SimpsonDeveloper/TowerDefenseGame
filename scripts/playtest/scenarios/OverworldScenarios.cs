@@ -21,6 +21,28 @@ public sealed class GatherCrystals : IScenario
     }
 }
 
+/// <summary>Ore lies on stony ground only, crystals never do, and mining it fills the ore count.</summary>
+public sealed class OreLiesAmongRocks : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        play.Purse.Free = false;
+        await play.Until(() => play.Overworld.Patches.Count(play.Overworld.IsOre) == play.Overworld.OrePatchCount, 20, "ore to appear");
+        bool Stony(Node2D node) => play.Overworld.Survey.At(TerrainSurvey.CellAt(node.GlobalPosition)).Terrain == TerrainType.Stone;
+        play.Check(play.Overworld.OreByDistance.All(Stony), "every lump of ore is on stony ground");
+        play.Check(!play.Overworld.CrystalsByDistance.Any(Stony), "no crystal is");
+
+        play.Check(play.Overworld.Patches.Where(play.Overworld.IsOre).All(p => p.Nodes.Count >= 3), "every patch is worth the walk");
+
+        Node2D nearest = play.Overworld.OreByDistance[0];
+        play.Note($"nearest ore is {nearest.GlobalPosition.DistanceTo(play.Player.GlobalPosition):0}px away");
+        await play.WalkTo(() => GodotObject.IsInstanceValid(nearest) ? nearest.GlobalPosition : play.Player.GlobalPosition,
+            () => play.Purse.Ore > 0, 40);
+        play.Check(play.Purse.Ore > 0, $"mined {play.Purse.Ore} ore");
+        await play.Shot("ore");
+    }
+}
+
 /// <summary>In Two Fronts the overworld hunts you, and what catches you joins the next wave.</summary>
 public sealed class HuntersComeAndJoinTheWave : IScenario
 {
@@ -128,15 +150,16 @@ public sealed class CrystalsGrowInPatches : IScenario
 {
     public async Task Run(Playtest play)
     {
-        await play.Until(() => play.Overworld.Patches.Count >= 6, 15, "patches to grow");
+        ResourcePatch[] Crystals() => play.Overworld.Patches.Where(p => !play.Overworld.IsOre(p)).ToArray();
+        await play.Until(() => Crystals().Length >= 6, 15, "patches to grow");
         await play.Seconds(1);
-        play.Check(play.Overworld.Patches.Select(p => p.Kind).Distinct().Count() == 6, "every kind of crystal is growing somewhere");
+        play.Check(Crystals().Select(p => p.Data.Crystal).Distinct().Count() == 6, "every kind of crystal is growing somewhere");
         play.Check(play.Overworld.Patches.All(p => p.Standing.Any()), "no patch is empty");
-        play.Note("sizes: " + string.Join(", ", play.Overworld.Patches.Select(p => $"{p.Kind} {p.Standing.Count()}")));
+        play.Note("sizes: " + string.Join(", ", play.Overworld.Patches.Select(p => $"{(play.Overworld.IsOre(p) ? "Ore" : p.Data.Crystal)} {p.Standing.Count()}")));
         await play.Shot("map");
 
         foreach (Node2D crystal in play.Overworld.Patches[0].Standing.ToList()) crystal.QueueFree();
-        CrystalPatch gone = play.Overworld.Patches[0];
+        ResourcePatch gone = play.Overworld.Patches[0];
         await play.Until(() => !play.Overworld.Patches.Contains(gone), 3, "a harvested patch to go");
     }
 }

@@ -12,7 +12,10 @@ INK = {'.': (0, 0, 0, 0), '#': (0, 0, 0, 255), 'w': (255, 255, 255, 255), 's': (
        'b': (58, 120, 255, 255), 'c': (134, 214, 255, 255), 'g': (46, 204, 113, 255), 'p': (169, 116, 255, 255)}
 
 ICONS = {
-    # crystals of any colour: the unit every price is in
+    # what turrets, wards and charges are paid with
+    'ore':     ["...........", "...#####...", "..#sssdd#..", ".#ssddddo#.", "#sdddddoyo#", "#sddoyyood#",
+                "#ddoyoodd##", "#doyoddddd#", ".#ooddddd#.", "..#######..", "..........."],
+    # crystals of any colour
     'crystal': ["....###....", "...#wsw#...", "..#wwssy#..", ".#cwwssyy#.", ".#ccwsyyo#.", ".#bccsyor#.",
                 ".#bbcsorr#.", "..#bbprr#..", "...#bpr#...", "....#p#....", ".....#....."],
     # 16 across, so it fills a tool button at exactly four times its size

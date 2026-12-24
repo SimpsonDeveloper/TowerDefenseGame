@@ -84,7 +84,7 @@ public sealed class Bot
 
         while (!done() && _play.Run.IsRunning && _play.GameTime < giveUp && !CanAffordNext())
         {
-            if (!Alive(goal) || avoid.Contains(goal.GetInstanceId())) goal = BestCrystal(avoid);
+            if (!Alive(goal) || avoid.Contains(goal.GetInstanceId())) goal = BestToGather(avoid);
 
             Vector2 here = _play.Player.GlobalPosition;
             if (here.DistanceTo(last) > 24f) { last = here; movedAt = _play.GameTime; }
@@ -111,13 +111,15 @@ public sealed class Bot
         _play.Steer(Vector2.Zero);
     }
 
-    private Node2D BestCrystal(HashSet<ulong> avoid)
+    private Node2D BestToGather(HashSet<ulong> avoid)
     {
         HashSet<CrystalKind> wanted = Wanted();
+        bool needsOre = !HasOre();
         Vector2 here = _play.Player.GlobalPosition;
-        return _play.Overworld.CrystalsByDistance
+        float Worth(Node2D node) => KindOf(node) is { } kind ? wanted.Contains(kind) ? 0.5f : 1f : needsOre ? 0.4f : 2f;
+        return _play.Overworld.CrystalsByDistance.Concat(_play.Overworld.OreByDistance)
             .Where(c => !avoid.Contains(c.GetInstanceId()) && c.GlobalPosition.DistanceTo(_home) <= _plan.Roams)
-            .OrderBy(c => c.GlobalPosition.DistanceTo(here) * (KindOf(c) is { } kind && wanted.Contains(kind) ? 0.5f : 1f)
+            .OrderBy(c => c.GlobalPosition.DistanceTo(here) * Worth(c)
                           + (Hunters().Any(h => h.GlobalPosition.DistanceTo(c.GlobalPosition) < Afraid) ? 800f : 0f))
             .FirstOrDefault();
     }
@@ -149,8 +151,10 @@ public sealed class Bot
 
     private TowerDef Def() => _play.TowerDef;
 
-    // A few over the price, so there is something left to put in it.
-    private bool CanAffordNext() => _play.Purse.Total >= NextPrice() + 3;
+    private bool HasOre() => _play.Purse.Ore >= NextPrice();
+
+    // Ore for the next thing, and a few crystals to put in it.
+    private bool CanAffordNext() => HasOre() && _play.Purse.Total >= 3;
 
     private List<(TurretTower Turret, CellCoord Cell, CrystalKind Kind)> Gaps()
     {
@@ -199,7 +203,7 @@ public sealed class Bot
 
         if (_play.Turrets.Count >= 2) await LayWards();
 
-        while (_play.Run.IsRunning && _play.Turrets.Count < TurretsWanted() && _play.Purse.Total >= TurretPrice())
+        while (_play.Run.IsRunning && _play.Turrets.Count < TurretsWanted() && _play.Purse.Ore >= TurretPrice())
             if (!await Build()) break;
 
         foreach (TurretTower turret in _play.Turrets)
@@ -243,7 +247,7 @@ public sealed class Bot
     private async Task Work(TurretTower turret)
     {
         bool charge = _play.Turrets.Count >= TurretsWanted() && turret == NextToCharge()
-                      && turret.ChargePrice is { } price && _play.Purse.Total >= price;
+                      && turret.ChargePrice is { } price && _play.Purse.Ore >= price;
         bool fill = Gaps().Any(g => g.Turret == turret && _play.Purse.Count(g.Kind) > 0);
         if (!charge && !fill) return;
 
@@ -270,7 +274,7 @@ public sealed class Bot
     {
         if (_play.Wards.Wards.Count >= _plan.Trail.Length) return;
         await _play.Press(Key.Key4);
-        while (_play.Run.IsRunning && _play.Wards.Wards.Count < _plan.Trail.Length && _play.Purse.Total > 6)
+        while (_play.Run.IsRunning && _play.Wards.Wards.Count < _plan.Trail.Length && _play.Purse.Ore > 3)
         {
             int before = _play.Wards.Wards.Count;
             for (int tries = 0; tries < 4 && _play.Wards.Wards.Count == before; tries++)

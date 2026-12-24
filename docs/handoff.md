@@ -41,6 +41,8 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
   turret: a well-placed trail won 15 of 16, as many wards close in among the turrets 9 of 16, as many behind them
   2 of 16, no wards 2 of 16. Close in is fair placement, not bad: bad is a trail enemies do not cross.
   Before that rule: 13, 5 and 1, and those skipping exploring, crystals or variety 0 of 8. The dial is `WaveTuning.MostTurretDamage`.
+  With ore and the new ground, crystals dropping 1–2: the same good bot 4 of 4, staying home 0 of 4, one build
+  everywhere 0 of 4 (no wards 0 of 16 while they still dropped 2–3). Crystals still pile up unused late on.
 - **Difficulty levels** are `RunDifficulty` resources in `run_config.tres`. A bot playing like a beginner
   (`BotNewcomer…`: slow, two colours, wards close in) falls on wave 3 to 4 on hard, 5 to 7 on medium
   and 10 to 14 on easy. The user fell on wave 4 on hard.
@@ -49,7 +51,7 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 - **What loses a good run.** Waves are the same every game, so it comes down to having the right colours in
   time. The 2 losses in 16 had 8 crystals in turrets by wave 4, the wins 12. Falling turrets take their
   crystals along, so a run that slips seldom recovers. That is the user's call and stays.
-- **Ward upkeep.** Wards cost crystals by distance. Whether they should also cost something per wave waits on
+- **Ward upkeep.** Wards cost ore by distance. Whether they should also cost something per wave waits on
   playing it.
 
 ## 4. How it works
@@ -100,13 +102,17 @@ To build, run and play the game unattended, use the harness in [playtest.md](pla
 **The tutorial.** `Tutorial` runs inside a real run whose waves have not been called. Each step in
 `Tutorial.Steps()` has its text, the condition that ends it, and what the arrow points at.
 
-**A run.** `Run` in the main scene owns it: `RunDirector` (title, playing, won, lost), `CrystalPurse`
-(what things cost), `OverworldDirector` (crystal patches, hunters), `RunLog`. A turret costs
-crystals, holds the ones you put in it, and can be **charged up** from its lattice screen for more
-energy, health and one more row.
+**A run.** `Run` in the main scene owns it: `RunDirector` (title, playing, won, lost), `Purse`
+(ore and crystals), `OverworldDirector` (patches, hunters), `RunLog`. Ore pays for turrets, wards and
+**charging up** a turret from its lattice screen (more energy, health and one more row). Crystals only
+go inside turrets. Neither comes back.
 
-**Crystal patches.** Eight patches of one colour each grow around the player, the scarcest colour first,
-so every colour is always on the minimap. `TerrainSurvey` asks the terrain generator what is where, so
+**Ground.** `TerrainMix` picks the ground from three noises (height, ruggedness, crags); `TerrainPainter`
+draws it on a worker thread. The pocket has no mix and stays plain.
+
+**Patches.** Eight patches of crystals, one colour each, grow around the player, the scarcest colour first,
+so every colour is always on the minimap. Three patches of ore lie on stony ground, where crystals never
+grow, and only where three or more lumps fit. `TerrainSurvey` asks the terrain generator what is where, so
 patches and the map reach further than the ground that has been built.
 
 **Run logs.** Every run, yours or the bot's, writes one line per wave to

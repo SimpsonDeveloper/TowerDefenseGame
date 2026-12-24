@@ -1,4 +1,4 @@
-[gd_scene load_steps=56 format=3 uid="uid://bvr6e1vs0egs7"]
+[gd_scene load_steps=58 format=3 uid="uid://bvr6e1vs0egs7"]
 
 [ext_resource type="Script" path="res://scripts/towers/NoticeRings.cs" id="70_rings"]
 [ext_resource type="Shader" path="res://shaders/notice_ring.gdshader" id="70_ringshader"]
@@ -55,7 +55,9 @@
 [ext_resource type="Script" path="res://scripts/run/RunDirector.cs" id="60_run"]
 [ext_resource type="Resource" path="res://assets/run/run_config.tres" id="61_runcfg"]
 [ext_resource type="PackedScene" path="res://scenes/run_menu.tscn" id="62_runmenu"]
-[ext_resource type="Script" path="res://scripts/run/CrystalPurse.cs" id="63_purse"]
+[ext_resource type="Script" path="res://scripts/run/Purse.cs" id="63_purse"]
+[ext_resource type="Resource" path="res://assets/world_resources/variants/ore.tres" id="63_ore"]
+[ext_resource type="PackedScene" path="res://scenes/harvestable_ore.tscn" id="63_orescene"]
 [ext_resource type="Script" path="res://scripts/ui/DebugToggle.cs" id="64_debug"]
 [ext_resource type="Script" path="res://scripts/run/OverworldDirector.cs" id="65_over"]
 [ext_resource type="PackedScene" path="res://scenes/enemy_raycast.tscn" id="66_hunter"]
@@ -77,13 +79,14 @@ script = ExtResource("60_run")
 Config = ExtResource("61_runcfg")
 Spawner = NodePath("../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
 Core = NodePath("../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/Core")
-Purse = NodePath("CrystalPurse")
+Purse = NodePath("Purse")
 
 [node name="RunMenu" parent="Run" node_paths=PackedStringArray("Director") instance=ExtResource("62_runmenu")]
 Director = NodePath("..")
 
-[node name="CrystalPurse" type="Node" parent="Run"]
+[node name="Purse" type="Node" parent="Run"]
 script = ExtResource("63_purse")
+OreData = ExtResource("63_ore")
 Crystals = [ExtResource("13_womr8"), ExtResource("14_onjth"), ExtResource("15_xa0eo"), ExtResource("16_3mjum"), ExtResource("17_p27gv"), ExtResource("18_cn4eu")]
 
 [node name="OverworldDirector" type="Node" parent="Run" node_paths=PackedStringArray("Run", "Chunks", "World")]
@@ -93,6 +96,8 @@ Chunks = NodePath("../../Pausable/OverworldContainer/OverworldViewport/TerrainGe
 World = NodePath("../../Pausable/OverworldContainer/OverworldViewport")
 CrystalScene = ExtResource("12_iav3h")
 Variants = [ExtResource("13_womr8"), ExtResource("14_onjth"), ExtResource("15_xa0eo"), ExtResource("16_3mjum"), ExtResource("17_p27gv"), ExtResource("18_cn4eu")]
+OreScene = ExtResource("63_orescene")
+Ore = ExtResource("63_ore")
 EnemyScene = ExtResource("66_hunter")
 
 [node name="RunLog" type="Node" parent="Run" node_paths=PackedStringArray("Run", "Overworld", "Wards")]
@@ -355,7 +360,7 @@ FootprintTracker = NodePath("../TowerFootprintTracker")
 PlacedTowersContainer = NodePath("PlacedTowers")
 Camera = NodePath("../PocketCamera")
 Path = NodePath("../MiragePath")
-Purse = NodePath("../../../../../Run/CrystalPurse")
+Purse = NodePath("../../../../../Run/Purse")
 
 [node name="PlacedTowers" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager"]
 
@@ -430,12 +435,12 @@ Overworld = NodePath("../../../Run/OverworldDirector")
 Worlds = NodePath("../../WorldManager")
 
 [node name="CrystalBar" parent="Pausable/Hud" node_paths=PackedStringArray("Purse") instance=ExtResource("73_crystals")]
-Purse = NodePath("../../../Run/CrystalPurse")
+Purse = NodePath("../../../Run/Purse")
 
 [node name="BuildBar" parent="Pausable/Hud" node_paths=PackedStringArray("Builder", "Tools", "Purse", "Worlds") instance=ExtResource("74_build")]
 Builder = NodePath("../../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager")
 Tools = NodePath("../../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementUI")
-Purse = NodePath("../../../Run/CrystalPurse")
+Purse = NodePath("../../../Run/Purse")
 Worlds = NodePath("../../WorldManager")
 
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/InsetMarkers" method="OnDimensionSwapped"]
@@ -444,5 +449,5 @@ Worlds = NodePath("../../WorldManager")
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/SpawnFadeOverlay" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/WorldManager" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/OverworldContainer/OverworldViewport/PlayerCamera" method="OnPlayerSpawned"]
-[connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Run/CrystalPurse" method="OnPlayerSpawned"]
+[connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Run/Purse" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Run/OverworldDirector" method="OnPlayerSpawned"]

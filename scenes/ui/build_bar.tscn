@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/towers/tower64_top_down_full.png" id="tower64_top_down_full_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lattice.png" id="lattice_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/ward.png" id="ward_texture2d"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/crystal.png" id="crystal_texture2d"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/ore.png" id="ore_texture2d"]
 
 [node name="BuildBar" type="Control" node_paths=PackedStringArray("Pan", "Turrets", "Edit", "Wards", "Tag", "TagPrice", "TagCost", "TagHave", "TagProblem")]
 layout_mode = 3
@@ -85,7 +85,7 @@ layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
-texture = ExtResource("crystal_texture2d")
+texture = ExtResource("ore_texture2d")
 
 [node name="Cost" type="Label" parent="Tag/Rows/Price"]
 layout_mode = 2

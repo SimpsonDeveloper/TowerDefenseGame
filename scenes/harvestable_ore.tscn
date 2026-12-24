@@ -1,0 +1,30 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" uid="uid://cqm5ak22ldw0g" path="res://scripts/world/resources/DropSpawner.cs" id="1_harvr"]
+[ext_resource type="Script" uid="uid://b1mov0qvgdmcc" path="res://scripts/world/Breakable.cs" id="2_harv"]
+[ext_resource type="Script" uid="uid://ccu4vr8pgyovi" path="res://scripts/components/SpriteComponent.cs" id="3_sprc"]
+[ext_resource type="PackedScene" uid="uid://c38yeabg3j00p" path="res://scenes/drop.tscn" id="4_drop"]
+[ext_resource type="Shader" uid="uid://cqtpyfy41g601" path="res://crystal_crack.gdshader" id="6_shdr"]
+
+[node name="HarvestableOre" type="StaticBody2D" groups=["nav_obstacle"]]
+collision_layer = 128
+
+[node name="DropSpawner" type="Node2D" parent="."]
+script = ExtResource("1_harvr")
+DropScene = ExtResource("4_drop")
+MinDropCount = 3
+MaxDropCount = 4
+
+[node name="Breakable" type="Node2D" parent="." node_paths=PackedStringArray("Sprite")]
+script = ExtResource("2_harv")
+Sprite = NodePath("../OreSprite")
+CrackShader = ExtResource("6_shdr")
+
+[node name="OreSprite" type="Sprite2D" parent="."]
+scale = Vector2(2, 2)
+script = ExtResource("3_sprc")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-48, 34, -50, 8, -36, -18, -14, -38, 14, -40, 36, -22, 48, 6, 46, 34, 26, 40, -28, 40)
+
+[connection signal="Broken" from="Breakable" to="DropSpawner" method="OnBreakableBroken"]

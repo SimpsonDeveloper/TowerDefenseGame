@@ -18,6 +18,7 @@ public partial class RunConfig : Resource
 
     /// <summary>How many of each crystal the player starts with.</summary>
     [Export] public int StartingCrystals { get; set; } = 3;
+    [Export] public int StartingOre { get; set; } = 9;
 
     /// <summary>Which enemy fills each role.</summary>
     [ExportGroup("Enemies")]

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://cxm66eyxdgbe"]
+[gd_scene load_steps=9 format=3 uid="uid://cxm66eyxdgbe"]
 
 [ext_resource type="Script" uid="uid://ds746ksldybl0" path="res://scripts/ItemRegistry.cs" id="1_15i13"]
 [ext_resource type="Resource" uid="uid://xy1eclrvo3n5" path="res://assets/world_resources/variants/crystal_variant_blue.tres" id="2_k6db5"]
@@ -7,7 +7,8 @@
 [ext_resource type="Resource" uid="uid://cq0ed2xdk5qpl" path="res://assets/world_resources/variants/crystal_variant_purple.tres" id="5_5umy2"]
 [ext_resource type="Resource" uid="uid://ckum4aocvikdm" path="res://assets/world_resources/variants/crystal_variant_red.tres" id="6_fosj3"]
 [ext_resource type="Resource" uid="uid://dfds2240tu2v7" path="res://assets/world_resources/variants/crystal_variant_yellow.tres" id="7_02di7"]
+[ext_resource type="Resource" path="res://assets/world_resources/variants/ore.tres" id="8_ore"]
 
 [node name="ItemRegistry" type="Node2D"]
 script = ExtResource("1_15i13")
-Resources = Array[Object]([ExtResource("2_k6db5"), ExtResource("3_33es5"), ExtResource("4_ym51f"), ExtResource("5_5umy2"), ExtResource("6_fosj3"), ExtResource("7_02di7")])
+Resources = Array[Object]([ExtResource("2_k6db5"), ExtResource("3_33es5"), ExtResource("4_ym51f"), ExtResource("5_5umy2"), ExtResource("6_fosj3"), ExtResource("7_02di7"), ExtResource("8_ore")])

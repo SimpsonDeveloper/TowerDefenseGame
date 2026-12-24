@@ -51,17 +51,17 @@ public partial class TowerDef : Resource
     [Export] public float FireInterval { get; set; } = 0.5f;
 
 
-    /// <summary>Crystals of any kind the first one costs. Zero is free.</summary>
+    /// <summary>Ore the first one costs. Zero is free.</summary>
     [Export] public int Price { get; set; }
 
     /// <summary>How much more each one already standing adds to the price.</summary>
     [Export] public int PriceStep { get; set; }
 
     [ExportGroup("Charging")]
-    /// <summary>Crystals the first charge costs, of any kind.</summary>
+    /// <summary>Ore the first charge costs.</summary>
     [Export] public int ChargePrice { get; set; } = 5;
 
-    /// <summary>How many more crystals each further charge costs.</summary>
+    /// <summary>How much more ore each further charge costs.</summary>
     [Export] public int ChargePriceStep { get; set; } = 3;
 
     [Export] public int MaxCharge { get; set; } = 4;
