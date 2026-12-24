@@ -3,7 +3,7 @@
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hud/BuildBar.cs" id="BuildBar_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tool_button.tscn" id="tool_button_packedscene"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/hand.png" id="hand_texture2d"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/eye.png" id="eye_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/towers/tower64_top_down_full.png" id="tower64_top_down_full_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lattice.png" id="lattice_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/ward.png" id="ward_texture2d"]
@@ -44,7 +44,7 @@ mouse_filter = 2
 layout_mode = 2
 KeyName = "1"
 ToolName = "Look"
-Picture = ExtResource("hand_texture2d")
+Picture = ExtResource("eye_texture2d")
 
 [node name="Turrets" parent="Tools" instance=ExtResource("tool_button_packedscene")]
 layout_mode = 2

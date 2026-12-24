@@ -15,8 +15,11 @@ ICONS = {
     # crystals of any colour: the unit every price is in
     'crystal': ["....###....", "...#wsw#...", "..#wwssy#..", ".#cwwssyy#.", ".#ccwsyyo#.", ".#bccsyor#.",
                 ".#bbcsorr#.", "..#bbprr#..", "...#bpr#...", "....#p#....", ".....#....."],
-    'hand':    ["....##.....", "...#ww#....", "...#ww###..", "...#ww#w##.", "...#wwwwww#", ".###wwwwww#",
-                "#ww#wwwwww#", "#wwwwwwwww#", ".#wwwwwww#.", "..#sssss#..", "...#####..."],
+    # 16 across, so it fills a tool button at exactly four times its size
+    'eye':     ["................", "................", "................", ".....######.....", "...##wwwwww##...",
+                "..#wwwbbbbwww#..", ".#wwwbbccbbwww#.", "#wwwwbc##wbwwww#", "#wwwwbc##cbwwww#", ".#wwwbbccbbwww#.",
+                "..#sswbbbbwss#..", "...##ssssss##...", ".....######.....", "................", "................",
+                "................"],
     'lattice': [".....#.....", "....#r#....", "....#r#....", "...#rrr#...", "...#rrr#...", "..#######..",
                 "..#y#p#c#..", ".#yy#p#cc#.", ".#yyy#ccc#.", "#yyyy#cccc#", "###########"],
     'ward':    ["...#####...", "..#ppppp#..", ".#pp###pp#.", "#pp#...#pp#", "#p#..#..#p#", "#p#.#w#.#p#",
@@ -32,8 +35,9 @@ ICONS = {
 
 os.makedirs('assets/ui/icons', exist_ok=True)
 for name, rows in ICONS.items():
-    assert len(rows) == 11 and all(len(r) == 11 for r in rows), name
-    out = Image.new('RGBA', (11, 11))
+    size = len(rows)
+    assert all(len(r) == size for r in rows), name
+    out = Image.new('RGBA', (size, size))
     for y, row in enumerate(rows):
         for x, ch in enumerate(row): out.putpixel((x, y), INK[ch])
     out.save(f'assets/ui/icons/{name}.png')

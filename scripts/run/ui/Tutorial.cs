@@ -103,7 +103,7 @@ public partial class Tutorial : CanvasLayer
             () => Towers.Mode == TowerPlacementManager.BuildMode.Wards ? null : TopOf(Tools.Wards),
             () => AtLeast(CrystalKind.Quartz, 2 * Towers.WardPrice - Run.Purse.Total + Run.Purse.Count(CrystalKind.Quartz))),
 
-        new("Space", "Out there, hunters will chase you. Dash away:\nany that catch you come here instead.", Place.Anywhere,
+        new("Space", "Out there, hunters will chase you. Dash away:\nany that catch you come here instead.\nTop left shows who comes next, and beside each\none the crystal that beats it.", Place.Anywhere,
             () => false),
     ];
 
