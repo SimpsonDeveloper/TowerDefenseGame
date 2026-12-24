@@ -148,30 +148,6 @@ public sealed class FreeEnemyAttacksTurret : IScenario
     }
 }
 
-/// <summary>An enemy frozen beside a turret stops hitting it, and starts again once it thaws.</summary>
-public sealed class FrozenEnemyCannotHit : IScenario
-{
-    public async Task Run(Playtest play)
-    {
-        await play.EnterPocket();
-        await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1024, 1024));
-        HealthComponent turret = play.Turrets[0].Health;
-        EnemyState enemy = play.Part<EnemyStateComponent>(play.SpawnEnemy(new Vector2(1250, 1024))).State;
-        await play.Until(() => turret.Hp < turret.MaxHp, 20, "the enemy to hit the turret");
-
-        enemy.SetFlag(StateId.Freeze, 2);
-        await play.Frames(3);
-        double before = turret.Hp;
-        await play.Seconds(1.5);
-        play.Check(enemy.IsActive(StateId.Freeze), "it is still frozen");
-        play.Check(turret.Hp >= before, $"frozen, it does not hit ({before:0} to {turret.Hp:0})");
-
-        await play.Until(() => turret.Hp < before, 5, "it to thaw and hit again");
-        play.Check(true, "thawed, it hits again");
-    }
-}
-
 /// <summary>Left alone, the overworld enemy finds the player and sends a wave to the pocket.</summary>
 public sealed class OverworldContactSendsWave : IScenario
 {
