@@ -19,8 +19,10 @@ Numbers live in `assets/enemies/*.tres`. The coming-wave panel shows each kind's
 - **Crystals:** each kind has a different answer, so one build does not carry a run.
 - **Exploration:** the answers need different colours, and colours grow in separate patches.
 - **Wards:** every kind goes for a turret whose edge is within 300px, until it touches the trail of
-  wards. From then on it walks past turrets without hitting them. So the trail has to come out past the
-  red line shown while laying wards, and best stays inside the blue one, as far as turrets shoot.
+  wards, even on its way to that turret. From then on it walks past turrets without hitting them, unless it
+  sees through the trail. So the trail has to cross the way enemies come, and best stays inside the blue line shown
+  while laying wards, as far as turrets shoot. A trail they do not cross, such as one behind the turrets,
+  is worth no more than none.
   Enemies hit turrets harder every wave, up to 4 times
   (`WavePlan.TurretDamageScale`): only those the trail missed ever do.
 

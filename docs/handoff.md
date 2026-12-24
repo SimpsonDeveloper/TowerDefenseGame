@@ -37,13 +37,14 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
-- **How often a good player should win.** Bots on hard, 2026-12-23, crystals permanent: a well-placed trail won 13 of
-  16, as many wards in among the turrets 5 of 16, no wards 1 of 16, and those skipping exploring, crystals
-  or variety 0 of 8. The dial is `WaveTuning.MostTurretDamage`.
+- **How often a good player should win.** Bots on hard, 2026-12-24, trail catching even enemies already after a
+  turret: a well-placed trail won 15 of 16, as many wards close in among the turrets 9 of 16, as many behind them
+  2 of 16, no wards 2 of 16. Close in is fair placement, not bad: bad is a trail enemies do not cross.
+  Before that rule: 13, 5 and 1, and those skipping exploring, crystals or variety 0 of 8. The dial is `WaveTuning.MostTurretDamage`.
 - **Difficulty levels** are `RunDifficulty` resources in `run_config.tres`. A bot playing like a beginner
-  (`BotNewcomer…`: slow, two colours, wards badly placed) falls on wave 3 to 4 on hard, 5 to 7 on medium
+  (`BotNewcomer…`: slow, two colours, wards close in) falls on wave 3 to 4 on hard, 5 to 7 on medium
   and 10 to 14 on easy. The user fell on wave 4 on hard.
-- **The best place for a trail** is the band where turrets shoot (512px from their middle) but do not pull
+- **The best place for a trail** is across the way enemies come, before they reach a turret: the band where turrets shoot (512px from their middle) but do not pull
   enemies in yet (about 365px). `Plans.Well` is an arc there.
 - **What loses a good run.** Waves are the same every game, so it comes down to having the right colours in
   time. The 2 losses in 16 had 8 crystals in turrets by wave 4, the wins 12. Falling turrets take their
@@ -64,7 +65,7 @@ which applies the ops in order within one frame. Consumers run here, never in th
 with no handler does nothing.
 
 **Enemy movement.** Enemies head for the core and break off for a turret that comes near; how near is each
-kind's `AggroRadius`. With wards laid, they head for the far end. Once they touch the trail they walk inward and neither chase nor hit
+kind's `AggroRadius`. With wards laid, they head for the far end. Once they touch the trail, even while after a turret, they walk inward and neither chase nor hit
 turrets, unless one sees through the route. Kinds, weaknesses and waves: [enemies.md](enemies.md).
 
 | Area | Path |

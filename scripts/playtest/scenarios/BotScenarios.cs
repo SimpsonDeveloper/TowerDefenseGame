@@ -74,8 +74,12 @@ internal static class Plans
     public static readonly Vector2[] Well = Enumerable.Range(0, 6)
         .Select(i => Vector2.FromAngle(-0.35f + 0.45f * i) * 690f).ToArray();
 
-    /// <summary>As many wards, all in among the turrets.</summary>
-    public static readonly Vector2[] Badly = [.. Loop, Vector2.FromAngle(Out + 0.6f) * 345f];
+    /// <summary>As many wards, all in among the turrets. Enemies cross them, but late.</summary>
+    public static readonly Vector2[] Close = [.. Loop, Vector2.FromAngle(Out + 0.6f) * 345f];
+
+    /// <summary>As many wards, in a line behind the turrets, where few enemies cross them on the way in.</summary>
+    public static readonly Vector2[] Behind = Enumerable.Range(0, 6)
+        .Select(i => Vector2.FromAngle(4.07f) * (320f + 50f * i)).ToArray();
 
     public static readonly Vector2[] None = [];
 }
@@ -84,16 +88,19 @@ public sealed class BotAllThree : BotRun { protected override BotPlan Plan { get
 
 public sealed class BotNoWards : BotRun { protected override BotPlan Plan { get; } = new("no wards", Plans.None, Plans.Combined); }
 
-/// <summary>Lays as many wards as the one that should win, but in the wrong place.</summary>
-public sealed class BotBadWards : BotRun { protected override BotPlan Plan { get; } = new("bad wards", Plans.Badly, Plans.Combined); }
+/// <summary>Lays as many wards as the one that should win, close in. Good enough to win about half the time.</summary>
+public sealed class BotCloseWards : BotRun { protected override BotPlan Plan { get; } = new("close wards", Plans.Close, Plans.Combined); }
+
+/// <summary>Lays as many wards, but where enemies do not cross them. Should do no better than none.</summary>
+public sealed class BotBadWards : BotRun { protected override BotPlan Plan { get; } = new("bad wards", Plans.Behind, Plans.Combined); }
 
 /// <summary>
-/// Plays like someone new: slow hands, long thinks, two colours, and wards in the wrong place. Easy is
+/// Plays like someone new: slow hands, long thinks, two colours, and wards close in. Easy is
 /// for them; hard is not.
 /// </summary>
 public abstract class BotNewcomer(string difficulty) : BotRun
 {
-    protected override BotPlan Plan { get; } = new($"newcomer, {difficulty}", Plans.Badly, "SSCCSS", "RRRRRR")
+    protected override BotPlan Plan { get; } = new($"newcomer, {difficulty}", Plans.Close, "SSCCSS", "RRRRRR")
         { Difficulty = difficulty, HandSpeed = 0.7, Dawdles = 8 };
 }
 

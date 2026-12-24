@@ -101,7 +101,7 @@ public partial class Tutorial : CanvasLayer
             () => Run.Spawner.FieldIsClear(), () => Enemy() is { } enemy ? OnScreen(enemy) : null,
             () => Run.Spawner.SendOne(Run.Config.Swarm)),
 
-        new("4", "Enemies that touch a trail of wards leave turrets\nalone. Lay two, the last between the lines: inside\nred they attack, outside blue no turret can shoot.", Place.Pocket,
+        new("4", "Enemies that touch a trail of wards follow it and\nleave turrets alone. Lay two, across their way.\nInside red, turrets draw enemies in.\nInside blue, turrets can shoot them.", Place.Pocket,
             () => Towers.Path.Wards.Count >= (Run.Purse.Total > 0 ? 2 : 1),   // one far one may take it all
             () => Towers.Mode == TowerPlacementManager.BuildMode.Wards ? null : TopOf(Tools.Wards),
             () => AtLeast(CrystalKind.Quartz, ForTwoWards - Run.Purse.Total + Run.Purse.Count(CrystalKind.Quartz))),

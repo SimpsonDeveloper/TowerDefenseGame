@@ -205,7 +205,7 @@ Four states, and which one an enemy is in is the whole rule:
 | State | Behaviour toward turrets |
 |---|---|
 | **Free** — no route laid for it | breaks off to kill any turret whose edge comes inside `AggroRadius`; 0 never does |
-| **Approaching** — heading for the route, not touched it yet | the same as free; goes on to the route once no turret is near |
+| **Approaching** — heading for the route, not touched it yet | the same as free, until it touches the route; goes on to the route once no turret is near |
 | **Railroaded** — walking a route it believes in | walks straight past and never hits one (`EnemyTargeter.StrikesOnly`) |
 | **Deviating** — broke the illusion | free again; a turret beside it becomes the objective |
 
@@ -266,8 +266,9 @@ The rules, each answering one of the questions this section used to leave open:
   back out looked wrong. So where a trail crosses the way enemies come matters, not only its length.
 - **The route takes hold where it is touched.** An enemy believes in it from the moment it comes within
   `MiragePath.Reach` (64px) of any ward or any of the thread, so a long stretch works like a fence.
-  Until then a turret inside `AggroRadius` pulls it away, and while it hunts one no ward can take hold,
-  or wards in among the turrets would rescue them at the last moment. Before this, one ward beside the core
+  Until then a turret inside `AggroRadius` pulls it away, but touching the trail on the way to that turret
+  still takes hold. The user's call: an enemy walking over a ward and ignoring it looks like a bug. Before
+  the route had to be touched, one ward beside the core
   pacified the whole map and where wards stood did not matter.
 - **Appending moves nobody** who is on the route. One still approaching makes for the new far end. The route is stored core-outward, so a ward added at the far end
   shifts no index, and enemies already walking carry on.

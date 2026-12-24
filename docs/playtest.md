@@ -41,13 +41,14 @@ them keep up.
 and fills lattices. Each `Bot…` scenario is one plan. They are long, so they run only by name:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotAllThree,BotBadWards,BotNoWards,BotStaysHome,BotOneNote,BotNoCrystals -Seed 1-3 -Parallel 8
+powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotAllThree,BotCloseWards,BotBadWards,BotNoWards,BotStaysHome,BotOneNote,BotNoCrystals -Seed 1-3 -Parallel 8
 ```
 
 The bot moves its mouse at about a person's speed. The result line says how far each got, and the
 run's log (`.jsonl`, one line per wave) is beside its other output. The target: `BotAllThree`
-explores, combines crystals and lays wards, and usually wins. The others each neglect one of those
-(`BotBadWards` lays as many wards, but in among its turrets) and should lose nearly always. One map proves little: compare several seeds. A run's old log is cleared when it is played again.
+explores, combines crystals and lays wards, and usually wins. `BotCloseWards` lays its wards in among its
+turrets, where enemies cross them late, and wins about half the time. The others each neglect one of those
+(`BotBadWards` lays as many wards, but behind its turrets, where few enemies cross them) and should lose nearly always. One map proves little: compare several seeds. A run's old log is cleared when it is played again.
 Whatever `-Parallel` says, the harness keeps to half the cores, at low priority, eight games at most. `BotEndless` carries on past
 the win and checks that it ends.
 
