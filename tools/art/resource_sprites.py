@@ -155,22 +155,19 @@ def stacked(size, parts):
 
 
 def pebbles(cx, floor, spread, count, seed, size):
-    """A heap of stones on level ground, biggest in the middle. One part, so the line goes round the heap."""
+    """Loose stones of uneven height, all standing on one level."""
     rng = random.Random(seed)
     stones = []
     for i in range(count):
-        u = 2 * i / (count - 1) - 1
-        height = (4.6 - 1.3 * abs(u)) * size * rng.uniform(.92, 1.08)
-        stones.append((abs(u), rock(cx + spread * u, floor - .76 * height, height * 1.35, height, seed + i, STONE, planes=10)))
-
-    def draw(img):
-        for _, stone in sorted(stones, key=lambda s: -s[0]): stone(img)   # the middle one in front
-    return draw
+        x = cx + spread * (2 * i / (count - 1) - 1) + rng.uniform(-1, 1)
+        height = rng.uniform(2.7, 4.6) * size
+        stones.append(rock(x, floor - .76 * height, rng.uniform(3.8, 5.4) * size, height, seed + i, STONE, planes=10))
+    return stones
 
 
 def crystal(colours):
     return stacked((38, 46), [shard(23, 40, 32, 8, 9, colours, 4), shard(16, 41, 14, 2, 12, colours, 1),
-                              shard(12, 41, 3, 24, 7, colours, 7), pebbles(18.5, 44, 11.5, 5, 40, 1.)])
+                              shard(12, 41, 3, 24, 7, colours, 7), *pebbles(18, 44, 11, 5, 46, .95)])
 
 
 def hull(img):
