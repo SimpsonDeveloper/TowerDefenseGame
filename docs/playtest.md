@@ -39,8 +39,11 @@ them keep up.
 ## The bot
 
 `scripts/playtest/Bot.cs` plays whole runs with real keys and clicks: gathers, dodges, builds, charges
-and fills lattices, moving its mouse at about a person's speed. Each `Bot…` scenario is one plan. A game
-takes a while, so ask only the question the change raises:
+and fills lattices, moving its mouse at about a person's speed. Each `Bot…` scenario is one plan.
+
+What they are for: **nothing in the game should be useless.** `BotAllThree` uses every feature; each of the others
+leaves one out and should do worse. If it does not, that feature needs fixing or cutting. A game takes a
+while, so ask only about the feature that changed:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -Balance wards
