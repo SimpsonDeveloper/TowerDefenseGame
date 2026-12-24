@@ -60,6 +60,7 @@ public partial class TurretEditor : Control
     private readonly Dictionary<CrystalKind, Texture2D> _icons = new();
     private readonly HashSet<OpId> _elsewhere = new();
     private readonly List<(ComboRow Row, OpId Op)> _live = new();
+    private ComboRow _base;
     private bool _practising;
     private double _untilResults;
     private IReadOnlyList<PlacedCrystal> _lastBuild = [];
@@ -243,6 +244,7 @@ public partial class TurretEditor : Control
         foreach (Container list in new[] { Rows, Rest })
             foreach (Node old in list.GetChildren()) { list.RemoveChild(old); old.QueueFree(); }
         _live.Clear();
+        _base = null;
         RestHint.Visible = Rest.Visible = BookTab.ButtonPressed;
 
         if (ShotTab.ButtonPressed) ShowShot();
@@ -258,6 +260,10 @@ public partial class TurretEditor : Control
 
         foreach (IGrouping<OpId, ShotOp> op in shown.Shot.GroupBy(op => op.Op))
             _live.Add((AddCombo(Rows, ComboGuide.Of(op.Key), !now.Contains(op.Key), ready), op.Key));
+
+        _base = ComboRowScene.Instantiate<ComboRow>();
+        Rows.AddChild(_base);
+        _base.ShowBase(_turret.BaseDamage);
         ShowResults();
     }
 
@@ -267,6 +273,7 @@ public partial class TurretEditor : Control
         if (_turret == null || !ShotTab.ButtonPressed) return;
         ShotTally tally = _turret.SinceEdit;
         foreach ((ComboRow row, OpId op) in _live) row.ShowResult(tally, op);
+        _base?.ShowBaseResult(tally);
         PageHint.Text = _live.Count == 0 ? "Two crystals that touch make a combo.\nThis turret has none yet, so its shots are weak."
             : tally.Shots == 0 ? "Every shot does this:"
             : _turret.TallyIsOld ? $"{tally.Damage:0} damage before this change:"

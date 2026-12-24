@@ -11,6 +11,8 @@ public partial class ComboRow : PanelContainer
 {
     [Export] public TextureRect First { get; set; }
     [Export] public TextureRect Second { get; set; }
+    /// <summary>In place of the two crystals, for what the turret does without any.</summary>
+    [Export] public TextureRect Gun { get; set; }
     [Export] public Label Title { get; set; }
     /// <summary>What it has done, in a few words.</summary>
     [Export] public Label Result { get; set; }
@@ -41,11 +43,24 @@ public partial class ComboRow : PanelContainer
         }
     }
 
-    public void ShowResult(ShotTally tally, OpId op)
+    /// <summary>The turret's own damage, which no crystal changes.</summary>
+    public void ShowBase(int damage)
     {
-        Result.Text = tally.Describe(op);
-        double damage = tally.Damage > 0 ? tally.Of(op).Damage / tally.Damage : 0;
+        First.Visible = Second.Visible = Needs.Visible = false;
+        Gun.Visible = true;
+        Title.Text = "Base damage";
+        Does.Text = $"Every hit does {damage}, with or without crystals.";
+    }
+
+    public void ShowResult(ShotTally tally, OpId op) => ShowResult(tally.Describe(op), tally.Of(op).Damage, tally);
+
+    public void ShowBaseResult(ShotTally tally) =>
+        ShowResult(tally.Shots > 0 ? $"{tally.Gun:0} damage" : "", tally.Gun, tally);
+
+    private void ShowResult(string text, double damage, ShotTally tally)
+    {
+        Result.Text = text;
         Share.Visible = damage > 0;
-        Share.Value = damage;
+        Share.Value = tally.Damage > 0 ? damage / tally.Damage : 0;
     }
 }

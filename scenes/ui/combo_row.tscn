@@ -3,13 +3,15 @@
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/ComboRow.cs" id="ComboRow_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/combo_need.tscn" id="combo_need_packedscene"]
+[ext_resource type="Texture2D" path="res://assets/towers/tower64_top_down_full.png" id="turret_texture2d"]
 
-[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Title", "Result", "Share", "Does", "Needs")]
+[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Gun", "Title", "Result", "Share", "Does", "Needs")]
 theme = ExtResource("game_theme_theme")
 theme_type_variation = &"Well"
 script = ExtResource("ComboRow_script")
 First = NodePath("Row/First")
 Second = NodePath("Row/Second")
+Gun = NodePath("Row/Gun")
 Title = NodePath("Row/Words/Top/Title")
 Result = NodePath("Row/Words/Top/Result")
 Share = NodePath("Row/Words/Share")
@@ -34,6 +36,15 @@ layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+
+[node name="Gun" type="TextureRect" parent="Row"]
+visible = false
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("turret_texture2d")
 
 [node name="Words" type="VBoxContainer" parent="Row"]
 layout_mode = 2

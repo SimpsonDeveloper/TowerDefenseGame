@@ -4,6 +4,7 @@ using Godot;
 using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.towers.crystal.core;
+using towerdefensegame.scripts.towers.crystal.ui;
 using towerdefensegame.scripts.ui.hud;
 
 namespace towerdefensegame.scripts.playtest.scenarios;
@@ -36,6 +37,8 @@ public sealed class PracticeCrystals : IScenario
         await play.Seconds(5);
         play.Check(play.Editor.Range.Before.Text.Contains("before"), $"and what it was: {play.Editor.Range.Before.Text}");
         play.Check(turret.SinceEdit.Of(OpId.Flareup).Damage > 0, "Flareup gets its own number");
+        play.Check(play.Editor.Rows.GetChildren().OfType<ComboRow>().Last() is { Title.Text: "Base damage", Result.Text: not "" },
+            "and so does the hit itself");
         await play.Shot("flareup");
 
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 2)), MouseButton.Right);

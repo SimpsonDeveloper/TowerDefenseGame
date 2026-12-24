@@ -32,6 +32,7 @@ public partial class TurretReport : Button
             : did.Shots == 0 ? "Has not fired"
             : string.Join("\n", ops.Where(op => did.Describe(op) != "")
                 .OrderByDescending(op => did.Of(op).Damage).ThenByDescending(op => Math.Max(did.Of(op).Mind, did.Of(op).Uses))
-                .Take(MostCombos).Select(op => $"{ComboGuide.Of(op).Name}: {did.Describe(op)}"));
+                .Take(MostCombos).Select(op => $"{ComboGuide.Of(op).Name}: {did.Describe(op)}")
+                .Append($"Base damage: {did.Gun:0}"));
     }
 }

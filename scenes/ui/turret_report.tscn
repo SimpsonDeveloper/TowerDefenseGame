@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/LatticeThumb.cs" id="thumb"]
 
 [node name="TurretReport" type="Button" node_paths=PackedStringArray("Crystals", "Damage", "Share", "Combos")]
-custom_minimum_size = Vector2(0, 176)
+custom_minimum_size = Vector2(0, 206)
 theme = ExtResource("theme")
 theme_type_variation = &"ToolButton"
 focus_mode = 0
