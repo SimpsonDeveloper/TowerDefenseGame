@@ -103,7 +103,10 @@ public partial class Tutorial : CanvasLayer
             () => Towers.Mode == TowerPlacementManager.BuildMode.Wards ? null : TopOf(Tools.Wards),
             () => AtLeast(CrystalKind.Quartz, 2 * Towers.WardPrice - Run.Purse.Total + Run.Purse.Count(CrystalKind.Quartz))),
 
-        new("Space", "Out there, hunters will chase you. Dash away:\nany that catch you come here instead.\nTop left shows who comes next, and beside each\none the crystal that beats it.", Place.Anywhere,
+        new("Space", "Enemies out here chase you. If one touches you,\nyou are not hurt, but it joins the next attack\non your core. Dash to get away. Try it now.", Place.Overworld,
+            () => Overworld.Player.IsDashing),
+
+        new(null, "Once waves start, the top left shows who is coming.\nThe crystal beside each enemy is its weakness:\nuse that color in your turrets.", Place.Anywhere,
             () => false),
     ];
 

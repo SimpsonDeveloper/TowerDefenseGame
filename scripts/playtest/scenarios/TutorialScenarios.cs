@@ -68,7 +68,14 @@ public sealed class TutorialTeaches : IScenario
         await play.ClickWorld(spot + new Vector2(0, 260));
         await play.ClickWorld(spot + new Vector2(260, 260));
 
-        await Step(play, 9, "last");
+        await play.Press(Key.Tab);
+        await Step(play, 9, "dash");
+        await play.Hold(Key.D, true);
+        await play.Press(Key.Space);
+        await play.Hold(Key.D, false);
+        await play.Until(() => play.Tutorial.Current == 10, 3, "a dash to count");
+
+        await Step(play, 10, "last");
         await play.ClickButton(play.Tutorial, "Start the first wave");
         play.Check(play.Run.Phase == RunDirector.RunPhase.Playing && play.WaveSpawner.IsTimerActive, "the run begins");
         play.Check(!play.Tutorial.Visible, "and the tutorial is gone");
