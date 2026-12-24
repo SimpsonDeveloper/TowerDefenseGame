@@ -21,11 +21,11 @@ public sealed class TurretsKillEnemy : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        foreach (int x in new[] { 850, 1024, 1200 }) await play.ClickWorld(new Vector2(x, 1024));
+        foreach (int x in new[] { 340, 510, 690 }) await play.ClickWorld(play.ByCore(x, 510));
         play.Check(play.Turrets.Count == 3, "three clicks place three turrets");
         foreach (TurretTower armed in play.Turrets) play.Arm(armed, "Wildfire");
 
-        EnemyNavController enemy = play.SpawnEnemy(new Vector2(1500, 1500));
+        EnemyNavController enemy = play.SpawnEnemy(play.ByCore(950, 950));
         HealthComponent health = play.Part<HealthComponent>(enemy);
         EnemyState state = play.Part<EnemyStateComponent>(enemy).State;
         HashSet<StateId> seen = new();
@@ -60,17 +60,17 @@ public sealed class EnemyWalksWards : IScenario
         await play.EnterPocket();
         await play.Press(Key.Key4);
 
-        Vector2[] spots = { new(1100, 600), new(1100, 1400), new(1700, 1400) };
+        Vector2[] spots = { play.ByCore(500, 90), play.ByCore(500, 800), play.ByCore(900, 800) };
         foreach (Vector2 spot in spots) await play.ClickWorld(spot);
         play.Check(play.Wards.Wards.Count == spots.Length, "three clicks lay three wards");
         play.Check(!play.Wards.IsBroken, "every leg of the route is walkable");
 
-        EnemyNavController enemy = play.SpawnEnemy(new Vector2(1800, 700));
+        EnemyNavController enemy = play.SpawnEnemy(play.ByCore(950, 150));
         play.Part<EnemyStateComponent>(enemy).State.DealMindDamage(1e9);   // or it may see through the route
         HealthComponent core = play.Part<HealthComponent>(play.Core);
         List<int> visited = new();
 
-        await play.LookAt(new Vector2(1200, 1000));
+        await play.LookAt(play.ByCore(600, 400));
         await play.Seconds(3);
         await play.Shot("walking");
 
@@ -98,7 +98,7 @@ public sealed class MindBreaksFromTheRoute : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key4);
-        foreach (Vector2 spot in new Vector2[] { new(1100, 600), new(1100, 1400), new(1700, 1400) })
+        foreach (Vector2 spot in new[] { play.ByCore(500, 90), play.ByCore(500, 800), play.ByCore(900, 800) })
             await play.ClickWorld(spot);
 
         int whole = await Strayed(play, drained: false);
@@ -114,7 +114,7 @@ public sealed class MindBreaksFromTheRoute : IScenario
         List<EnemyNavController> crowd = new();
         for (int i = 0; i < Crowd; i++)
         {
-            EnemyNavController enemy = play.SpawnEnemy(new Vector2(1500 + i % 8 * 45, 400 + i / 8 * 45));
+            EnemyNavController enemy = play.SpawnEnemy(play.ByCore(650 + i % 8 * 45, -250 + i / 8 * 45));
             if (drained) play.Part<EnemyStateComponent>(enemy).State.DealMindDamage(1e9);
             crowd.Add(enemy);
         }
@@ -134,12 +134,12 @@ public sealed class FreeEnemyAttacksTurret : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickWorld(play.ByCore(400, 400));
         if (play.Turrets.Count != 1) throw new PlaytestFailure("the turret was not placed");
 
         HealthComponent turret = play.Turrets[0].Health;
         HealthComponent core = play.Part<HealthComponent>(play.Core);
-        for (int i = 0; i < 4; i++) play.SpawnEnemy(new Vector2(1450 + i * 50, 1500));
+        for (int i = 0; i < 4; i++) play.SpawnEnemy(play.ByCore(750 + i * 50, 850));
 
         await play.Until(() => turret.Hp < turret.MaxHp || core.Hp < core.MaxHp, 40, "an enemy to attack something");
         await play.Shot("attacked");

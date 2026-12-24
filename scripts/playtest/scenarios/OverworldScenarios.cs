@@ -122,7 +122,7 @@ public sealed class PocketCallsForHelp : IScenario
     public async Task Run(Playtest play)
     {
         await play.StartRun();
-        for (int i = 0; i < 5; i++) play.SpawnEnemy(new Vector2(900 + i * 220, 700 + i * 200));
+        for (int i = 0; i < 5; i++) play.SpawnEnemy(play.ByCore(-900 + i * 450, -900));
         await play.Seconds(0.5);
 
         foreach (Vector2 corner in new[] { new Vector2(40, 40), new Vector2(2008, 2008) })

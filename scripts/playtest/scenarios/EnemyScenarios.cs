@@ -27,8 +27,8 @@ public sealed class EnemiesShowTheirWeakness : IScenario
         play.Check(rows.Length == kinds.Length, "every kind in the wave is listed");
         play.Check(rows.All(row => row.Weakness.Visible && row.Weakness.Texture != null), "each beside the crystal that answers it");
 
-        EnemyNavController brute = play.SpawnEnemy(new Vector2(1000, 1300), config.Brute);
-        play.SpawnEnemy(new Vector2(1150, 1300), config.Line);
+        EnemyNavController brute = play.SpawnEnemy(play.ByCore(0, 500), config.Brute);
+        play.SpawnEnemy(play.ByCore(150, 500), config.Line);
         await play.Frames(3);
         EnemyState state = play.Part<EnemyStateComponent>(brute).State;
         play.Check(state.IsArmoured, "a brute arrives armoured");
@@ -49,16 +49,16 @@ public sealed class WardsProtectTurrets : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key4);
-        await play.ClickWorld(new Vector2(1100, 600));
-        await play.ClickWorld(new Vector2(1100, 1500));
+        await play.ClickWorld(play.ByCore(590, -160));
+        await play.ClickWorld(play.ByCore(590, 740));
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1210, 1100));
+        await play.ClickWorld(play.ByCore(700, 340));
         play.Check(play.Turrets.Count == 1, "a turret stands beside the route");
 
         HealthComponent turret = play.Turrets[0].Health;
         turret.MaxHp = 1e6;
         HealthComponent core = play.Core.Health;
-        EnemyNavController brute = play.SpawnEnemy(new Vector2(1100, 1700), play.Run.Config.Brute);
+        EnemyNavController brute = play.SpawnEnemy(play.ByCore(590, 940), play.Run.Config.Brute);
         play.Part<HealthComponent>(brute).MaxHp = 1e6;
         play.Part<EnemyStateComponent>(brute).State.DealMindDamage(1e9);   // or it may see through the route
 
@@ -73,10 +73,10 @@ public sealed class WardsProtectTurrets : IScenario
         play.Check(turret.Hp >= turret.MaxHp, "led by wards, it never touched the turret");
 
         await play.Press(Key.Key4);
-        foreach (Vector2 ward in new[] { new Vector2(1100, 600), new Vector2(1100, 1500) })
+        foreach (Vector2 ward in new[] { play.ByCore(590, -160), play.ByCore(590, 740) })
             await play.ClickWorld(ward, MouseButton.Right);
         brute.QueueFree();
-        play.SpawnEnemy(new Vector2(1500, 1500), play.Run.Config.Brute);
+        play.SpawnEnemy(play.ByCore(900, 950), play.Run.Config.Brute);
         await play.Until(() => turret.Hp < turret.MaxHp, 40, "a free brute to go for the turret");
         await play.Shot("free");
     }
@@ -92,7 +92,7 @@ public sealed class LedEnemiesGoToTheCore : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1260, 1100));
+        await play.ClickWorld(play.ByCore(750, 340));
         play.Check(play.Turrets.Count == 1, "a turret stands on the map");
         play.Turrets[0].Health.MaxHp = 1e6;
 
@@ -101,15 +101,15 @@ public sealed class LedEnemiesGoToTheCore : IScenario
         await ReachesTheCore(play, never, "with a range of 0 and no wards");
 
         await play.Press(Key.Key4);
-        await play.ClickWorld(new Vector2(1100, 600));
-        await play.ClickWorld(new Vector2(1100, 1500));
+        await play.ClickWorld(play.ByCore(590, -160));
+        await play.ClickWorld(play.ByCore(590, 740));
         await ReachesTheCore(play, never, "with a range of 0, led by wards");
         await ReachesTheCore(play, play.Run.Config.Swarm, "led by wards");
     }
 
     private static async Task ReachesTheCore(Playtest play, EnemyType type, string how)
     {
-        EnemyNavController skitter = play.SpawnEnemy(new Vector2(1100, 1700), type);
+        EnemyNavController skitter = play.SpawnEnemy(play.ByCore(590, 940), type);
         play.Part<HealthComponent>(skitter).MaxHp = 1e6;
         play.Part<EnemyStateComponent>(skitter).State.DealMindDamage(1e9);   // or it may see through the route
         bool hunted = false;
@@ -132,18 +132,18 @@ public sealed class WardsOnlyHoldWhatTouchesThem : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1100, 1100));
+        await play.ClickWorld(play.ByCore(590, 90));
         HealthComponent turret = play.Turrets[0].Health;
         turret.MaxHp = 1e6;
 
         await play.Press(Key.Key4);
-        await play.ClickWorld(new Vector2(800, 700));
+        await play.ClickWorld(play.ByCore(290, -310));
         EnemyNavController first = Brute(play);
         await play.Until(() => turret.Hp < turret.MaxHp, 40, "a brute to hit the turret, the trail being behind it");
         first.QueueFree();
 
-        await play.ClickWorld(new Vector2(1100, 1350));   // in its way, but well inside the red line
-        await play.LookAt(new Vector2(1000, 1100));
+        await play.ClickWorld(play.ByCore(590, 340));   // in its way, but well inside the red line
+        await play.LookAt(play.ByCore(490, 90));
         await play.Shot("inside");
         double before = turret.Hp;
         double core = play.Core.Health.Hp;
@@ -160,7 +160,7 @@ public sealed class WardsOnlyHoldWhatTouchesThem : IScenario
 
     private static EnemyNavController Brute(Playtest play)
     {
-        EnemyNavController brute = play.SpawnEnemy(new Vector2(1100, 1950), play.Run.Config.Brute);
+        EnemyNavController brute = play.SpawnEnemy(play.ByCore(590, 940), play.Run.Config.Brute);
         play.Part<HealthComponent>(brute).MaxHp = 1e6;
         return brute;
     }

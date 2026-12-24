@@ -47,7 +47,10 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
   (`BotNewcomer…`: slow, two colours, wards close in) falls on wave 3 to 4 on hard, 5 to 7 on medium
   and 10 to 14 on easy. The user fell on wave 4 on hard.
 - **The best place for a trail** is across the way enemies come, before they reach a turret: the band where turrets shoot (512px from their middle) but do not pull
-  enemies in yet (about 365px). `Plans.Well` is an arc there.
+  enemies in yet (about 365px). `Plans.Well` is a ring there.
+- **The core stands in the middle of the pocket** since 2026-12-24 (it was in a corner), so portals open on all
+  four sides and none is much further off than another. Bots on hard: the good one 12 of 12, no wards 2 of 8, the
+  beginner on medium falls on wave 6 to 11 (8 to 12 before). Tests place things with `play.ByCore`.
 - **The opening is the hardest part.** The user's own observation after winning on medium (2026-12-24, 15 minutes):
   nothing stands yet, and it is a rush for ore. Their log agrees: the core lost a quarter in wave 2, with one
   turret up, and nothing after that. 133 crystals were left over. Noted, not to be changed yet.

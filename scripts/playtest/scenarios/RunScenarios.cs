@@ -132,7 +132,7 @@ public sealed class TurretsCostOre : IScenario
         await play.EnterPocket();
         await play.Press(Key.Key2);
         int price = play.Builder.PriceOf(play.Builder.PendingTower);
-        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickWorld(play.ByCore(300, 0));
         play.Check(play.Turrets.Count == 1, "the turret is built");
         play.Check(play.Purse.Ore == start - price && play.Purse.Total == crystals, $"it cost {price} ore and no crystals");
         play.Check(play.Builder.PriceOf(play.Builder.PendingTower) > price, "the next one costs more");
@@ -140,7 +140,7 @@ public sealed class TurretsCostOre : IScenario
         TurretTower turret = play.Turrets[0];
         int before = play.Purse.Total;
         await play.Press(Key.Key3);
-        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickWorld(play.ByCore(300, 0));
         await play.Shot("editor");
         await play.ClickButton(play.Editor, "Use");
         int inside = turret.Lattice.Cells.Count;
@@ -157,12 +157,12 @@ public sealed class TurretsCostOre : IScenario
 
         int left = play.Purse.Total + play.Purse.Ore;
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1024, 1024), MouseButton.Right);
+        await play.ClickWorld(play.ByCore(300, 0), MouseButton.Right);
         play.Check(play.Turrets.Count == 0 && play.Purse.Total + play.Purse.Ore == left, "taking the turret down gives nothing back");
 
         play.Purse.TryPay(play.Purse.Ore);
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1300, 1024));
+        await play.ClickWorld(play.ByCore(-300, 0));
         play.Check(play.Turrets.Count == 0, "with no ore left, no turret is built, whatever crystals there are");
         await play.Shot("broke");
     }
@@ -178,11 +178,10 @@ public sealed class LongWardsCostMore : IScenario
         await play.StartRun();
         await play.EnterPocket();
         await play.Seconds(0.5);
-        Vector2 core = play.Core.GlobalPosition;
         await play.Press(Key.Key4);
 
-        int near = await Lay(play, core + new Vector2(200, 0), "near");
-        int far = await Lay(play, core + new Vector2(200, 560), "far");
+        int near = await Lay(play, play.ByCore(200, 0), "near");
+        int far = await Lay(play, play.ByCore(200, 560), "far");
         play.Check(near == 1, $"one beside the core costs 1 ({near})");
         play.Check(far == 3, $"one 35 tiles on costs 3 ({far})");
     }

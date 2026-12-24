@@ -14,7 +14,7 @@ public sealed class PlaceAndDestroyTurret : IScenario
     {
         await play.EnterPocket();
 
-        Vector2 spot = new(1024, 1024);
+        Vector2 spot = play.ByCore(500, 0);
         Vector2 west = spot + new Vector2(-300, 0), east = spot + new Vector2(300, 0);
         float open = play.PathLength(west, east);
 
@@ -58,7 +58,7 @@ public sealed class EditCrystals : IScenario
     {
         await play.EnterPocket();
 
-        Vector2 spot = new(1024, 1024);
+        Vector2 spot = play.ByCore(300, 0);
         await play.Press(Key.Key2);
         await play.ClickWorld(spot);
         await play.Press(Key.Key3);
@@ -124,7 +124,7 @@ public sealed class NeedsShowTheirCrystals : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickWorld(play.ByCore(300, 0));
         TurretTower turret = play.Turrets[0];
         foreach (Cell cell in turret.Lattice.Cells.ToList()) turret.Lattice.Remove(cell.Row, cell.Col);
         turret.Lattice.Place(0, 0, CrystalKind.Amethyst);
@@ -132,7 +132,7 @@ public sealed class NeedsShowTheirCrystals : IScenario
         turret.Recompile();
 
         await play.Press(Key.Key3);
-        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickWorld(play.ByCore(300, 0));
         await play.ClickButton(play.Editor, "This turret");
         ComboNeed need = play.Editor.Rows.FindChildren("*", nameof(HBoxContainer), true, false).OfType<ComboNeed>().Single();
         play.Check(need.Title.Text == "Needs Mark" && need.First.Texture != need.Second.Texture, "Focus says it needs Mark, and what makes it");

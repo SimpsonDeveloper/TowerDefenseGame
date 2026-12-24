@@ -206,9 +206,12 @@ public partial class Playtest : Node
         Run.GetNode<RunLog>("RunLog").Folder = _outDir;
     }
 
+    /// <summary>A place in the pocket, from the core at its middle. The edges are 1024 away.</summary>
+    public Vector2 ByCore(float x, float y) => Core.GlobalPosition + new Vector2(x, y);
+
     private async Task WaitUntilPlayable()
     {
-        await Until(() => PathLength(new Vector2(900, 900), new Vector2(1500, 1500)) > 0,
+        await Until(() => PathLength(ByCore(300, 300), ByCore(900, 900)) > 0,
                     20, "the pocket nav mesh to bake");
 
         // The fade covers the screen and swallows the mouse until it is done.

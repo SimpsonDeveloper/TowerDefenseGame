@@ -354,7 +354,7 @@ BoundsMax = Vector2i(3, 3)
 PreGenerateAll = true
 
 [node name="PocketCamera" type="Camera2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension"]
-position = Vector2(960, 540)
+position = Vector2(1024, 1024)
 script = ExtResource("30_gnlsw")
 MinZoom = 1.0
 
@@ -363,7 +363,7 @@ script = ExtResource("31_t2o3n")
 Coords = ExtResource("33_coordcfg")
 
 [node name="Core" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("FootprintTracker") instance=ExtResource("52_core")]
-position = Vector2(512, 512)
+position = Vector2(1024, 1024)
 Coords = ExtResource("33_coordcfg")
 FootprintTracker = NodePath("../TowerFootprintTracker")
 

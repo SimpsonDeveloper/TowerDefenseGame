@@ -61,23 +61,23 @@ internal static class Plans
 {
     public static readonly string[] Combined = { "SSCCSS", "EEQEAE", "RRQRCR", "CCQCRR" };
 
-    private const float Out = 0.75f;   // radians: toward the middle of the map, where enemies come from
+    private const float Start = 0.75f;   // radians: where a loop of wards begins; enemies come from every side
 
     /// <summary>A loop between the two rings of turrets.</summary>
     private static readonly Vector2[] Loop = Enumerable.Range(0, 5)
-        .Select(i => Vector2.FromAngle(Out - Mathf.Tau * (4 - i) / 5) * (345f + 6f * i)).ToArray();
+        .Select(i => Vector2.FromAngle(Start - Mathf.Tau * (4 - i) / 5) * (345f + 6f * i)).ToArray();
 
     /// <summary>
-    /// An arc across the side enemies come from, in the band where the first turrets can shoot (512px)
+    /// A ring round the core, in the band where the first turrets can shoot (512px)
     /// but do not pull enemies in yet (about 365px).
     /// </summary>
     public static readonly Vector2[] Well = Enumerable.Range(0, 6)
-        .Select(i => Vector2.FromAngle(-0.35f + 0.45f * i) * 690f).ToArray();
+        .Select(i => Vector2.FromAngle(-0.35f + Mathf.Tau * i / 6) * 690f).ToArray();
 
     /// <summary>As many wards, all in among the turrets. Enemies cross them, but late.</summary>
-    public static readonly Vector2[] Close = [.. Loop, Vector2.FromAngle(Out + 0.6f) * 345f];
+    public static readonly Vector2[] Close = [.. Loop, Vector2.FromAngle(Start + 0.6f) * 345f];
 
-    /// <summary>As many wards, in a line behind the turrets, where few enemies cross them on the way in.</summary>
+    /// <summary>As many wards, in a line straight out on one side, where few enemies cross them on the way in.</summary>
     public static readonly Vector2[] Behind = Enumerable.Range(0, 6)
         .Select(i => Vector2.FromAngle(4.07f) * (320f + 50f * i)).ToArray();
 

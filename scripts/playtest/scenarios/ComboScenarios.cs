@@ -54,7 +54,7 @@ public sealed class FocusPicksTheMarked : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickWorld(play.ByCore(300, 0));
 
         TurretTower turret = play.Turrets[0];
         foreach (Cell cell in turret.Lattice.Cells.ToList()) turret.Lattice.Remove(cell.Row, cell.Col);
@@ -63,8 +63,8 @@ public sealed class FocusPicksTheMarked : IScenario
         turret.Recompile();
         play.Check(turret.Shot.Shot.Any(op => op.Op == OpId.Focus), "amethyst and quartz make Focus");
 
-        EnemyNavController near = play.SpawnEnemy(new Vector2(1250, 1024));
-        EnemyNavController far = play.SpawnEnemy(new Vector2(1024, 1400));
+        EnemyNavController near = play.SpawnEnemy(play.ByCore(526, 0));
+        EnemyNavController far = play.SpawnEnemy(play.ByCore(300, 376));
         foreach (EnemyNavController enemy in new[] { near, far })
         {
             play.Part<HealthComponent>(enemy).MaxHp = 1e6;

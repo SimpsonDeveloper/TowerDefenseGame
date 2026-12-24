@@ -66,8 +66,8 @@ public sealed class PracticeCrystals : IScenario
         await play.StartRun();
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        await play.ClickWorld(new Vector2(1300, 1024));
-        await play.ClickWorld(new Vector2(1300, 1024));
+        await play.ClickWorld(play.ByCore(300, 0));
+        await play.ClickWorld(play.ByCore(300, 0));
         play.Check(play.Editor.Visible && !play.Editor.Range.Visible && !play.Editor.Board.CanTakeOut,
             "a run after it has no range, and crystals stay in");
         await play.Press(Key.Escape);
@@ -82,14 +82,14 @@ public sealed class OverviewShowsWhoHelps : IScenario
     {
         await play.EnterPocket();
         await play.Press(Key.Key2);
-        Vector2[] spots = [new(1024, 1300), new(1300, 1300), new(1024, 800)];
+        Vector2[] spots = [play.ByCore(0, 280), play.ByCore(280, 280), play.ByCore(0, -220)];
         foreach (Vector2 spot in spots) await play.ClickWorld(spot);
         play.Arm(play.Turrets[0], ReadyBuild.All[0].Name);
         play.Arm(play.Turrets[1], ReadyBuild.All[1].Name);
         await play.Press(Key.Key1);
-        await play.LookAt(new Vector2(1150, 1300));
+        await play.LookAt(play.ByCore(130, 280));
         foreach (TurretTower turret in play.Turrets) turret.Health.MaxHp = 1e6;
-        for (int i = 0; i < 5; i++) play.SpawnEnemy(new Vector2(900 + i * 80, 1550), play.Run.Config.Line);
+        for (int i = 0; i < 5; i++) play.SpawnEnemy(play.ByCore(-120 + i * 80, 530), play.Run.Config.Line);
         await play.Seconds(6);
         play.Check(play.Turrets.Any(t => t.Recent.Damage > 0), "the turrets are firing");
         Vector2 lookedAt = play.PocketCamera.Position;
