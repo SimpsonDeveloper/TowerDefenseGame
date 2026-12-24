@@ -244,22 +244,39 @@ public partial class MiragePath : Node2D
         {
             // Routed from the end of the route, which is the core itself when nothing is placed —
             // so the very first ward previews its leg instead of appearing out of nowhere.
-            List<Vector2> points = RoutePoints();
-            if (points.Count > 0)
-            {
-                Vector2 from = points[^1];
-
-                // With nothing placed the route is just the core, so the preview leaves its edge
-                // too — otherwise the first ward previews from a different place than it lands.
-                if (points.Count == 1 && HasCore)
-                    from = AnchorOnCore(from, CentreOf(tile.Value));
-
-                _previewFrom = from;
-                _previewLeg = Route(from, CentreOf(tile.Value));
-            }
+            _previewFrom = EndToward(tile.Value);
+            if (_previewFrom.HasValue) _previewLeg = Route(_previewFrom.Value, CentreOf(tile.Value));
         }
 
         QueueRedraw();
+    }
+
+    /// <summary>
+    /// How far enemies would walk, in tiles, along the leg a ward here would add. Straight across
+    /// where there is no way through.
+    /// </summary>
+    public float TilesTo(Vector2I tile)
+    {
+        if (EndToward(tile) is not { } from) return 0f;
+
+        Vector2 to = CentreOf(tile);
+        Vector2[] leg = Route(from, to);
+        float length = leg.Length == 0 ? from.DistanceTo(to) : 0f;
+        for (int i = 0; i < leg.Length - 1; i++) length += leg[i].DistanceTo(leg[i + 1]);
+
+        return length / (Coords?.TilePixelSize ?? 16);
+    }
+
+    /// <summary>
+    /// Where the next leg would start. With nothing placed that is the core's edge, the same place
+    /// the leg leaves from once it is laid.
+    /// </summary>
+    private Vector2? EndToward(Vector2I tile)
+    {
+        List<Vector2> points = RoutePoints();
+        if (points.Count == 0) return null;
+
+        return points.Count == 1 && HasCore ? AnchorOnCore(points[0], CentreOf(tile)) : points[^1];
     }
 
     // ── navigation ───────────────────────────────────────────────────────────────

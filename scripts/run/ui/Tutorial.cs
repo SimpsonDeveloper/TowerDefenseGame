@@ -37,6 +37,9 @@ public partial class Tutorial : CanvasLayer
     /// <summary>Crystals to pick up before moving on.</summary>
     [Export] public int ToGather { get; set; } = 3;
 
+    /// <summary>Crystals to have in hand before laying two wards.</summary>
+    private const int ForTwoWards = 8;
+
     private enum Place { Anywhere, Overworld, Pocket }
 
     private sealed record Step(string Key, string Text, Place Where, Func<bool> Done, Func<Vector2?> At = null, Action Begin = null)
@@ -98,10 +101,10 @@ public partial class Tutorial : CanvasLayer
             () => Run.Spawner.FieldIsClear(), () => Enemy() is { } enemy ? OnScreen(enemy) : null,
             () => Run.Spawner.SendOne(Run.Config.Swarm)),
 
-        new("4", "Enemies follow a trail of wards and leave turrets\nalone. Lay two for them. A ward costs 1 crystal.", Place.Pocket,
-            () => Towers.Path.Wards.Count >= 2,
+        new("4", "Enemies follow a trail of wards and leave turrets\nalone. Lay two for them. Longer stretches cost more.", Place.Pocket,
+            () => Towers.Path.Wards.Count >= (Run.Purse.Total > 0 ? 2 : 1),   // one far one may take it all
             () => Towers.Mode == TowerPlacementManager.BuildMode.Wards ? null : TopOf(Tools.Wards),
-            () => AtLeast(CrystalKind.Quartz, 2 * Towers.WardPrice - Run.Purse.Total + Run.Purse.Count(CrystalKind.Quartz))),
+            () => AtLeast(CrystalKind.Quartz, ForTwoWards - Run.Purse.Total + Run.Purse.Count(CrystalKind.Quartz))),
 
         new("Space", "Enemies out here chase you. If one touches you,\nyou are not hurt, but it joins the next attack\non your core. Dash to get away. Try it now.", Place.Overworld,
             () => Overworld.Player.IsDashing),

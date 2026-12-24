@@ -24,11 +24,11 @@ public partial class ToolButton : Button
         PriceRow.Visible = false;
     }
 
-    /// <summary>Null shows no price.</summary>
-    public void ShowPrice(int? price, bool affordable)
+    /// <summary>Null shows no price. <paramref name="orMore"/> marks it as the least it can cost.</summary>
+    public void ShowPrice(int? price, bool affordable, bool orMore = false)
     {
         PriceRow.Visible = price != null;
-        PriceLabel.Text = price.ToString();
+        PriceLabel.Text = orMore ? $"{price}+" : $"{price}";
         PriceLabel.ThemeTypeVariation = affordable ? "Price" : "PriceShort";
     }
 }

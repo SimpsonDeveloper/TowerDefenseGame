@@ -103,3 +103,37 @@ public sealed class CrystalsCostWhatYouHarvest : IScenario
         await play.Shot("broke");
     }
 }
+
+/// <summary>A ward costs more the further enemies walk to it, and the price shows before it is laid.</summary>
+public sealed class LongWardsCostMore : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        await play.ClickButton(play.Run, "Two Fronts");
+        await play.EnterPocket();
+        await play.Seconds(0.5);
+        Vector2 core = play.Core.GlobalPosition;
+        await play.Press(Key.Key4);
+
+        int near = await Lay(play, core + new Vector2(200, 0), "near");
+        int far = await Lay(play, core + new Vector2(200, 560), "far");
+        play.Check(near == 1, $"one beside the core costs 1 ({near})");
+        play.Check(far == 3, $"one 35 tiles on costs 3 ({far})");
+    }
+
+    private static async Task<int> Lay(Playtest play, Vector2 spot, string name)
+    {
+        await play.LookAt(spot);
+        await play.HoverScreen(play.Core.GetViewport().CanvasTransform * spot);
+        await play.Frames(4);
+        await play.Shot(name);
+        int shown = play.Builder.WardPrice, before = play.Purse.Total, wards = play.Wards.Wards.Count;
+        await play.ClickWorld(spot);
+        await play.Frames(2);
+        play.Check(play.Wards.Wards.Count == wards + 1, $"the {name} ward is laid");
+        play.Check(before - play.Purse.Total == shown, $"it took the {shown} it said it would");
+        return shown;
+    }
+}

@@ -51,9 +51,11 @@ public partial class BuildBar : Control
         if (!Visible) return;
 
         ShowMode();
-        int turret = Tools.NextTurretPrice, ward = Builder.WardPrice;
+        int turret = Tools.NextTurretPrice;
+        bool warding = Builder.Mode == BuildMode.Wards;
+        int ward = warding ? Builder.WardPrice : 1;
         Turrets.ShowPrice(Purse.Free ? null : turret, Purse.CanTakeAny(turret));
-        Wards.ShowPrice(Purse.Free ? null : ward, Purse.CanTakeAny(ward));
+        Wards.ShowPrice(Purse.Free ? null : ward, Purse.CanTakeAny(ward), orMore: !warding);
         ShowTag(Builder.Mode == BuildMode.Turrets ? turret : ward);
     }
 

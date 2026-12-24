@@ -5,6 +5,7 @@ using towerdefensegame.scripts.camera;
 using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.world;
 using towerdefensegame.scripts.world.paths;
+using towerdefensegame.scripts.world.paths.core;
 using towerdefensegame.scripts.world.enemies;
 
 namespace towerdefensegame.scripts.towers;
@@ -54,10 +55,14 @@ public partial class TowerPlacementManager : Node2D
     [Export] public float EnemyClearancePx { get; set; } = 20f;
 
     /// <summary>
-    /// Crystals a ward costs, of any kind. Not given back when it is lifted. It is what keeps a maze
-    /// from growing without end (<c>impl-planning/combat/paths.md</c> §6).
+    /// Tiles of trail a crystal pays for, of any kind. Not given back when the ward is lifted. It is
+    /// what keeps a maze from growing without end (<c>impl-planning/combat/paths.md</c> §6). Three of
+    /// the small rings drawn along the trail, so the price can be read off the ground.
     /// </summary>
-    [Export] public int WardPrice { get; set; } = 1;
+    [Export] public float TilesPerCrystal { get; set; } = 12f;
+
+    /// <summary>What a ward under the mouse would cost, while placing wards.</summary>
+    public int WardPrice { get; private set; } = 1;
 
     /// <summary>What the mouse does. Numbered as the keys that select them.</summary>
     public enum BuildMode { Pan, Turrets, Edit, Wards }
@@ -190,6 +195,7 @@ public partial class TowerPlacementManager : Node2D
             // The ghost for a ward is drawn by the path itself, not by a Node2D here: it has to
             // show the routed thread as well as the ring, and only the path can route.
             Vector2I hover = CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords);
+            WardPrice = WardPriceAt(hover);
             Problem = ProblemWith(Path?.CanWard(hover) ?? false, WardPrice);
             Path?.SetPreview(hover, Problem == PlacementProblem.None);
             return;
@@ -264,6 +270,9 @@ public partial class TowerPlacementManager : Node2D
     public int PriceOf(TowerDef def) =>
         def.Price + def.PriceStep * (PlacedTowersContainer?.GetChildCount() ?? 0);
 
+    /// <summary>What a ward here costs: more, the further enemies walk to it from the one before.</summary>
+    public int WardPriceAt(Vector2I tile) => WardCost.Of(Path?.TilesTo(tile) ?? 0f, TilesPerCrystal);
+
     // ── Private helpers ──────────────────────────────────────────────────────────
 
     /// <summary>
@@ -275,7 +284,7 @@ public partial class TowerPlacementManager : Node2D
     {
         Vector2I tile = CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords);
         if (Path == null || !Path.CanWard(tile)) return;
-        if (Purse == null || Purse.TryTakeAny(WardPrice)) Path.Add(tile);
+        if (Purse == null || Purse.TryTakeAny(WardPriceAt(tile))) Path.Add(tile);
     }
 
     /// <summary>Lift the ward under the cursor, if there is one. The route rejoins over the gap.</summary>

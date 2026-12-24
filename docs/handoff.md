@@ -37,7 +37,7 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
-- **Ward upkeep.** Wards cost a crystal each. Whether they should also cost something per wave waits on
+- **Ward upkeep.** Wards cost crystals by distance. Whether they should also cost something per wave waits on
   playing it.
 
 ## 4. How it works
