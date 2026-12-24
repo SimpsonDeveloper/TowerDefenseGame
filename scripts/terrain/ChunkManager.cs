@@ -265,6 +265,7 @@ public partial class ChunkManager : Node2D
         // Capture values for the closure
         int chunkSize = CoordConfig.ChunkSizeTiles;
         TerrainGen terrainGen = TerrainGen;
+        CoordConfig coords = CoordConfig;
 
         Task.Run(() =>
         {
@@ -273,6 +274,7 @@ public partial class ChunkManager : Node2D
                 // Generate chunk data on background thread (no Godot calls)
                 ChunkData chunkData = terrainGen.GenerateChunkData(
                     chunkCoord, startTileX, startTileY, chunkSize, chunkSize);
+                chunkData.Pixels = ChunkRenderer.Paint(chunkData, terrainGen.SimplexGensMapped, coords);
 
                 // Queue the completed data for main thread application
                 _completedChunks.Enqueue(chunkData);

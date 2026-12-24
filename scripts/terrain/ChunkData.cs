@@ -39,6 +39,9 @@ public class ChunkData
     /// </summary>
     public TileInfo[,] Tiles { get; set; }
 
+    /// <summary>The chunk's picture, RGBA. Painted by <see cref="ChunkRenderer.Paint"/>.</summary>
+    public byte[] Pixels { get; set; }
+
     public ChunkData(Vector2I chunkCoord, int startX, int startY, int width, int height)
     {
         ChunkCoord = chunkCoord;

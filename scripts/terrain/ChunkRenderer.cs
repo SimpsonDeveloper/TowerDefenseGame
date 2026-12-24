@@ -61,84 +61,56 @@ public partial class ChunkRenderer : Node2D
     {
         _chunkData = chunkData;
 
-        // Calculate pixel dimensions
-        int pixelWidth = chunkData.Width * TilePixelSize;
-        int pixelHeight = chunkData.Height * TilePixelSize;
-
-        // Create image and texture
-        _image = Image.CreateEmpty(pixelWidth, pixelHeight, false, Image.Format.Rgba8);
+        // One image pixel per sub-tile; the sprite scales it up.
+        chunkData.Pixels ??= Paint(chunkData, _simplexGens, CoordConfig);
+        _image = Image.CreateFromData(chunkData.Width * VariationsPerAxis, chunkData.Height * VariationsPerAxis,
+                                      false, Image.Format.Rgba8, chunkData.Pixels);
         _texture = ImageTexture.CreateFromImage(_image);
         _sprite.Texture = _texture;
+        _sprite.Scale = Vector2.One * SubTileSize;
 
         // Position the sprite in world space
         Position = CoordHelper.TileToWorld(new Vector2I(chunkData.StartX, chunkData.StartY), CoordConfig);
-
-        // Generate the full texture
-        GenerateFullTexture();
     }
 
     /// <summary>
-    /// Generates the texture for all tiles in the chunk.
+    /// The chunk's picture as RGBA bytes, one pixel per sub-tile. Touches no nodes, so chunks are
+    /// painted on the worker thread that generates them: on the main thread it cost 10-20 ms each
+    /// and the game stuttered whenever the player walked into new ground.
     /// </summary>
-    private void GenerateFullTexture()
+    public static byte[] Paint(ChunkData chunk, IReadOnlyDictionary<TerrainType, SimplexGen> gens, CoordConfig coords)
     {
-        for (int tileX = 0; tileX < _chunkData.Width; tileX++)
-        {
-            for (int tileY = 0; tileY < _chunkData.Height; tileY++)
-            {
-                DrawTileToImage(tileX, tileY);
-            }
-        }
-
-        // Update the texture from the image
-        _texture.Update(_image);
+        int per = coords.SubTileVariationsPerAxis;
+        byte[] pixels = new byte[chunk.Width * per * chunk.Height * per * 4];
+        for (int x = 0; x < chunk.Width; x++)
+            for (int y = 0; y < chunk.Height; y++)
+                PaintTile(pixels, chunk, x, y, gens, coords);
+        return pixels;
     }
 
-    /// <summary>
-    /// Draws a single tile to the image at the given tile coordinates.
-    /// Each NxN tile contains VxV sub-tiles with color variations based on noise.
-    /// </summary>
-    private void DrawTileToImage(int tileX, int tileY)
+    /// <summary>One tile: a square of sub-tiles, each coloured by noise.</summary>
+    private static void PaintTile(byte[] pixels, ChunkData chunk, int tileX, int tileY,
+                                  IReadOnlyDictionary<TerrainType, SimplexGen> gens, CoordConfig coords)
     {
-        TileInfo tileInfo = _chunkData.Tiles[tileX, tileY];
-        TerrainType terrainType = tileInfo.TerrainType;
-        if (!(_simplexGens?.TryGetValue(terrainType, out SimplexGen simplexGen) ?? false))
+        TerrainType terrain = chunk.Tiles[tileX, tileY].TerrainType;
+        if (!gens.TryGetValue(terrain, out SimplexGen gen)) throw new Exception("Simplex gen not found");
+
+        int variants = terrain.GetVariantCount();
+        int per = coords.SubTileVariationsPerAxis;
+        Vector2I worldTile = new(chunk.StartX + tileX, chunk.StartY + tileY);
+
+        for (int subX = 0; subX < per; subX++)
         {
-            throw new Exception("Simplex gen not found");
-        }
-        
-        int variantCount = terrainType.GetVariantCount();
-
-        // Calculate base pixel coordinates for this tile
-        int basePixelX = tileX * TilePixelSize;
-        int basePixelY = tileY * TilePixelSize;
-
-        var worldTile = new Vector2I(_chunkData.StartX + tileX, _chunkData.StartY + tileY);
-
-        // Draw sub-tiles with color variations from noise
-        for (int subTileX = 0; subTileX < VariationsPerAxis; subTileX++)
-        {
-            for (int subTileY = 0; subTileY < VariationsPerAxis; subTileY++)
+            for (int subY = 0; subY < per; subY++)
             {
-                // Each sub-tile gets a unique noise sample position in sub-tile space
-                Vector2 subWorld = CoordHelper.TileToSubTile(worldTile, new Vector2I(subTileX, subTileY), CoordConfig);
+                Vector2 at = CoordHelper.TileToSubTile(worldTile, new Vector2I(subX, subY), coords);
+                Color color = terrain.GetColor(gen.GetVariantIndex(at.X, at.Y, variants));
 
-                // Get variant index from noise at sub-tile position, range driven by color array size
-                int variantIndex = simplexGen?.GetVariantIndex(subWorld.X, subWorld.Y, variantCount) ?? 0;
-                Color color = terrainType.GetColor(variantIndex);
-
-                // Calculate pixel position for this sub-tile
-                int subPixelX = basePixelX + subTileX * SubTileSize;
-                int subPixelY = basePixelY + subTileY * SubTileSize;
-
-                // Fill the nxn pixel sub-tile region
-                for (int px = 0; px < SubTileSize; px++)
-                {
-                    for (int py = 0; py < SubTileSize; py++)
-                    {
-                        _image.SetPixel(subPixelX + px, subPixelY + py, color);
-                    }
-                }
+                int i = ((tileY * per + subY) * chunk.Width * per + tileX * per + subX) * 4;
+                pixels[i] = (byte)color.R8;
+                pixels[i + 1] = (byte)color.G8;
+                pixels[i + 2] = (byte)color.B8;
+                pixels[i + 3] = (byte)color.A8;
             }
         }
     }
@@ -156,7 +128,8 @@ public partial class ChunkRenderer : Node2D
         _chunkData.Tiles[localTileX, localTileY] = new TileInfo(newTerrainType);
 
         // Update texture for this tile
-        DrawTileToImage(localTileX, localTileY);
+        PaintTile(_chunkData.Pixels, _chunkData, localTileX, localTileY, _simplexGens, CoordConfig);
+        _image.SetData(_image.GetWidth(), _image.GetHeight(), false, Image.Format.Rgba8, _chunkData.Pixels);
         _texture.Update(_image);
     }
 
