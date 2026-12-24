@@ -125,6 +125,12 @@ public partial class PathfindingResourceCoordinator : Node
 
     // ── Public API ──────────────────────────────────────────────────────────────
 
+    /// <summary>True while a bake is running, so the published snapshot is about to change.</summary>
+    public bool IsBaking
+    {
+        get { lock (_lock) return _navInFlight || _reachInFlight; }
+    }
+
     /// <summary>True iff a snapshot has ever been published. Once true, stays true;
     /// the most recent snapshot keeps serving on-demand queries even while a
     /// fresh bake is in flight.</summary>

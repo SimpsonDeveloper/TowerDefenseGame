@@ -12,11 +12,11 @@ public readonly record struct WaveGroup(WaveRole Role, int Count);
 /// <summary>The numbers behind <see cref="WavePlan"/>.</summary>
 public sealed record WaveTuning(
     int FinalWave = 20,
-    double SwarmStart = 2, double SwarmPerWave = 0.6,
-    int LineFrom = 3, double LinePerWave = 0.45,
-    int BruteFrom = 8, double BrutePerWave = 0.25,
+    double SwarmStart = 2, double SwarmPerWave = 0.8,
+    int LineFrom = 3, double LinePerWave = 0.55,
+    int BruteFrom = 7, double BrutePerWave = 0.3,
     int BossEvery = 10,
-    double HpGrowth = 1.07);
+    double HpGrowth = 1.055);
 
 /// <summary>What arrives on each wave. Waves count from 1. Pure, so it can be tested and simulated.</summary>
 public static class WavePlan

@@ -13,6 +13,7 @@ powershell -ExecutionPolicy Bypass -File tools/playtest.ps1
 | `-Scenario A,B` | Only these scenarios |
 | `-Shots` | Also render on the GPU and save screenshots |
 | `-Watch -Scenario A` | Play one in a visible window at normal speed. Does not use your mouse |
+| `-Record -Scenario A` | Film one, unseen, to `recordings/A.mp4`. A ten-minute run takes about as long to film |
 | `-List` | List the scenarios |
 | `-Seed 7` or `-Seed 1-8` | Another overworld map, or several, each played. The default is 1 |
 | `-SkipUnit` | Leave out the unit tests |
@@ -30,7 +31,9 @@ ignores. Each run of a scenario clears its previous screenshots.
   and mouse events, and reads state off the nodes. It is left out of release exports.
 - **`scripts/playtest/scenarios/`** holds the scenarios.
 
-The game steps a fixed 1/60 s per frame and runs as fast as the machine allows.
+The game steps a fixed 1/60 s per frame and runs as fast as the machine allows, except while a nav
+bake or new terrain is pending: those take real time on other threads, so frames are held back to let
+them keep up.
 
 ## The bot
 
@@ -41,7 +44,7 @@ and fills lattices. Each `Bot…` scenario is one plan. They are long, so they r
 powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotFire,BotFrost,BotMixed,BotLazy
 ```
 
-The result line says how far each got, and the run's log (`.jsonl`, one line per wave) is beside its
+The bot moves its mouse at about a person's speed. The result line says how far each got, and the run's log (`.jsonl`, one line per wave) is beside its
 other output. The target: a decent plan wins around wave 20, `BotLazy` does not.
 
 ## Writing a scenario

@@ -7,6 +7,7 @@ Build the game, run the unit tests, then play every scenario. See docs/playtest.
   tools/playtest.ps1 -Shots                  also render on a hidden desktop and save screenshots
   tools/playtest.ps1 -Watch -Scenario X      play X in a visible window at normal speed
   tools/playtest.ps1 -Scenario X -Seed 1-8   play X on eight different maps
+  tools/playtest.ps1 -Record -Scenario X     film X, unseen, to recordings\X.mp4 (slower than real time)
   tools/playtest.ps1 -List                   list the scenarios
 
 Exit code 0 only if everything passed. Logs and screenshots: .godot/playtest/<scenario>/
@@ -15,6 +16,7 @@ param(
     [string[]]$Scenario = @(),
     [switch]$Shots,
     [switch]$Watch,
+    [switch]$Record,
     [switch]$List,
     [switch]$SkipUnit,
     [int]$Parallel = 4,
@@ -92,6 +94,11 @@ if ($unknown.Count) { Write-Output "Unknown scenario: $($unknown -join ', '). Kn
 # -- Play them --
 # --fixed-fps gives the game a steady 1/60s step and lets it run as fast as the machine can.
 if ($Watch)     { $mode = '--windowed --resolution 1600x900'; $Parallel = 1; $TimeoutSeconds = 600 }
+elseif ($Record) {
+    $mode = '--windowed --resolution 1280x720 --fixed-fps 30 --disable-vsync --audio-driver Dummy'
+    $Parallel = 2
+    if (-not $PSBoundParameters.ContainsKey('TimeoutSeconds')) { $TimeoutSeconds = 1500 }
+}
 elseif ($Shots) { $mode = '--windowed --resolution 640x360 --fixed-fps 60 --disable-vsync --audio-driver Dummy' }
 else            { $mode = '--headless --fixed-fps 60' }
 
@@ -115,6 +122,14 @@ function Show-Result($run) {
     if (-not $ok) { $script:failed++; Write-Output "        log: $($run.Dir)\run.log" }
 }
 
+function Save-Film($run) {
+    $folder = Join-Path $root 'recordings'
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    $mp4 = Join-Path $folder "$($run.Name).mp4"
+    & (Join-Path $PSScriptRoot 'to-mp4.ps1') $run.Film $mp4
+    if (Test-Path $mp4) { Remove-Item $run.Film; Write-Output "        film: $mp4" }
+}
+
 $plays = @(foreach ($name in $names) { foreach ($s in $seeds) {
     [pscustomobject]@{ Scenario = $name; Seed = $s; Label = $(if ($seeds.Count -gt 1) { "$name-seed$s" } else { $name }) }
 } })
@@ -127,10 +142,13 @@ while ($waiting.Count -or $running.Count) {
         $dir = Join-Path $out $play.Label
         New-Item -ItemType Directory -Force $dir | Out-Null
         Get-ChildItem $dir -Filter *.png | Remove-Item   # last run's screenshots, written by this tool
-        $watchFlag = if ($Watch) { '--watch' } else { '' }
-        $arguments = "$mode --path . $scene -- $watchFlag --seed=$($play.Seed) --scenario=$($play.Scenario) `"--out=$($dir -replace '\\', '/')`""
+        $watchFlag = if ($Watch) { '--watch' } elseif ($Record) { '--record' } else { '' }
+        # Raw film is large, so it stays out of the project and goes once it is converted.
+        $film = Join-Path $env:TEMP "playtest-$($play.Label).avi"
+        $movie = if ($Record) { "--write-movie `"$film`"" } else { '' }
+        $arguments = "$mode $movie --path . $scene -- $watchFlag --seed=$($play.Seed) --scenario=$($play.Scenario) `"--out=$($dir -replace '\\', '/')`""
         $running += [pscustomobject]@{
-            Name = $play.Label; Dir = $dir; TimedOut = $false; Clock = [Diagnostics.Stopwatch]::StartNew()
+            Name = $play.Label; Dir = $dir; Film = $film; TimedOut = $false; Clock = [Diagnostics.Stopwatch]::StartNew()
             Process = Start-Godot $arguments "$dir\run"
         }
     }
@@ -146,7 +164,7 @@ while ($waiting.Count -or $running.Count) {
     # Ask each process once: one that exits between two looks would drop out unreported.
     $still = @()
     foreach ($run in $running) {
-        if ($run.Process.HasExited) { $run.Clock.Stop(); Show-Result $run; $reported++ }
+        if ($run.Process.HasExited) { $run.Clock.Stop(); Show-Result $run; $reported++; if ($Record) { Save-Film $run } }
         else { $still += $run }
     }
     $running = $still

@@ -716,3 +716,6 @@ MigrationBackup/
 
 #Claude
 .claude/
+
+# Films made by tools/playtest.ps1 -Record
+recordings/

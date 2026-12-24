@@ -120,7 +120,23 @@ public partial class Playtest : Node
         GetTree().Quit(_failures == 0 ? 0 : 1);
     }
 
-    public override void _Process(double delta) => _gameTime += delta;
+    /// <summary>
+    /// Nav bakes and terrain run on other threads and take real time. A test plays many times faster
+    /// than that, so while they are busy it holds each frame back, or a bake of a third of a second
+    /// would look like ten idle seconds to the enemies waiting for it.
+    /// </summary>
+    private const int BusyFrameMs = 5;
+
+    public override void _Process(double delta)
+    {
+        _gameTime += delta;
+        if (IsInstanceValid(Game) && Game.IsInsideTree() && PocketViewport != null && IsBusy())
+            System.Threading.Thread.Sleep(BusyFrameMs);
+    }
+
+    private bool IsBusy() =>
+        PathfindingResourceCoordinator.ForViewport(PocketViewport) is { IsReady: false } or { IsBaking: true }
+        || Overworld.Chunks.GetPendingChunkCount() > 0;
 
     private async Task LoadGame()
     {
@@ -151,8 +167,8 @@ public partial class Playtest : Node
         view.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(view);
 
+        if (ParseArgs().ContainsKey("record")) Screen.AddChild(BuildPointer());
         FindParts();
-
 
         await WaitUntilPlayable();
     }
@@ -273,11 +289,47 @@ public partial class Playtest : Node
         await Frames(2);
     }
 
+    /// <summary>
+    /// Seconds the mouse takes to travel to what it clicks. 0 is instant. A bot sets it, so that its
+    /// runs cost it about the time they would cost a person.
+    /// </summary>
+    public double HandSpeed { get; set; }
+
+    private Vector2 _mouse;
+    private Node2D _pointer;
+
+    /// <summary>A visible mouse pointer, for recordings.</summary>
+    private CanvasLayer BuildPointer()
+    {
+        CanvasLayer layer = new() { Layer = 200 };
+        _pointer = new Node2D { Scale = Vector2.One * 2 };
+        Vector2[] arrow = { new(0, 0), new(0, 16), new(4, 12), new(7, 18), new(10, 17), new(7, 11), new(12, 11) };
+        _pointer.AddChild(new Polygon2D { Polygon = arrow, Color = Colors.White });
+        _pointer.AddChild(new Line2D { Points = arrow, Closed = true, Width = 1.5f, DefaultColor = Colors.Black });
+        layer.AddChild(_pointer);
+        return layer;
+    }
+
     /// <summary>Move the mouse to a point on screen.</summary>
     public async Task HoverScreen(Vector2 screen)
     {
+        Vector2 from = _mouse;
+        double start = _gameTime;
+        while (_gameTime < start + HandSpeed)
+        {
+            MovePointer(from.Lerp(screen, Mathf.SmoothStep(0f, 1f, (float)((_gameTime - start) / HandSpeed))));
+            await Frames(1);
+        }
+        MovePointer(screen);
+        _mouse = screen;
+
         Screen.PushInput(new InputEventMouseMotion { Position = screen, GlobalPosition = screen });
         await Frames(3);
+    }
+
+    private void MovePointer(Vector2 screen)
+    {
+        if (_pointer != null) _pointer.Position = screen;
     }
 
     public async Task ClickScreen(Vector2 screen, MouseButton button = MouseButton.Left)

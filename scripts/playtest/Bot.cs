@@ -171,12 +171,13 @@ public sealed class Bot
 
         if (_play.Turrets.Count >= 2) await LayWards();
 
-        while (_play.Turrets.Count < TurretsWanted() && _play.Purse.Total >= TurretPrice())
+        while (_play.Run.IsRunning && _play.Turrets.Count < TurretsWanted() && _play.Purse.Total >= TurretPrice())
             if (!await Build()) break;
 
         foreach (TurretTower turret in _play.Turrets)
-            await Work(turret);
+            if (_play.Run.IsRunning && Alive(turret)) await Work(turret);
 
+        if (!_play.Run.IsRunning) return;   // it ended while the bot was in here
         await _play.Press(Key.Tab);
         await _play.Until(() => _play.PocketContainer.Position != Vector2.Zero, 2, "the overworld to become the main view");
     }
@@ -236,7 +237,7 @@ public sealed class Bot
     {
         if (_play.Wards.Wards.Count >= _plan.Wards) return;
         await _play.Press(Key.Key4);
-        while (_play.Wards.Wards.Count < _plan.Wards && _play.Purse.Total > 6)
+        while (_play.Run.IsRunning && _play.Wards.Wards.Count < _plan.Wards && _play.Purse.Total > 6)
         {
             int before = _play.Wards.Wards.Count;
             for (int tries = 0; tries < 4 && _play.Wards.Wards.Count == before; tries++)

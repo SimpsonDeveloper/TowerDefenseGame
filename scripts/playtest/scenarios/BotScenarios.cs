@@ -16,6 +16,7 @@ public abstract class BotRun : IScenario
 
     public async Task Run(Playtest play)
     {
+        play.HandSpeed = 0.25;
         await play.ClickButton(play.Run, "Two Fronts");
         Bot bot = new(play, Plan);
         _ = Photograph(play);
