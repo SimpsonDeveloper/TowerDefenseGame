@@ -16,7 +16,7 @@ powershell -ExecutionPolicy Bypass -File tools/playtest.ps1
 | `-Watch -Scenario A` | Play one in a visible window at normal speed. Does not use your mouse |
 | `-Record -Scenario A` | Film one, unseen, to `recordings/A.mp4`. A ten-minute run takes about as long to film |
 | `-List` | List the scenarios |
-| `-Seed 7` or `-Seed 1-8` | Another overworld map, or several, each played. The default is 1 |
+| `-Seed 7` or `-Seed 1-8` | Another overworld map, or several, each played and named after its map. The default is 1 |
 | `-SkipUnit` | Leave out the unit tests |
 
 The exit code is 0 only if everything passed. An engine error or C# exception fails a scenario even

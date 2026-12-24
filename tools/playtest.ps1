@@ -168,7 +168,7 @@ function Save-Film($run) {
 }
 
 $plays = @(foreach ($name in $names) { foreach ($s in $seeds) {
-    [pscustomobject]@{ Scenario = $name; Seed = $s; Label = $(if ($seeds.Count -gt 1) { "$name-seed$s" } else { $name }) }
+    [pscustomobject]@{ Scenario = $name; Seed = $s; Label = $(if ($seeds.Count -gt 1 -or $PSBoundParameters.ContainsKey('Seed')) { "$name-seed$s" } else { $name }) }
 } })
 $waiting = New-Object System.Collections.Queue (, $plays)
 $running = @()
