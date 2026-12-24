@@ -78,6 +78,9 @@ public partial class ChunkManager : Node2D
     // Maps chunk coordinates to their renderers
     private Dictionary<Vector2I, ChunkRenderer> _chunkRenderers = new Dictionary<Vector2I, ChunkRenderer>();
 
+    // Counts the times the map was cleared, to tell chunks of the old one from chunks of this one
+    private int _map;
+
     // Parent node for all chunk renderers
     private Node2D _chunkContainer;
     private ChunkDebugDraw _debugDraw;
@@ -266,6 +269,7 @@ public partial class ChunkManager : Node2D
         int chunkSize = CoordConfig.ChunkSizeTiles;
         TerrainGen terrainGen = TerrainGen;
         CoordConfig coords = CoordConfig;
+        int map = _map;
 
         Task.Run(() =>
         {
@@ -277,6 +281,7 @@ public partial class ChunkManager : Node2D
                 chunkData.Pixels = ChunkRenderer.Paint(chunkData, terrainGen.SimplexGensMapped, coords);
 
                 // Queue the completed data for main thread application
+                chunkData.Map = map;
                 _completedChunks.Enqueue(chunkData);
             }
             catch (Exception ex)
@@ -298,6 +303,8 @@ public partial class ChunkManager : Node2D
 
         while (chunksApplied < ChunksToApplyPerFrame && _completedChunks.TryDequeue(out ChunkData chunkData))
         {
+            if (chunkData.Map != _map) continue;   // begun before the map was cleared
+
             // Create and initialize chunk renderer
             var renderer = new ChunkRenderer();
             renderer.CoordConfig = CoordConfig;
@@ -354,6 +361,8 @@ public partial class ChunkManager : Node2D
     /// </summary>
     public void ClearAllChunks()
     {
+        _map++;
+
         // Remove all chunk renderers
         foreach (var renderer in _chunkRenderers.Values)
             renderer.QueueFree();

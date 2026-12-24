@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using towerdefensegame.scripts.terrain;
@@ -40,6 +41,12 @@ public sealed class DashOutrunsWalking : IScenario
 {
     public async Task Run(Playtest play)
     {
+        // Dashing once rerolled the whole map: Space was also a debugging shortcut.
+        Vector2 start = play.Player.GlobalPosition;
+        string Ground() => string.Concat(Enumerable.Range(0, 400).Select(i =>
+            play.Overworld.Chunks.GetTerrainTypeAtWorldPos(start + new Vector2(i % 20 - 10, i / 20 - 10) * 48) is { } t ? ((int)t).ToString() : "?"));
+        string before = Ground();
+
         List<Key> ways = new() { Key.D, Key.A, Key.W, Key.S };
         float best = 0;
         foreach (Key way in ways)
@@ -54,6 +61,7 @@ public sealed class DashOutrunsWalking : IScenario
             await play.Seconds(1.5);
         }
         play.Check(best > play.Player.MoveSpeed * 0.3f, $"dashed {best:0}px in about 0.25s");
+        play.Check(Ground() == before, "the ground is the same after dashing");
     }
 }
 

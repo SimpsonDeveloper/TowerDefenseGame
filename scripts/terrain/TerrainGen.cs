@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using towerdefensegame.scripts.ui;
 
 namespace towerdefensegame.scripts.terrain;
 
@@ -41,7 +42,8 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
 
     public override void _Input(InputEvent @event)
     {
-        if (AllowRegenerate && @event.IsActionPressed("ui_accept"))
+        // Only with the debug view on: Space is ui_accept, and Space is also dash.
+        if (AllowRegenerate && DebugView.On && @event.IsActionPressed("ui_accept"))
         {
             _noise.Seed = (int)GD.Randi();
             GD.Print($"Seed: {_noise.Seed}");

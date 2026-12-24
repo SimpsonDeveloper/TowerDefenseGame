@@ -405,7 +405,13 @@ public partial class PolygonTerrainManager : Node2D
             CollisionMask  = 0,
         };
         body.AddToGroup(BlobGroup);
-        body.AddChild(new CollisionPolygon2D { Polygon = polygon });
+        // The outline alone. A solid shape is cut into convex pieces first, and the engine cannot cut
+        // every outline that merging makes: those rocks ended up with no collision at all.
+        body.AddChild(new CollisionPolygon2D
+        {
+            Polygon   = polygon,
+            BuildMode = CollisionPolygon2D.BuildModeEnum.Segments,
+        });
         return body;
     }
 

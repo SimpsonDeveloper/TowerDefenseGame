@@ -42,6 +42,9 @@ public class ChunkData
     /// <summary>The chunk's picture, RGBA. Painted by <see cref="ChunkRenderer.Paint"/>.</summary>
     public byte[] Pixels { get; set; }
 
+    /// <summary>Which map this belongs to; see <c>ChunkManager.ClearAllChunks</c>.</summary>
+    public int Map { get; set; }
+
     public ChunkData(Vector2I chunkCoord, int startX, int startY, int width, int height)
     {
         ChunkCoord = chunkCoord;
