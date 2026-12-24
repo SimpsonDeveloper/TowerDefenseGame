@@ -1,0 +1,87 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/run/ui/PauseMenu.cs" id="1"]
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="2"]
+
+[node name="PauseMenu" type="CanvasLayer" node_paths=PackedStringArray("Choices", "Resume", "MainMenu", "Quit", "Asking", "Leave", "Stay")]
+visible = false
+script = ExtResource("1")
+Choices = NodePath("Screen/Center/Panel/Rows/Choices")
+Resume = NodePath("Screen/Center/Panel/Rows/Choices/Resume")
+MainMenu = NodePath("Screen/Center/Panel/Rows/Choices/MainMenu")
+Quit = NodePath("Screen/Center/Panel/Rows/Choices/Quit")
+Asking = NodePath("Screen/Center/Panel/Rows/Asking")
+Leave = NodePath("Screen/Center/Panel/Rows/Asking/Leave")
+Stay = NodePath("Screen/Center/Panel/Rows/Asking/Stay")
+
+[node name="Screen" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2")
+
+[node name="Dim" type="ColorRect" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.02, 0.016, 0.035, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Screen"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Screen/Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Center/Panel"]
+layout_mode = 2
+
+[node name="Choices" type="VBoxContainer" parent="Screen/Center/Panel/Rows"]
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Screen/Center/Panel/Rows/Choices"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Screen/Center/Panel/Rows/Choices"]
+layout_mode = 2
+focus_mode = 0
+text = "Resume"
+
+[node name="MainMenu" type="Button" parent="Screen/Center/Panel/Rows/Choices"]
+layout_mode = 2
+focus_mode = 0
+text = "Main menu"
+
+[node name="Quit" type="Button" parent="Screen/Center/Panel/Rows/Choices"]
+layout_mode = 2
+focus_mode = 0
+text = "Quit game"
+
+[node name="Asking" type="VBoxContainer" parent="Screen/Center/Panel/Rows"]
+visible = false
+layout_mode = 2
+
+[node name="Heading" type="Label" parent="Screen/Center/Panel/Rows/Asking"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "Leave this run?"
+horizontal_alignment = 1
+
+[node name="Leave" type="Button" parent="Screen/Center/Panel/Rows/Asking"]
+layout_mode = 2
+focus_mode = 0
+text = "Leave"
+
+[node name="Stay" type="Button" parent="Screen/Center/Panel/Rows/Asking"]
+layout_mode = 2
+focus_mode = 0
+text = "Stay"
+

@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Godot;
 using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.run;
+using towerdefensegame.scripts.run.ui;
+using towerdefensegame.scripts.world;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.world.enemies;
 
@@ -36,6 +38,55 @@ public sealed class RunIsLostAndRestarted : IScenario
         play.Check(play.Run.Phase == RunDirector.RunPhase.Title, $"a new run opens at the title ({play.Run.Phase})");
         play.Check(play.Enemies.Count == 0, $"no enemies carried over ({play.Enemies.Count})");
         play.Check(!play.GetTree().Paused, "the new game is not paused");
+    }
+}
+
+/// <summary>Escape puts a tool away first, then pauses; from there the way leads back to the title.</summary>
+public sealed class EscapePausesAndLeaves : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        PauseMenu menu = play.Run.GetNode<PauseMenu>("PauseMenu");
+        await play.Press(Key.Escape);
+        play.Check(!menu.Visible, "Escape does nothing on the title");
+
+        await play.StartRun();
+        await play.Press(Key.Escape);
+        play.Check(menu.Visible && play.GetTree().Paused, "Escape pauses the run while exploring");
+        await play.Shot("paused");
+        double at = play.Run.Elapsed;
+        await play.Seconds(1);
+        play.Check(play.Run.Elapsed == at, "and time stands still");
+        await play.Press(Key.Tab);
+        await play.Press(Key.N);
+        play.Check(!play.Game.GetNode<WorldManager>("Pausable/WorldManager").PocketIsMain && play.Run.Wave == 1, "other keys do nothing behind it");
+        await play.Press(Key.Escape);
+        play.Check(!menu.Visible && !play.GetTree().Paused, "Escape again carries on");
+
+        await play.EnterPocket();
+        await play.Press(Key.Key2);
+        await play.Press(Key.Escape);
+        play.Check(!menu.Visible && play.Builder.Mode == TowerPlacementManager.BuildMode.Pan, "with a turret in hand, Escape puts it away");
+        await play.Press(Key.Key5);
+        await play.Press(Key.Escape);
+        play.Check(!menu.Visible && !play.GetTree().Paused, "with the overview open, Escape closes that");
+        await play.Press(Key.Escape);
+        play.Check(menu.Visible, "after that it pauses");
+
+        await play.ClickButton(menu, "Main menu");
+        play.Check(menu.Asking.Visible, "leaving asks first");
+        await play.Shot("asking");
+        await play.ClickButton(menu, "Stay");
+        await play.ClickButton(menu, "Resume");
+        play.Check(!menu.Visible && !play.GetTree().Paused, "and you can stay");
+
+        await play.Press(Key.Escape);
+        await play.ClickButton(menu, "Main menu");
+        await play.ClickButton(menu, "Leave");
+        await play.FollowRestart();
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Title && !play.GetTree().Paused, "or go back to the title");
     }
 }
 

@@ -31,6 +31,9 @@ public static class UiLayer
     /// <summary>Tutorial steps. Over the crystal screen, because one of them happens there.</summary>
     public const int Tutorial = 115;
 
+    /// <summary>Escape during play. Over anything the tutorial is saying.</summary>
+    public const int PauseMenu = 118;
+
     /// <summary>Title, won and lost. Above everything: nothing else matters while one is up.</summary>
     public const int RunMenu = 120;
 }

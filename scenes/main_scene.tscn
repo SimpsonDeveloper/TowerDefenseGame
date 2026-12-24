@@ -54,6 +54,7 @@
 
 [ext_resource type="Script" path="res://scripts/run/RunDirector.cs" id="60_run"]
 [ext_resource type="Script" path="res://scripts/run/Practice.cs" id="80_practice"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="82_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/turret_overview.tscn" id="81_overview"]
 [ext_resource type="Resource" path="res://assets/run/run_config.tres" id="61_runcfg"]
 [ext_resource type="PackedScene" path="res://scenes/run_menu.tscn" id="62_runmenu"]
@@ -134,6 +135,10 @@ Overworld = NodePath("../OverworldDirector")
 Towers = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager")
 Tools = NodePath("../../Pausable/Hud/BuildBar")
 Editor = NodePath("../../WhenPaused/EditorLayer/TurretEditor")
+
+[node name="PauseMenu" parent="Run" node_paths=PackedStringArray("Run", "Builder") instance=ExtResource("82_pause")]
+Run = NodePath("..")
+Builder = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager")
 
 [node name="Practice" type="Node" parent="Run" node_paths=PackedStringArray("Run", "Editor", "Game")]
 script = ExtResource("80_practice")
