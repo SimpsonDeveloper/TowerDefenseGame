@@ -145,29 +145,32 @@ def outlined(img):
 
 
 def stacked(size, parts):
-    """Parts from back to front, each (thickness of its outline, how to draw it)."""
+    """Parts from back to front, each with a thin line round it."""
     img = Image.new('RGBA', size)
-    for outline, draw in parts:
+    for draw in parts:
         layer = Image.new('RGBA', size)
         draw(layer)
-        for _ in range(outline): layer = outlined(layer)
-        img.alpha_composite(layer)
+        img.alpha_composite(outlined(layer))
     return img
 
 
 def pebbles(cx, cy, spread, count, seed, size):
+    """A heap of stones, drawn as one part so the line goes round the heap and not between them."""
     rng = random.Random(seed)
     stones = []
     for i in range(count):
         u = 2 * i / (count - 1) - 1
-        stones.append((1, rock(cx + spread * u + rng.uniform(-1, 1), cy + rng.uniform(-1.2, 1.2) + abs(u),
-                               rng.uniform(3.6, 5.4) * size, rng.uniform(2.8, 3.8) * size, seed + i, STONE, planes=10)))
-    return stones
+        stones.append(rock(cx + spread * u + rng.uniform(-1, 1), cy + rng.uniform(-1.2, 1.2) + abs(u),
+                           rng.uniform(3.6, 5.4) * size, rng.uniform(2.8, 3.8) * size, seed + i, STONE, planes=10))
+
+    def draw(img):
+        for stone in stones: stone(img)
+    return draw
 
 
 def crystal(colours):
-    return stacked((38, 46), [(2, shard(23, 40, 32, 8, 9, colours, 4)), (2, shard(16, 41, 14, 2, 12, colours, 1)),
-                              (2, shard(12, 41, 3, 24, 7, colours, 7))] + pebbles(18, 41, 11, 5, 40, .85))
+    return stacked((38, 46), [shard(23, 40, 32, 8, 9, colours, 4), shard(16, 41, 14, 2, 12, colours, 1),
+                              shard(12, 41, 3, 24, 7, colours, 7), pebbles(18, 41, 11, 5, 40, .85)])
 
 
 def hull(img):
@@ -194,9 +197,11 @@ def hull(img):
 if __name__ == '__main__':
     os.makedirs(f'{OUT}/ore', exist_ok=True)
     # A margin first: the stone reaches the left edge, and its outline needs room.
-    ore = outlined(ImageOps.expand(stacked((38, 33), [(0, rock(18.5, 17, 16.5, 14.5, 5, SLATE, vein=.075, vein_size=7.))]), 1))
+    stone = Image.new('RGBA', (38, 33))
+    rock(18.5, 17, 16.5, 14.5, 5, SLATE, vein=.075, vein_size=7.)(stone)
+    ore = outlined(ImageOps.expand(stone, 1))
     ore.save(f'{OUT}/ore/ore.png')
-    stacked((16, 15), [(1, rock(7.5, 7.5, 6.6, 5.9, 5, SLATE, planes=10, vein=.10, vein_size=5.))]).save(f'{OUT}/ore/ore_lump.png')
+    stacked((16, 15), [rock(7.5, 7.5, 6.6, 5.9, 5, SLATE, planes=10, vein=.10, vein_size=5.)]).save(f'{OUT}/ore/ore_lump.png')
     for name, colours in CRYSTALS.items():
         crystal(colours).save(f'{OUT}/crystal/crystal_{name}.png')
     print('ore    ', hull(ore))

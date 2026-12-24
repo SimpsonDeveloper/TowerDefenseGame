@@ -25,6 +25,6 @@ scale = Vector2(2, 2)
 script = ExtResource("3_sprc")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
-polygon = PackedVector2Array(-36, 2, -16, -40, -8, -44, 26, -32, 32, -26, 34, -8, 32, 40, 16, 44, -30, 46, -34, 40)
+polygon = PackedVector2Array(-34, 2, -14, -40, -8, -42, 26, -30, 30, -26, 32, -16, 32, 40, 16, 44, -30, 46, -34, 40)
 
 [connection signal="Broken" from="Breakable" to="DropSpawner" method="OnBreakableBroken"]
