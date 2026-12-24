@@ -11,6 +11,7 @@ powershell -ExecutionPolicy Bypass -File tools/playtest.ps1
 |---|---|
 | *(none)* | Build, unit tests, every scenario. Headless, opens no window |
 | `-Scenario A,B` | Only these scenarios |
+| `-Balance wards` | Whole games by the bots that matter for one kind of change, see [the bot](#the-bot) |
 | `-Shots` | Also render on the GPU and save screenshots |
 | `-Watch -Scenario A` | Play one in a visible window at normal speed. Does not use your mouse |
 | `-Record -Scenario A` | Film one, unseen, to `recordings/A.mp4`. A ten-minute run takes about as long to film |
@@ -38,19 +39,28 @@ them keep up.
 ## The bot
 
 `scripts/playtest/Bot.cs` plays whole runs with real keys and clicks: gathers, dodges, builds, charges
-and fills lattices. Each `Bot…` scenario is one plan. They are long, so they run only by name:
+and fills lattices, moving its mouse at about a person's speed. Each `Bot…` scenario is one plan. A game
+takes a while, so ask only the question the change raises:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotAllThree,BotCloseWards,BotBadWards,BotNoWards,BotStaysHome,BotOneNote,BotNoCrystals -Seed 1-3 -Parallel 8
+powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -Balance wards
 ```
 
-The bot moves its mouse at about a person's speed. The result line says how far each got, and the
-run's log (`.jsonl`, one line per wave) is beside its other output. The target: `BotAllThree`
-explores, combines crystals and lays wards, and usually wins. `BotCloseWards` lays its wards in among its
-turrets, where enemies cross them late, and wins about half the time. The others each neglect one of those
-(`BotBadWards` lays as many wards, but behind its turrets, where few enemies cross them) and should lose nearly always. One map proves little: compare several seeds. A run's old log is cleared when it is played again.
-Whatever `-Parallel` says, the harness keeps to half the cores, at low priority, eight games at most. `BotEndless` carries on past
-the win and checks that it ends.
+| `-Balance` | After changing | Plays | Should |
+|---|---|---|---|
+| `exploring` | terrain, patches, hunters | `BotAllThree`, `BotStaysHome` | win, lose |
+| `crystals` | combos, costs, turrets | `BotAllThree`, `BotOneNote` | win, lose |
+| `wards` | wards, trails, how enemies move | `BotAllThree`, `BotCloseWards`, `BotNoWards` | win, about half, lose |
+| `economy` | prices, what is gathered | `BotAllThree`, `BotStaysHome`, `BotOneNote` | win, lose, lose |
+| `difficulty` | waves, enemies, difficulty levels | `BotAllThree`, the three `BotNewcomer…` | win; the beginner gets further the easier it is |
+| `round` | nothing new: once, before the user plays | the winner and one bot per neglect | win, lose, lose, lose |
+
+Four maps each. Add maps (`-Seed 5-8`) only when the answer is too close to call. The other bots
+(`BotBadWards`, `BotOneWard`, `BotNoCrystals`, `BotEndless`) settle single questions and run by name.
+
+It ends with a line per bot: how many it won and the wave each game ended on. Each game's own log
+(`.jsonl`, one line per wave) is beside its other output, and is cleared when it is played again. Whatever
+`-Parallel` says, the harness keeps to half the cores, at low priority, eight games at most.
 
 ## Writing a scenario
 

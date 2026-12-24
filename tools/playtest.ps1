@@ -2,7 +2,8 @@
 Build the game, run the unit tests, then play every scenario. See docs/playtest.md.
 
   tools/playtest.ps1                         everything short, headless (fast, nothing on screen)
-  tools/playtest.ps1 -Scenario BotFire       a whole run played by a bot; these run only by name
+  tools/playtest.ps1 -Balance wards          whole runs by the few bots that can answer for that kind of change
+  tools/playtest.ps1 -Scenario BotAllThree   a whole run played by one bot; these run only when asked for
   tools/playtest.ps1 -Scenario WaveArrives   one or more scenarios, comma separated
   tools/playtest.ps1 -Shots                  also render on a hidden desktop and save screenshots
   tools/playtest.ps1 -Watch -Scenario X      play X in a visible window at normal speed
@@ -14,6 +15,8 @@ Exit code 0 only if everything passed. Logs and screenshots: .godot/playtest/<sc
 #>
 param(
     [string[]]$Scenario = @(),
+    [ValidateSet('', 'exploring', 'crystals', 'wards', 'economy', 'difficulty', 'round')]
+    [string]$Balance = '',
     [switch]$Shots,
     [switch]$Watch,
     [switch]$Record,
@@ -25,6 +28,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# One question each: the bot that should win, and the ones that show whether this change broke the point of it.
+$bots = @{
+    exploring  = 'BotAllThree', 'BotStaysHome'
+    crystals   = 'BotAllThree', 'BotOneNote'
+    wards      = 'BotAllThree', 'BotCloseWards', 'BotNoWards'
+    economy    = 'BotAllThree', 'BotStaysHome', 'BotOneNote'
+    difficulty = 'BotAllThree', 'BotNewcomerEasy', 'BotNewcomerMedium', 'BotNewcomerHard'
+    round      = 'BotAllThree', 'BotStaysHome', 'BotOneNote', 'BotNoWards'
+}
+if ($Balance) {
+    $Scenario = $bots[$Balance]
+    $SkipUnit = $true
+    if (-not $PSBoundParameters.ContainsKey('Seed')) { $Seed = '1-4' }
+    if (-not $PSBoundParameters.ContainsKey('Parallel')) { $Parallel = 8 }
+}
 
 # The PC stays usable whatever is asked for: half the cores at most, and everything else goes first.
 # Whatever is started from here inherits both. The last cores, so the first ones stay free.
@@ -182,6 +201,17 @@ while ($waiting.Count -or $running.Count) {
 }
 
 if ($reported -ne $plays.Count) { $failed++; Write-Output "only $reported of $($plays.Count) runs reported" }
+if ($Balance) {
+    foreach ($name in $names) {
+        $ends = @($plays | Where-Object { $_.Scenario -eq $name } | ForEach-Object {
+            Select-String -Path "$out\$($_.Label)\run.log" -Pattern '(Won|Lost) at wave (\d+)' | Select-Object -First 1 | ForEach-Object { $_.Matches[0].Groups }
+        })
+        $lost = @($ends | Where-Object { $_.Name -eq '1' -and $_.Value -eq 'Lost' }).Count
+        $won = @($ends | Where-Object { $_.Name -eq '1' -and $_.Value -eq 'Won' }).Count
+        $waves = @($ends | Where-Object { $_.Name -eq '2' } | ForEach-Object { [int]$_.Value } | Sort-Object) -join ' '
+        Write-Output ("{0,-18} won {1} of {2}   ended on wave {3}" -f $name, $won, ($won + $lost), $waves)
+    }
+}
 if ($failed) { Write-Output "$failed failed"; exit 1 }
 Write-Output 'all passed'
 exit 0
