@@ -22,13 +22,19 @@ public partial class LatticeBoard : Control
     /// <summary>A lattice of a few slots would otherwise fill the board with giant crystals.</summary>
     [Export] public float LargestSide { get; set; } = 150;
 
+    /// <summary>Energy that draws the widest stream and fills a combo's bar.</summary>
+    [Export] public float FullFlow { get; set; } = 120;
+    [Export] public float WidestStream { get; set; } = 14;
+
     [ExportGroup("Colours")]
     [Export] public Color Slot { get; set; } = new("1c1b24");
     [Export] public Color SlotEdge { get; set; } = new("3a3850");
     /// <summary>Edge of a slot the next crystal may go in.</summary>
     [Export] public Color SlotOpen { get; set; } = new("7d79a8");
     [Export] public Color SlotHover { get; set; } = new("fff71d");
-    [Export] public Color Flow { get; set; } = new("ffffff");
+    /// <summary>The blue of the energy bar, so it reads as the same thing.</summary>
+    [Export] public Color Flow { get; set; } = new("3c78ff");
+    [Export] public Color FlowSpark { get; set; } = new("cfe2ff");
     [Export] public Color NoFlow { get; set; } = new("ff5a4c");
     [Export] public Color Plate { get; set; } = new("0e0d13");
     [Export] public Color PlateNew { get; set; } = new("0046a8");
@@ -189,20 +195,20 @@ public partial class LatticeBoard : Control
         foreach (CellCoord slot in _slots) DrawSlot(slot);
         foreach (CellCoord slot in _slots)
         {
-            if (Preview != null && slot == _hover) DrawCrystal(slot, Selected, IsFed(shown, lattice, slot), 0.6f);
-            else if (Lattice.At(slot.Row, slot.Col) is { } cell) DrawCrystal(slot, cell.Kind, IsFed(shown, lattice, slot), 1f);
+            if (Preview != null && slot == _hover) DrawCrystal(slot, Selected, EnergyOf(shown, lattice, slot), 0.6f);
+            else if (Lattice.At(slot.Row, slot.Col) is { } cell) DrawCrystal(slot, cell.Kind, EnergyOf(shown, lattice, slot), 1f);
         }
-        foreach (EdgeOp op in shown.Ops) DrawFlow(op);
+        DrawStreams(shown);
         foreach (EdgeOp op in shown.Ops) DrawName(op);
         if (_hover is not { } hovered) return;
         bool destroys = Preview != null && Lattice.At(hovered.Row, hovered.Col) != null;
-        DrawOutline(Shrunk(hovered, 0.94f), _refusal == null && !destroys ? SlotHover : NoFlow, 2);
+        bool runsDry = Preview != null && EnergyOf(shown, lattice, hovered).InDebt;
+        DrawOutline(Shrunk(hovered, 0.94f), _refusal == null && !destroys && !runsDry ? SlotHover : NoFlow, 2);
         if (_refusal != null) DrawPlate(CentreOf(hovered), _refusal, Plate, NoFlow);
     }
 
-    /// <summary>A crystal above too many others gets nothing, and goes dark.</summary>
-    private static bool IsFed(CompileResult result, Lattice lattice, CellCoord slot) =>
-        result.Energy[lattice.At(slot.Row, slot.Col).Id].In > 0;
+    private static CellEnergy EnergyOf(CompileResult result, Lattice lattice, CellCoord slot) =>
+        result.Energy[lattice.At(slot.Row, slot.Col).Id];
 
     private void DrawSlot(CellCoord slot)
     {
@@ -211,11 +217,14 @@ public partial class LatticeBoard : Control
         DrawOutline(corners, Lattice.CanJoin(slot.Row, slot.Col) ? SlotOpen : SlotEdge, 1);
     }
 
-    /// <summary>Three facets round a bright table, the way the crystal sprites are cut.</summary>
-    private void DrawCrystal(CellCoord slot, CrystalKind kind, bool fed, float alpha)
+    /// <summary>
+    /// Three facets round a bright table, the way the crystal sprites are cut. It dims as the energy
+    /// that gets past it runs low. One that needs more than reaches it goes dark, with a red edge.
+    /// </summary>
+    private void DrawCrystal(CellCoord slot, CrystalKind kind, CellEnergy energy, float alpha)
     {
-        Color tint = CrystalVisuals.Tint(kind);
-        if (!fed) tint = tint.Darkened(0.6f);
+        bool fed = !energy.InDebt;
+        Color tint = CrystalVisuals.Tint(kind).Darkened(fed ? 0.4f * (1 - Fullness(energy.Out)) : 0.65f);
 
         Vector2[] outer = Shrunk(slot, 0.86f), table = Shrunk(slot, 0.4f);
         DrawColoredPolygon(Shrunk(slot, 0.95f), new Color(Colors.Black, alpha));
@@ -232,32 +241,64 @@ public partial class LatticeBoard : Control
         }
         DrawColoredPolygon(table, new Color(tint.Lightened(fed ? 0.3f : 0f), alpha));
         DrawOutline(table, new Color(tint.Lightened(0.7f), alpha), 1);
+        if (!fed) DrawOutline(Shrunk(slot, 0.9f), NoFlow, 2);
     }
 
-    /// <summary>Energy running up from one crystal into the next.</summary>
-    private void DrawFlow(EdgeOp op)
-    {
-        Vector2 from = CentreOf(op.Upstream.Coord), to = CentreOf(op.Downstream.Coord);
-        DrawLine(from, to, Colors.Black, 5);
-        DrawLine(from, to, op.Energy > 0 ? Flow : NoFlow, 2);
-        if (op.Energy <= 0) return;
+    private float Fullness(double energy) => Mathf.Clamp((float)energy / FullFlow, 0, 1);
 
-        for (int i = 0; i < 2; i++)
+    /// <summary>
+    /// Energy coming up from the core and on from crystal to crystal. As wide as there is energy in it: a
+    /// river at the bottom, a trickle where it runs low.
+    /// </summary>
+    private void DrawStreams(CompileResult shown)
+    {
+        List<(Vector2 From, Vector2 To, double Energy)> streams = new();
+        foreach (Terminal source in shown.Sources)
         {
-            Vector2 at = from.Lerp(to, Mathf.PosMod(_time * PulseSpeed + i * 0.5f, 1f)).Round();
-            DrawRect(new Rect2(at - Vector2.One * 4, Vector2.One * 8), Colors.Black);
-            DrawRect(new Rect2(at - Vector2.One * 3, Vector2.One * 6), Flow);
+            Vector2 to = CentreOf(source.Cell.Coord);
+            float foot = Shrunk(source.Cell.Coord, 1f).Max(corner => corner.Y);
+            streams.Add((new Vector2(to.X, foot + Border * 0.7f), to, source.Energy));
         }
+        foreach (EdgeOp op in shown.Ops) streams.Add((CentreOf(op.Upstream.Coord), CentreOf(op.Downstream.Coord), op.Energy));
+
+        // The widest on top, and every edge under every stream, so they join without seams.
+        streams.Sort((a, b) => a.Energy.CompareTo(b.Energy));
+        foreach ((Vector2 from, Vector2 to, double energy) in streams) DrawStream(from, to, Colors.Black, StreamWidth(energy) + 4);
+        foreach ((Vector2 from, Vector2 to, double energy) in streams) DrawStream(from, to, energy > 0 ? Flow : NoFlow, StreamWidth(energy));
+        foreach ((Vector2 from, Vector2 to, double energy) in streams)
+        {
+            if (energy <= 0) continue;
+            Vector2 spark = Vector2.One * Mathf.Max(2, Mathf.Round(StreamWidth(energy) * 0.5f));
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 at = from.Lerp(to, Mathf.PosMod(_time * PulseSpeed + i * 0.5f, 1f)).Round();
+                DrawRect(new Rect2(at - spark / 2, spark), FlowSpark);
+            }
+        }
+    }
+
+    private float StreamWidth(double energy) => energy > 0 ? Mathf.Lerp(2, WidestStream, Fullness(energy)) : 2;
+
+    private void DrawStream(Vector2 from, Vector2 to, Color color, float width)
+    {
+        DrawLine(from, to, color, width);
+        DrawCircle(from, width / 2, color);
+        DrawCircle(to, width / 2, color);
     }
 
     private void DrawName(EdgeOp op)
     {
         bool isNew = Preview != null && (op.Upstream.Coord == _hover || op.Downstream.Coord == _hover);
-        DrawPlate(CentreOf(op.Upstream.Coord).Lerp(CentreOf(op.Downstream.Coord), 0.5f), ComboGuide.Of(op.Op).Name,
+        Rect2 plate = DrawPlate(CentreOf(op.Upstream.Coord).Lerp(CentreOf(op.Downstream.Coord), 0.5f), ComboGuide.Of(op.Op).Name,
             isNew ? PlateNew : Plate, op.Energy > 0 ? Colors.White : NoFlow);
+
+        // How strong it is, under its name.
+        Rect2 bar = new(plate.Position.X, plate.End.Y, plate.Size.X, 4);
+        DrawRect(bar.Grow(1), Colors.Black);
+        DrawRect(bar with { Size = new Vector2(Mathf.Ceil(bar.Size.X * Fullness(op.Energy)), bar.Size.Y) }, Flow);
     }
 
-    private void DrawPlate(Vector2 middle, string text, Color back, Color ink)
+    private Rect2 DrawPlate(Vector2 middle, string text, Color back, Color ink)
     {
         Font font = GetThemeDefaultFont();
         int size = GetThemeDefaultFontSize();
@@ -267,6 +308,7 @@ public partial class LatticeBoard : Control
         DrawRect(plate, back);
         DrawString(font, plate.Position + new Vector2(3, 3 + font.GetAscent(size)), text,
             HorizontalAlignment.Left, -1, size, ink);
+        return plate;
     }
 
     private void DrawOutline(Vector2[] corners, Color color, float width) =>
