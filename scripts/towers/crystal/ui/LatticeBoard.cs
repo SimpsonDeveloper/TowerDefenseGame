@@ -318,7 +318,10 @@ public partial class LatticeBoard : Control
         return centre.Lerp(tip, 0.47f);
     }
 
-    /// <summary>What the crystal keeps, in its tip, where the branch leads.</summary>
+    /// <summary>
+    /// What the crystal keeps, in its tip, where the branch leads. Only shown for the one pointed at, but
+    /// every crystal holds the place free, so names stay put as the mouse moves.
+    /// </summary>
     private void DrawToll(Cell cell)
     {
         string text = $"-{CrystalStats.Default.Cost(cell.Kind):0}";
@@ -328,12 +331,14 @@ public partial class LatticeBoard : Control
         Vector2 centre = CentreOf(cell.Coord), end = TollEnd(cell.Coord);
         Vector2 middle = end + (end - centre).Normalized() * (extents.Y / 2 + 1);
         Vector2 at = (middle - extents / 2 + new Vector2(0, font.GetAscent(size))).Round();
+        _tolls.Add(new Rect2(middle - extents / 2, extents));
+        if (cell.Coord != _hover) return;
+
         // The pixel font has no outline of its own.
         for (int x = -1; x <= 1; x++)
             for (int y = -1; y <= 1; y++)
                 DrawString(font, at + new Vector2(x, y), text, HorizontalAlignment.Left, -1, size, Colors.Black);
         DrawString(font, at, text, HorizontalAlignment.Left, -1, size, Colors.White);
-        _tolls.Add(new Rect2(middle - extents / 2, extents));
     }
 
     private void DrawStream(Vector2 from, Vector2 to, Color color, float width)
