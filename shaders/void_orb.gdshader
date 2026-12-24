@@ -8,7 +8,7 @@ uniform float pixels = 64.0;
 uniform float body_radius = 13.0;
 uniform float lash_length = 13.0;                          // how far tendrils reach past the body
 uniform vec2 drag = vec2(0.0);                             // where tendrils stream to; length 0..1.6
-uniform float trail = 15.0;                                // how far drag 1 carries their tips
+uniform float trail = 1.3;                                 // how much longer drag 1 makes them behind
 uniform float rage : hint_range(0.0, 1.0) = 0.0;           // 1 while dashing
 
 uniform vec3 void_black : source_color = vec3(0.02, 0.016, 0.035);
@@ -25,22 +25,24 @@ void fragment() {
 	vec2 p = void_pixel(UV, pixels);
 	float r = length(p);
 
-	// Movement bends the tendrils and nothing else: the further out from the body, the further the
-	// space they are drawn in is carried along the drag. The body itself never changes shape.
-	float out_far = smoothstep(body_radius - 2.0, body_radius + lash_length, r);
-	vec2 swept = p - drag * trail * out_far * out_far;
-	float swept_r = length(swept);
-	vec2 dir = swept / max(swept_r, 0.001);
+	vec2 dir = p / max(r, 0.001);
+
+	// Movement reaches the tendrils and nothing else: long and straight behind, short in front. The
+	// body itself never changes shape.
+	float pull = length(drag);
+	float behind = dot(dir, drag / max(pull, 0.001));          // 1 straight behind, -1 in front
+	float stretch = max(1.0 + pull * (behind > 0.0 ? behind * behind * trail : behind * 0.7), 0.15);
+	float past = max(r - body_radius, 0.0) / stretch;
 
 	// Tendrils: spikes of noise around the rim, sampled on a circle so there is no seam. They curl
-	// with distance.
-	vec2 curled = void_rotate(dir, swept_r * 0.055 - t * 1.1);
-	float spike = void_noise(curled * 3.2 + vec2(t * 0.9, -t * 0.7));
+	// with distance, less so when they are being pulled straight.
+	vec2 curled = void_rotate(dir, (body_radius + past) * 0.055 / (1.0 + pull) - t * 1.1);
+	float spike = void_noise(curled * (3.2 + pull * 1.6) + vec2(t * 0.9, -t * 0.7));
 	spike = pow(smoothstep(0.42, 0.95, spike), 1.4);
 	float reach = body_radius + (void_noise(dir * 2.0 + t * 1.7) - 0.5) * 4.0
-		+ spike * lash_length * (0.65 + 0.35 * min(length(drag), 1.0) + rage * 0.5);
+		+ spike * lash_length * stretch * (0.8 + rage * 0.35);
 
-	if (r > body_radius - 2.0 && swept_r > reach) discard;
+	if (r > reach) discard;
 
 	// The storm inside: noise fed through noise, wound tighter towards the middle.
 	vec2 q = void_rotate(p, 26.0 / (r + 5.0) + t * 1.6) * 0.13;
@@ -62,7 +64,7 @@ void fragment() {
 	}
 
 	// A black rim, like every sprite in the game.
-	if (swept_r > reach - 1.3 && r > body_radius - 2.0) col = void_black;
+	if (r > reach - 1.3) col = void_black;
 
 	// The eye: it never sits still.
 	vec2 jitter = floor((vec2(void_noise(vec2(t * 3.0, 1.0)), void_noise(vec2(4.0, t * 3.0))) - 0.5) * 5.0);

@@ -24,3 +24,4 @@ Size = 2.5
 Weakness = ExtResource("weak")
 Hint = "Armoured and shielded. Acid first. Smashes turrets unless wards lead it past."
 Armour = 0.85
+IsBoss = true

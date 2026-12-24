@@ -38,6 +38,9 @@ public partial class EnemyType : Resource
     /// <summary>The crystal that answers it, shown beside it in the coming wave.</summary>
     [Export] public ResourceData Weakness { get; set; }
 
+    /// <summary>Named as the boss in the coming wave.</summary>
+    [Export] public bool IsBoss { get; set; }
+
     /// <summary>One line on what makes it hard and what to do about it.</summary>
     [Export] public string Hint { get; set; } = "";
 

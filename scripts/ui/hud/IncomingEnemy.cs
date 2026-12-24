@@ -14,7 +14,7 @@ public partial class IncomingEnemy : PanelContainer
     public void Show(EnemyType type, int count)
     {
         Picture.Texture = type.Sprite;
-        Count.Text = $"\u00d7{count}";
+        Count.Text = (type.IsBoss ? "BOSS " : "") + $"\u00d7{count}";
         Weakness.Texture = type.Weakness?.HarvestableTexture;
         Weakness.Visible = type.Weakness != null;
         TooltipText = $"{type.DisplayName}\n{type.Hint}";
