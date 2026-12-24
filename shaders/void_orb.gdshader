@@ -7,8 +7,7 @@ shader_type canvas_item;
 uniform float pixels = 64.0;
 uniform float body_radius = 13.0;
 uniform float lash_length = 13.0;                          // how far tendrils reach past the body
-uniform vec2 drag = vec2(0.0);                             // where tendrils stream to; length 0..1.6
-uniform float trail = 1.3;                                 // how much longer drag 1 makes them behind
+uniform vec2 drag = vec2(0.0);                             // away from where it is going; length 0..1
 uniform float rage : hint_range(0.0, 1.0) = 0.0;           // 1 while dashing
 
 uniform vec3 void_black : source_color = vec3(0.02, 0.016, 0.035);
@@ -24,23 +23,16 @@ void fragment() {
 	float t = void_step_time(TIME, 14.0);
 	vec2 p = void_pixel(UV, pixels);
 	float r = length(p);
-
 	vec2 dir = p / max(r, 0.001);
 
-	// Movement reaches the tendrils and nothing else: long and straight behind, short in front. The
-	// body itself never changes shape.
-	float pull = length(drag);
-	float behind = dot(dir, drag / max(pull, 0.001));          // 1 straight behind, -1 in front
-	float stretch = max(1.0 + pull * (behind > 0.0 ? behind * behind * trail : behind * 0.7), 0.15);
-	float past = max(r - body_radius, 0.0) / stretch;
-
 	// Tendrils: spikes of noise around the rim, sampled on a circle so there is no seam. They curl
-	// with distance, less so when they are being pulled straight.
-	vec2 curled = void_rotate(dir, (body_radius + past) * 0.055 / (1.0 + pull) - t * 1.1);
-	float spike = void_noise(curled * (3.2 + pull * 1.6) + vec2(t * 0.9, -t * 0.7));
+	// with distance. Moving never makes one longer: those in front tuck in, the rest stay as they are.
+	vec2 curled = void_rotate(dir, r * 0.055 - t * 1.1);
+	float spike = void_noise(curled * 3.2 + vec2(t * 0.9, -t * 0.7));
 	spike = pow(smoothstep(0.42, 0.95, spike), 1.4);
+	float tucked = 1.0 - max(-dot(dir, drag), 0.0) * 0.8;
 	float reach = body_radius + (void_noise(dir * 2.0 + t * 1.7) - 0.5) * 4.0
-		+ spike * lash_length * stretch * (0.8 + rage * 0.35);
+		+ spike * lash_length * 0.65 * tucked;
 
 	if (r > reach) discard;
 
