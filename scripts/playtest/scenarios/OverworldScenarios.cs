@@ -28,7 +28,7 @@ public sealed class HuntersComeAndJoinTheWave : IScenario
 
     public async Task Run(Playtest play)
     {
-        await play.ClickButton(play.Run, "Two Fronts");
+        await play.StartRun();
         await play.Until(() => play.Overworld.HunterCount > 0, 10, "a hunter to appear");
         int queued = play.WaveSpawner.QueueSize;
         await play.Until(() => play.WaveSpawner.QueueSize != queued, 28, "the hunter to catch someone standing still");
@@ -99,7 +99,7 @@ public sealed class PocketCallsForHelp : IScenario
 
     public async Task Run(Playtest play)
     {
-        await play.ClickButton(play.Run, "Two Fronts");
+        await play.StartRun();
         for (int i = 0; i < 5; i++) play.SpawnEnemy(new Vector2(900 + i * 220, 700 + i * 200));
         await play.Seconds(0.5);
 

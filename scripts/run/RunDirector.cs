@@ -36,6 +36,16 @@ public partial class RunDirector : Node
     public RunPhase Phase { get; private set; } = RunPhase.Title;
     public RunVersion Version { get; private set; }
 
+    /// <summary>Picked on the title screen. Kept for the next run, which is a fresh scene.</summary>
+    public RunDifficulty Difficulty
+    {
+        get => Config.Difficulties[_difficulty ?? Config.UsualDifficulty];
+        set => _difficulty = Config.Difficulties.IndexOf(value);
+    }
+    private static int? _difficulty;
+
+    public WaveTuning Tuning => Config.TuningFor(Difficulty);
+
     /// <summary>The wave being counted down to, or the last one while clearing the final wave.</summary>
     public int Wave { get; private set; }
 
@@ -89,13 +99,14 @@ public partial class RunDirector : Node
     public void BeginWaves()
     {
         SetPhase(RunPhase.Playing);
+        Spawner.HeadStart = Difficulty.HeadStart;
         QueueWave(1);
     }
 
     private void Prepare(RunVersion version)
     {
         Version = version;
-        Spawner.WaveInterval = Config.WaveInterval;
+        Spawner.WaveInterval = Config.WaveInterval * Difficulty.Pace;
         Purse.Free = false;
         foreach (CrystalKind kind in System.Enum.GetValues<CrystalKind>()) Purse.Give(kind, Config.StartingCrystals);
     }
@@ -138,10 +149,10 @@ public partial class RunDirector : Node
     private void QueueWave(int wave)
     {
         Wave = wave;
-        Spawner.HpScale = (float)WavePlan.HpScale(wave, Config.Tuning);
-        Spawner.TurretDamageScale = (float)WavePlan.TurretDamageScale(wave, Config.Tuning);
+        Spawner.HpScale = (float)WavePlan.HpScale(wave, Tuning);
+        Spawner.TurretDamageScale = (float)WavePlan.TurretDamageScale(wave, Tuning);
 
-        foreach (WaveGroup group in WavePlan.Wave(wave, Config.Tuning))
+        foreach (WaveGroup group in WavePlan.Wave(wave, Tuning))
         {
             EnemyType type = Config.TypeFor(group.Role);
             for (int i = 0; i < group.Count; i++) Spawner.Enqueue(type);

@@ -19,8 +19,8 @@ public abstract class BotRun : IScenario
 
     public async Task Run(Playtest play)
     {
-        play.HandSpeed = 0.25;
-        await play.ClickButton(play.Run, "Two Fronts");
+        play.HandSpeed = Plan.HandSpeed;
+        await play.StartRun(Plan.Difficulty);
         Bot bot = new(play, Plan);
         _ = Photograph(play);
         await bot.PlayUntil(() => play.Run.Wave > play.Run.Config.FinalWave);
@@ -86,6 +86,20 @@ public sealed class BotNoWards : BotRun { protected override BotPlan Plan { get;
 
 /// <summary>Lays as many wards as the one that should win, but in the wrong place.</summary>
 public sealed class BotBadWards : BotRun { protected override BotPlan Plan { get; } = new("bad wards", Plans.Badly, Plans.Combined); }
+
+/// <summary>
+/// Plays like someone new: slow hands, long thinks, two colours, and wards in the wrong place. Easy is
+/// for them; hard is not.
+/// </summary>
+public abstract class BotNewcomer(string difficulty) : BotRun
+{
+    protected override BotPlan Plan { get; } = new($"newcomer, {difficulty}", Plans.Badly, "SSCCSS", "RRRRRR")
+        { Difficulty = difficulty, HandSpeed = 0.7, Dawdles = 8 };
+}
+
+public sealed class BotNewcomerEasy() : BotNewcomer("Easy");
+public sealed class BotNewcomerMedium() : BotNewcomer("Medium");
+public sealed class BotNewcomerHard() : BotNewcomer("Hard");
 
 /// <summary>One ward beside the core.</summary>
 public sealed class BotOneWard : BotRun { protected override BotPlan Plan { get; } = new("one ward", [new Vector2(345, 0)], Plans.Combined); }

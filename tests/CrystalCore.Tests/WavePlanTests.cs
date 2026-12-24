@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using towerdefensegame.scripts.run.core;
@@ -47,6 +48,19 @@ public class WavePlanTests
         }
         for (int wave = 2; wave <= 100; wave++)
             Assert.True(WavePlan.HpScale(wave, Tuning) > WavePlan.HpScale(wave - 1, Tuning));
+    }
+
+    [Fact]
+    public void AnEasierRunSendsFewerAndWeakerButStillEveryKind()
+    {
+        WaveTuning easier = Tuning with { Numbers = 0.6, Health = 0.7 };
+        for (int wave = 1; wave <= Tuning.FinalWave; wave++)
+        {
+            IReadOnlyList<WaveGroup> hard = WavePlan.Wave(wave, Tuning), easy = WavePlan.Wave(wave, easier);
+            Assert.Equal(hard.Select(g => g.Role), easy.Select(g => g.Role));
+            Assert.True(easy.Sum(g => g.Count) <= hard.Sum(g => g.Count));
+            Assert.True(WavePlan.HpScale(wave, easier) < WavePlan.HpScale(wave, Tuning));
+        }
     }
 
     [Fact]

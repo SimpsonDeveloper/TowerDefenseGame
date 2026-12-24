@@ -20,7 +20,7 @@ public sealed class RunIsLostAndRestarted : IScenario
         play.Check(play.Run.Phase == RunDirector.RunPhase.Title, "the game opens on the title");
         await play.Shot("title");
 
-        await play.ClickButton(play.Run, "Two Fronts");
+        await play.StartRun();
         play.Check(play.Run.Phase == RunDirector.RunPhase.Playing, "picking a version starts a run");
         await play.Until(() => play.Run.Wave >= 3, 90, "the third wave to be on its way");
         play.Check(play.Enemies.Count > 0, "the first waves are in the pocket");
@@ -48,7 +48,7 @@ public sealed class RunIsWonThenEndless : IScenario
     {
         play.Run.Config.FinalWave = 2;
         play.Run.Config.WaveInterval = 3;
-        await play.ClickButton(play.Run, "Two Fronts");
+        await play.StartRun();
 
         await play.Until(() => play.Run.Wave == 2 && play.WaveSpawner.QueueSize == 0, 30, "the final wave to fire");
         play.Check(play.Run.Phase == RunDirector.RunPhase.Playing, "the run is not won while the wave lives");
@@ -74,7 +74,7 @@ public sealed class CrystalsCostWhatYouHarvest : IScenario
 
     public async Task Run(Playtest play)
     {
-        await play.ClickButton(play.Run, "Two Fronts");
+        await play.StartRun();
         int start = play.Purse.Total;
         play.Check(start > 0, $"a run starts with some crystals ({start})");
 
@@ -120,7 +120,7 @@ public sealed class LongWardsCostMore : IScenario
 
     public async Task Run(Playtest play)
     {
-        await play.ClickButton(play.Run, "Two Fronts");
+        await play.StartRun();
         await play.EnterPocket();
         await play.Seconds(0.5);
         Vector2 core = play.Core.GlobalPosition;
@@ -144,5 +144,26 @@ public sealed class LongWardsCostMore : IScenario
         play.Check(play.Wards.Wards.Count == wards + 1, $"the {name} ward is laid");
         play.Check(before - play.Purse.Total == shown, $"it took the {shown} it said it would");
         return shown;
+    }
+}
+
+/// <summary>An easier run gives more time, and the choice is still there for the next one.</summary>
+public sealed class DifficultyGivesMoreTime : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        await play.StartRun("Easy");
+        play.Check(play.WaveSpawner.SecondsRemaining > 115, $"easy gives two minutes before the first wave ({play.WaveSpawner.SecondsRemaining:0}s)");
+        await play.Until(() => play.Run.Wave == 2, 130, "the first wave");
+        play.Check(play.WaveSpawner.SecondsRemaining is > 55 and < 61, $"and a minute after that ({play.WaveSpawner.SecondsRemaining:0}s)");
+
+        play.Core.Health.TakeDamage(play.Core.Health.Hp);
+        await play.Frames(3);
+        await play.ClickButton(play.Run, "New run");
+        await play.FollowRestart();
+        play.Check(play.Run.Difficulty.DisplayName == "Easy", "a new run starts from the last choice");
+        await play.Shot("title");
     }
 }

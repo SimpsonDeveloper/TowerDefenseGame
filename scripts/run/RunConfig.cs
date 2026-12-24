@@ -11,6 +11,11 @@ public partial class RunConfig : Resource
 {
     [Export] public Array<RunVersion> Versions { get; set; } = new();
 
+    /// <summary>Easiest first.</summary>
+    [Export] public Array<RunDifficulty> Difficulties { get; set; } = new();
+    /// <summary>The one picked when the game opens.</summary>
+    [Export] public int UsualDifficulty { get; set; } = 1;
+
     /// <summary>How many of each crystal the player starts with.</summary>
     [Export] public int StartingCrystals { get; set; } = 3;
 
@@ -24,10 +29,11 @@ public partial class RunConfig : Resource
     [ExportGroup("Waves")]
     /// <summary>Clear this wave to win.</summary>
     [Export] public int FinalWave { get; set; } = 20;
-    /// <summary>Seconds between waves.</summary>
+    /// <summary>Seconds between waves on hard.</summary>
     [Export] public float WaveInterval { get; set; } = 30f;
 
-    public WaveTuning Tuning => new(FinalWave: FinalWave);
+    public WaveTuning TuningFor(RunDifficulty difficulty) => new(FinalWave: FinalWave,
+        MostTurretDamage: difficulty.MostTurretDamage, Numbers: difficulty.Numbers, Health: difficulty.Health);
 
     public EnemyType TypeFor(WaveRole role) => role switch
     {

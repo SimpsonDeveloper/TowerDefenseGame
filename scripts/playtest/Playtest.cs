@@ -359,6 +359,13 @@ public partial class Playtest : Node
         await ClickScreen(button.GetGlobalRect().GetCenter());
     }
 
+    /// <summary>From the title screen into a run.</summary>
+    public async Task StartRun(string difficulty = "Hard")
+    {
+        await ClickButton(Run, difficulty);
+        await ClickButton(Run, "Two Fronts");
+    }
+
     /// <summary>Click a point in the pocket world, scrolling there if it is off screen.</summary>
     public async Task ClickWorld(Vector2 world, MouseButton button = MouseButton.Left)
     {

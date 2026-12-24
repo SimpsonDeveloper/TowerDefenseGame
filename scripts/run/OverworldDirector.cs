@@ -164,7 +164,7 @@ public partial class OverworldDirector : Node
         if (FindGround(NearestSpawn, FarthestSpawn, _ => true) is not { } position) return;
 
         // Who comes for you is drawn from what the current wave is made of.
-        IReadOnlyList<WaveGroup> groups = WavePlan.Wave(Run.Wave, Run.Config.Tuning);
+        IReadOnlyList<WaveGroup> groups = WavePlan.Wave(Run.Wave, Run.Tuning);
         WaveGroup[] roles = groups.Where(g => g.Role != WaveRole.Boss).ToArray();
         EnemyType type = Run.Config.TypeFor(roles[_rng.RandiRange(0, roles.Length - 1)].Role);
 
@@ -174,7 +174,7 @@ public partial class OverworldDirector : Node
         hunter.Position = position;
         World.AddChild(hunter);
         _hunters.Add(hunter);
-        _untilHunter = HunterRest;
+        _untilHunter = HunterRest * Run.Difficulty.Pace;
     }
 
     /// <summary>Ground in a ring around the player that they can walk to, and that will do.</summary>

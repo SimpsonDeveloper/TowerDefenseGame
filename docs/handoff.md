@@ -37,9 +37,12 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
-- **How often a good player should win.** Bots, 2026-12-23, crystals permanent: a well-placed trail won 13 of
+- **How often a good player should win.** Bots on hard, 2026-12-23, crystals permanent: a well-placed trail won 13 of
   16, as many wards in among the turrets 5 of 16, no wards 1 of 16, and those skipping exploring, crystals
   or variety 0 of 8. The dial is `WaveTuning.MostTurretDamage`.
+- **Difficulty levels** are `RunDifficulty` resources in `run_config.tres`. A bot playing like a beginner
+  (`BotNewcomer…`: slow, two colours, wards badly placed) falls on wave 3 to 4 on hard, 5 to 7 on medium
+  and 10 to 14 on easy. The user fell on wave 4 on hard.
 - **The best place for a trail** is the band where turrets shoot (512px from their middle) but do not pull
   enemies in yet (about 365px). `Plans.Well` is an arc there.
 - **What loses a good run.** Waves are the same every game, so it comes down to having the right colours in

@@ -80,6 +80,7 @@ public partial class RunLog : Node
         _file.StoreLine(JsonSerializer.Serialize(new
         {
             what,
+            difficulty = Run.Difficulty.DisplayName,
             wave = Run.Wave,
             seconds = Math.Round(Run.Elapsed),
             core = Math.Round(Run.Core.Health.Hp / Run.Core.Health.MaxHp, 3),

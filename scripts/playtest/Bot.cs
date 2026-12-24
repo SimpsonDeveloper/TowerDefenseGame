@@ -18,6 +18,14 @@ public sealed record BotPlan(string Name, Vector2[] Trail, params string[] Latti
     /// <summary>How far from where it started it will go for a crystal.</summary>
     public float Roams { get; init; } = float.MaxValue;
 
+    public string Difficulty { get; init; } = "Hard";
+
+    /// <summary>Seconds to move the mouse to something.</summary>
+    public double HandSpeed { get; init; } = 0.25;
+
+    /// <summary>Seconds it stands thinking on every trip.</summary>
+    public double Dawdles { get; init; }
+
     /// <summary>Slots in filling order, matching the letters of a lattice. A row opens with each charge.</summary>
     public static readonly (int Row, int Col)[] Order =
         { (0, 0), (0, 1), (1, 1), (0, 2), (1, 2), (2, 2), (2, 1), (3, 1), (3, 2), (4, 2) };
@@ -54,6 +62,9 @@ public sealed class Bot
         while (!done() && _play.Run.IsRunning)
         {
             await Gather(done);
+            _play.Steer(Vector2.Zero);
+            double thinks = _play.GameTime + _plan.Dawdles;
+            while (_play.GameTime < thinks && _play.Run.IsRunning) await _play.Frames(1);
             if (done() || !_play.Run.IsRunning) break;
             await Spend();
         }

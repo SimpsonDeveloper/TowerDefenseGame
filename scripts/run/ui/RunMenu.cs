@@ -14,6 +14,7 @@ public partial class RunMenu : CanvasLayer
     [ExportGroup("Parts")]
     [Export] public Control Title { get; set; }
     [Export] public Container VersionList { get; set; }
+    [Export] public Container DifficultyList { get; set; }
     [Export] public Button Tutorial { get; set; }
     [Export] public Button Sandbox { get; set; }
     [Export] public Control Ended { get; set; }
@@ -25,6 +26,19 @@ public partial class RunMenu : CanvasLayer
     public override void _Ready()
     {
         Layer = UiLayer.RunMenu;
+
+        ButtonGroup levels = new();
+        foreach (RunDifficulty difficulty in Director.Config.Difficulties)
+        {
+            RunDifficulty captured = difficulty;
+            Button button = new()
+            {
+                Text = difficulty.DisplayName, ToggleMode = true, ButtonGroup = levels, FocusMode = Control.FocusModeEnum.None,
+                ButtonPressed = difficulty == Director.Difficulty, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            };
+            button.Pressed += () => Director.Difficulty = captured;
+            DifficultyList.AddChild(button);
+        }
 
         foreach (RunVersion version in Director.Config.Versions)
         {
@@ -63,7 +77,7 @@ public partial class RunMenu : CanvasLayer
         int minutes = (int)Director.Elapsed / 60;
         int seconds = (int)Director.Elapsed % 60;
         Headline.Text = won ? "The core holds" : "The core has fallen";
-        Summary.Text = $"{Director.Version?.DisplayName}\nWave {Director.Wave}\n{minutes}:{seconds:00}";
+        Summary.Text = $"{Director.Version?.DisplayName}, {Director.Difficulty.DisplayName}\nWave {Director.Wave}\n{minutes}:{seconds:00}";
         Continue.Visible = won;
     }
 }

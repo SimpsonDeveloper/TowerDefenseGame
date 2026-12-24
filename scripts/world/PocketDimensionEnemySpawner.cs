@@ -97,7 +97,11 @@ public partial class PocketDimensionEnemySpawner : Node2D
     public IReadOnlyList<EnemyType> Queued => _queue;
     public bool IsTimerActive => _timerActive;
     public float SecondsRemaining => _timerActive ? Mathf.Max(0f, _timer) : 0f;
-    public float WaveIntervalSeconds => WaveInterval;
+    /// <summary>How long the countdown now running was to begin with.</summary>
+    public float WaveIntervalSeconds { get; private set; }
+
+    /// <summary>Extra seconds on the next countdown to start, and only that one.</summary>
+    public float HeadStart { get; set; }
 
     public override void _Ready()
     {
@@ -122,7 +126,8 @@ public partial class PocketDimensionEnemySpawner : Node2D
 
         if (!_timerActive)
         {
-            _timer = WaveInterval;
+            _timer = WaveIntervalSeconds = WaveInterval + HeadStart;
+            HeadStart = 0;
             _timerActive = true;
             EmitSignal(SignalName.TimerStarted);
         }

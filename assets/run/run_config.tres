@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RunConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="RunConfig" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/run/RunConfig.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/run/RunVersion.cs" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://assets/enemies/chonky_enemy.tres" id="4"]
 [ext_resource type="Resource" path="res://assets/enemies/grasper_enemy.tres" id="5"]
 [ext_resource type="Resource" path="res://assets/enemies/titan_enemy.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/run/RunDifficulty.cs" id="7"]
 
 [sub_resource type="Resource" id="two_fronts"]
 script = ExtResource("2")
@@ -15,9 +16,38 @@ Clock = 0
 Crystals = 0
 Threat = 0
 
+[sub_resource type="Resource" id="easy"]
+script = ExtResource("7")
+DisplayName = "Easy"
+Pace = 2.0
+HeadStart = 60.0
+Numbers = 0.6
+Health = 0.7
+MostTurretDamage = 2.0
+
+[sub_resource type="Resource" id="medium"]
+script = ExtResource("7")
+DisplayName = "Medium"
+Pace = 1.5
+HeadStart = 30.0
+Numbers = 0.8
+Health = 0.85
+MostTurretDamage = 3.0
+
+[sub_resource type="Resource" id="hard"]
+script = ExtResource("7")
+DisplayName = "Hard"
+Pace = 1.0
+HeadStart = 0.0
+Numbers = 1.0
+Health = 1.0
+MostTurretDamage = 4.0
+
 [resource]
 script = ExtResource("1")
 Versions = Array[ExtResource("2")]([SubResource("two_fronts")])
+Difficulties = Array[ExtResource("7")]([SubResource("easy"), SubResource("medium"), SubResource("hard")])
+UsualDifficulty = 1
 Swarm = ExtResource("3")
 Line = ExtResource("4")
 Brute = ExtResource("5")

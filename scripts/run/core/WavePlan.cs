@@ -22,7 +22,8 @@ public sealed record WaveTuning(
     double SwarmCost = 1, double LineCost = 2.5, double BruteCost = 5,
     int BossEvery = 10,
     double HpGrowth = 1.055,
-    double TurretDamagePerWave = 0.2, double MostTurretDamage = 4);
+    double TurretDamagePerWave = 0.2, double MostTurretDamage = 4,
+    double Numbers = 1, double Health = 1);
 
 /// <summary>What arrives on each wave. Waves count from 1. Pure, so it can be tested and simulated.</summary>
 public static class WavePlan
@@ -43,7 +44,7 @@ public static class WavePlan
     public static IReadOnlyList<WaveGroup> Wave(int wave, WaveTuning tuning)
     {
         WaveTheme theme = Theme(wave, tuning);
-        double budget = tuning.BudgetStart + tuning.BudgetPerWave * (wave - 1);
+        double budget = tuning.Numbers * (tuning.BudgetStart + tuning.BudgetPerWave * (wave - 1));
         bool opening = wave <= Opening.Length;
 
         (double swarm, double line, double brute) = theme switch
@@ -66,7 +67,7 @@ public static class WavePlan
         wave == tuning.FinalWave || wave % tuning.BossEvery == 0;
 
     /// <summary>Enemy HP and shield multiplier on a wave.</summary>
-    public static double HpScale(int wave, WaveTuning tuning) => Math.Pow(tuning.HpGrowth, wave - 1);
+    public static double HpScale(int wave, WaveTuning tuning) => tuning.Health * Math.Pow(tuning.HpGrowth, wave - 1);
 
     /// <summary>
     /// Damage multiplier against turrets. Only enemies the trail did not catch ever hit one, so this is
