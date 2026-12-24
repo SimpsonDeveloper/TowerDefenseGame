@@ -29,6 +29,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# A balance check never grows past this many games: more bots means fewer maps each.
+$mostGames = 12
+
 # One question each: the bot that should win, and the ones that show whether this change broke the point of it.
 $bots = @{
     exploring  = 'BotAllThree', 'BotStaysHome'
@@ -41,7 +44,7 @@ $bots = @{
 if ($Balance) {
     $Scenario = $bots[$Balance]
     $SkipUnit = $true
-    if (-not $PSBoundParameters.ContainsKey('Seed')) { $Seed = '1-4' }
+    if (-not $PSBoundParameters.ContainsKey('Seed')) { $Seed = "1-$([Math]::Min(4, [Math]::Floor($mostGames / $Scenario.Count)))" }
     if (-not $PSBoundParameters.ContainsKey('Parallel')) { $Parallel = 8 }
 }
 
@@ -58,6 +61,10 @@ if (-not $Watch) {
 $seeds = @($Seed | ForEach-Object { $_ -split ',' } | ForEach-Object {
     if ($_ -match '^(\d+)-(\d+)$') { [int]$Matches[1]..[int]$Matches[2] } else { [int]$_ }
 })
+if ($Balance -and $Scenario.Count * $seeds.Count -gt $mostGames) {
+    Write-Output "-Balance $Balance on $($seeds.Count) maps is $($Scenario.Count * $seeds.Count) games; the most is $mostGames."
+    exit 1
+}
 $root = Split-Path $PSScriptRoot -Parent
 $out  = Join-Path $root '.godot\playtest'
 New-Item -ItemType Directory -Force $out | Out-Null

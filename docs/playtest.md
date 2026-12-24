@@ -55,7 +55,9 @@ powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -Balance wards
 | `difficulty` | waves, enemies, difficulty levels | `BotAllThree`, the three `BotNewcomer…` | win; the beginner gets further the easier it is |
 | `round` | nothing new: once, before the user plays | the winner and one bot per neglect | win, lose, lose, lose |
 
-Four maps each. Add maps (`-Seed 5-8`) only when the answer is too close to call. The other bots
+Never more than 12 games: four maps each, or three when four bots play. The harness refuses more. This does
+not grow with the game: a new bot replaces an old one. If the answer is too close to call, play other maps
+(`-Seed 5-8`). The other bots
 (`BotBadWards`, `BotOneWard`, `BotNoCrystals`, `BotEndless`) settle single questions and run by name.
 
 It ends with a line per bot: how many it won and the wave each game ended on. Each game's own log
