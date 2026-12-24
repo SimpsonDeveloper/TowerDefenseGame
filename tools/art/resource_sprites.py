@@ -154,23 +154,23 @@ def stacked(size, parts):
     return img
 
 
-def pebbles(cx, cy, spread, count, seed, size):
-    """A heap of stones, drawn as one part so the line goes round the heap and not between them."""
+def pebbles(cx, floor, spread, count, seed, size):
+    """A heap of stones on level ground, biggest in the middle. One part, so the line goes round the heap."""
     rng = random.Random(seed)
     stones = []
     for i in range(count):
         u = 2 * i / (count - 1) - 1
-        stones.append(rock(cx + spread * u + rng.uniform(-1, 1), cy + rng.uniform(-1.2, 1.2) + abs(u),
-                           rng.uniform(3.6, 5.4) * size, rng.uniform(2.8, 3.8) * size, seed + i, STONE, planes=10))
+        height = (4.6 - 1.3 * abs(u)) * size * rng.uniform(.92, 1.08)
+        stones.append((abs(u), rock(cx + spread * u, floor - .76 * height, height * 1.35, height, seed + i, STONE, planes=10)))
 
     def draw(img):
-        for stone in stones: stone(img)
+        for _, stone in sorted(stones, key=lambda s: -s[0]): stone(img)   # the middle one in front
     return draw
 
 
 def crystal(colours):
     return stacked((38, 46), [shard(23, 40, 32, 8, 9, colours, 4), shard(16, 41, 14, 2, 12, colours, 1),
-                              shard(12, 41, 3, 24, 7, colours, 7), pebbles(18, 41, 11, 5, 40, .85)])
+                              shard(12, 41, 3, 24, 7, colours, 7), pebbles(18.5, 44, 11.5, 5, 40, 1.)])
 
 
 def hull(img):
