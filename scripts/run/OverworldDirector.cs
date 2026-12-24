@@ -234,11 +234,13 @@ public partial class OverworldDirector : Node
     {
         const int Attempts = 60;
 
-        for (int i = 0; i < Attempts; i++)
+        // Only the ring: picking from everywhere hardly ever hit a narrow one.
+        List<Vector2> ring = _ground.Cells.Select(TerrainSurvey.CentreOf)
+            .Where(at => at.DistanceTo(_player.GlobalPosition) is float away && away >= nearest && away <= farthest).ToList();
+        for (int i = 0; i < Attempts && ring.Count > 0; i++)
         {
-            Vector2 at = TerrainSurvey.CentreOf(_ground.Cells[_rng.RandiRange(0, _ground.Cells.Count - 1)]);
-            float distance = at.DistanceTo(_player.GlobalPosition);
-            if (distance >= nearest && distance <= farthest && willDo(at)) return at;
+            Vector2 at = ring[_rng.RandiRange(0, ring.Count - 1)];
+            if (willDo(at)) return at;
         }
         return null;
     }

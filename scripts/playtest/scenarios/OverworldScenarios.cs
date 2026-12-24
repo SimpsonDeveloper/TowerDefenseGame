@@ -150,6 +150,8 @@ public sealed class CrystalsGrowInPatches : IScenario
 {
     public async Task Run(Playtest play)
     {
+        float first = play.Overworld.CrystalsByDistance[0].GlobalPosition.DistanceTo(play.Player.GlobalPosition);
+        play.Check(first < 560, $"the first crystal is in view ({first:0}px)");
         ResourcePatch[] Crystals() => play.Overworld.Patches.Where(p => !play.Overworld.IsOre(p)).ToArray();
         await play.Until(() => Crystals().Length >= 6, 15, "patches to grow");
         await play.Seconds(1);
