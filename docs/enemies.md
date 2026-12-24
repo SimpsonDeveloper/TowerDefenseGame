@@ -6,7 +6,7 @@ A run takes smart exploration, smart crystals and well-placed wards. Enemies are
 
 | Enemy | Role | What makes it hard | Answer |
 |---|---|---|---|
-| Skitter | Swarm | Fast, in packs | Sapphire: frost slows them |
+| Skitter | Swarm | Fast, in packs; swarms turrets from 1200px | Sapphire: frost slows them |
 | Chonky | Line | A shield in front of its health; turns on turrets from 450px | Citrine: lightning switches the shield off |
 | Grasper | Brute | Armour turns away 95% of damage; goes for turrets from 650px | Emerald: any acid on it opens the armour |
 | Titan | Boss, waves 10 and 20 | 85% armour, a shield, and it goes for turrets from 900px | Emerald first |
@@ -18,7 +18,7 @@ Numbers live in `assets/enemies/*.tres`. The coming-wave panel shows each kind's
 
 - **Crystals:** each kind has a different answer, so one build does not carry a run.
 - **Exploration:** the answers need different colours, and colours grow in separate patches.
-- **Wards:** heavy enemies smash turrets. Led by wards, they walk past without touching them.
+- **Wards:** every kind goes for turrets near it. Led by wards, they walk past without touching them.
 
 ## Armour
 

@@ -80,3 +80,46 @@ public sealed class WardsProtectTurrets : IScenario
         await play.Shot("free");
     }
 }
+
+/// <summary>
+/// Past the last ward an enemy goes on to the core, whatever its range for turrets. A range of 0 was
+/// once read as no limit, so every Skitter turned back there and walked to the nearest turret.
+/// </summary>
+public sealed class LedEnemiesGoToTheCore : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.EnterPocket();
+        await play.Press(Key.Key2);
+        await play.ClickWorld(new Vector2(1260, 1100));
+        play.Check(play.Turrets.Count == 1, "a turret stands on the map");
+        play.Turrets[0].Health.MaxHp = 1e6;
+
+        EnemyType never = (EnemyType)play.Run.Config.Swarm.Duplicate();
+        never.AggroRadius = 0;
+        await ReachesTheCore(play, never, "with a range of 0 and no wards");
+
+        await play.Press(Key.Key4);
+        await play.ClickWorld(new Vector2(1100, 600));
+        await play.ClickWorld(new Vector2(1100, 1500));
+        await ReachesTheCore(play, never, "with a range of 0, led by wards");
+        await ReachesTheCore(play, play.Run.Config.Swarm, "led by wards");
+    }
+
+    private static async Task ReachesTheCore(Playtest play, EnemyType type, string how)
+    {
+        EnemyNavController skitter = play.SpawnEnemy(new Vector2(1100, 1700), type);
+        play.Part<HealthComponent>(skitter).MaxHp = 1e6;
+        play.Part<EnemyStateComponent>(skitter).State.DealMindDamage(1e9);   // or it may see through the route
+        bool hunted = false;
+        double before = play.Core.Health.Hp;
+        await play.Until(() =>
+        {
+            hunted |= skitter.Target != null && GodotObject.IsInstanceValid(skitter.Target) && skitter.Target.IsInGroup("Towers");
+            return play.Core.Health.Hp < before;
+        }, 40, $"a skitter to hit the core {how}");
+        play.Check(!hunted, $"{how}, it never went for the turret");
+        skitter.QueueFree();
+        await play.Frames(4);
+    }
+}

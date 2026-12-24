@@ -305,7 +305,10 @@ public partial class EnemyStructureTargeter : EnemyTargeter
         // it, so it stays inside the radius until the structure falls, and only then does the
         // objective come back. No aggro timer, no oscillation at the edge of the circle.
         // The objective stays on the list behind them, for when none of them can be reached.
-        List<ApproachCandidate> candidates = Nearby(AggroGroup, enemyPos, viewport, AggroRadius);
+        // Believing the route means walking past.
+        List<ApproachCandidate> candidates = AggroRadius > 0 && !Railroaded
+            ? Nearby(AggroGroup, enemyPos, viewport, AggroRadius)
+            : [];
         candidates.AddRange(Nearby(TargetGroup, enemyPos, viewport, 0f));
 
         // The mesh ends exactly AgentRadius from a structure, so without slack rounding decides
@@ -325,7 +328,6 @@ public partial class EnemyStructureTargeter : EnemyTargeter
         List<ApproachCandidate> found = [];
 
         if (string.IsNullOrEmpty(group)) return found;
-        if (radius > 0 && Railroaded) return found;   // believing the route means walking past
 
         float radiusSquared = radius * radius;
 

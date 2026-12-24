@@ -202,7 +202,7 @@ Three states, and which one an enemy is in is the whole rule:
 
 | State | Behaviour toward turrets |
 |---|---|
-| **Free** — no route laid for it | breaks off to kill any turret whose edge comes inside `AggroRadius` |
+| **Free** — no route laid for it | breaks off to kill any turret whose edge comes inside `AggroRadius`; 0 never does |
 | **Railroaded** — walking a route it believes in | walks straight past and never hits one (`EnemyTargeter.StrikesOnly`) |
 | **Deviating** — broke the illusion | free again; a turret beside it becomes the objective |
 
@@ -272,7 +272,7 @@ The rules, each answering one of the questions this section used to leave open:
   ward is unreachable is terrain — an island the enemy cannot get to. Walking at it forever would
   stall the wave, so it moves on inward.
 
-**Deviating.** Once a second, a railroaded enemy that is not frozen rolls `Deviation.Chance`: 5% with
+**Deviating.** Once a second, a railroaded enemy that is not frozen rolls `Deviation.Chance`: 2.5% with
 its Mind whole, falling in a straight line to nothing at Mind 0.
 
 A ward is reached inside one tile of its centre. Tighter, and a crowd jostling round one ward could
