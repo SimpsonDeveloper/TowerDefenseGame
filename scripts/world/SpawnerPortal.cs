@@ -60,7 +60,7 @@ public partial class SpawnerPortal : MeshInstance2D
     public void Flare() => _flare = 1f;
 
     /// <summary>
-    /// Close the portal: stop emitting motes, ease the glow to dark, and free
+    /// Close the portal: ease it shut, and free
     /// the node after <paramref name="fadeSeconds"/>. The shader fade is driven
     /// by <see cref="Responsiveness"/> via the IdleIntensity target reaching 0.
     /// </summary>
@@ -68,8 +68,6 @@ public partial class SpawnerPortal : MeshInstance2D
     {
         IdleIntensity = 0f;
         _flare = 0f;
-        if (GetNodeOrNull<GpuParticles2D>("Motes") is { } motes)
-            motes.Emitting = false;
         GetTree().CreateTimer(fadeSeconds).Timeout += QueueFree;
     }
 }

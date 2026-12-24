@@ -1,67 +1,55 @@
 shader_type canvas_item;
 
-// A swirly, pulsing black/white portal drawn procedurally — no texture needed.
-// Designed for a MeshInstance2D + QuadMesh (UVs 0..1, centered). The dark
-// interior is opaque (reads as a hole), white spiral arms wind into it, and a
-// bright ring marks the "event horizon". `intensity` is driven from script so
-// the portal can fade in and flare when a wave fires.
+// Where a wave comes through: a hole torn in the ground, not a drawn circle. Shares its look with
+// the player orb. `intensity` opens it (0 shut, 1 idle, above 1 flaring) and is set from script.
 
-// --- Shape ---
-uniform float radius : hint_range(0.1, 1.0) = 0.95;        // outer edge, in UV-half units (1.0 = quad edge)
-uniform float edge_softness : hint_range(0.001, 0.5) = 0.18;
-uniform float core_size : hint_range(0.0, 0.6) = 0.16;     // radius of the dark central sink
-uniform float core_softness : hint_range(0.001, 0.5) = 0.1;
+#include "res://shaders/void_noise.gdshaderinc"
 
-// --- Spiral ---
-uniform float arm_count : hint_range(1.0, 12.0) = 5.0;
-uniform float twist : hint_range(0.0, 12.0) = 5.0;         // log-spiral tightness (how hard arms curl in)
-uniform float swirl_speed : hint_range(-3.0, 3.0) = 0.8;   // rotations per second (negative = reverse)
-uniform float contrast : hint_range(1.0, 12.0) = 3.5;      // black<->white crispness of the arms
+uniform float pixels = 96.0;
+uniform float radius = 30.0;
+uniform float tear = 15.0;                                 // how ragged the edge is
+uniform float intensity : hint_range(0.0, 2.0) = 1.0;
+uniform float time_offset = 0.0;                           // so portals do not move in step
 
-// --- Pulse ---
-uniform float pulse_speed : hint_range(0.0, 6.0) = 1.6;
-uniform float pulse_depth : hint_range(0.0, 1.0) = 0.3;    // how much the brightness "breathes"
-
-// --- Look ---
-uniform vec3 bright_color : source_color = vec3(1.0);
-uniform vec3 dark_color : source_color = vec3(0.0);
-uniform float intensity : hint_range(0.0, 2.0) = 1.0;      // overall energy; <=0 hides the portal
-uniform float time_offset = 0.0;                            // per-instance phase so portals don't sync
+uniform vec3 abyss : source_color = vec3(0.02, 0.012, 0.035);
+uniform vec3 deep : source_color = vec3(0.129, 0.047, 0.2);
+uniform vec3 murk : source_color = vec3(0.263, 0.102, 0.49);
+uniform vec3 rim_dark : source_color = vec3(0.545, 0.059, 0.024);
+uniform vec3 rim : source_color = vec3(0.93, 0.07, 0.0);
+uniform vec3 rim_hot : source_color = vec3(1.0, 0.79, 0.77);
 
 void fragment() {
-	vec2 p = (UV - vec2(0.5)) * 2.0;   // -1..1 across the quad
+	float t = void_step_time(TIME + time_offset, 12.0);
+	vec2 p = void_pixel(UV, pixels);
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float t = TIME + time_offset;
+	vec2 dir = p / max(r, 0.001);
 
-	// Logarithmic spiral: arms curl toward the center and rotate over time.
-	float rr = max(r, 0.04);           // clamp away from the log singularity at r=0
-	float spiral = sin(arm_count * a + twist * log(rr) - swirl_speed * t * 6.28318);
+	// The edge: wide bites that drift slowly, and claws that snap in and out over them.
+	float bite = void_noise(dir * 1.7 + vec2(t * 0.25, time_offset)) - 0.5;
+	float claw = pow(void_noise(void_rotate(dir, r * 0.03) * 5.0 - t * 0.6), 3.0);
+	float open = min(intensity, 1.0);
+	float edge = (radius + bite * tear + claw * tear * (0.8 + intensity * 0.5)) * open
+		+ max(intensity - 1.0, 0.0) * 6.0;
+	float depth = edge - r;
 
-	// A fainter counter-rotating set of arms interleaves for depth.
-	float spiral_b = sin(arm_count * a - twist * 1.7 * log(rr) + swirl_speed * 0.6 * t * 6.28318);
+	if (depth < 0.0) {
+		// Sparks torn off the edge.
+		float spark = void_hash(p + floor(t * 6.0));
+		if (depth < -9.0 * open || spark < 0.985) discard;
+		COLOR = vec4(rim, 1.0);
+	} else {
+		// Things turning in the dark, faster the deeper they are.
+		vec2 q = void_rotate(p, 40.0 / (r + 6.0) - t * 1.3) * 0.085;
+		float murkiness = void_fbm(q + void_fbm(q * 1.5 + t * 0.3) * 2.0);
+		vec3 col = abyss;
+		if (murkiness > 0.50 && r > 6.0) col = deep;
+		if (murkiness > 0.62 && r > 9.0) col = murk;
 
-	// Crisp black/white separation via gamma on the 0..1 band.
-	float band = pow(0.5 + 0.5 * spiral, contrast);
-	float band_b = pow(0.5 + 0.5 * spiral_b, contrast) * 0.6;
-	band = max(band, band_b);
-
-	// Pulse — the whole thing breathes in brightness.
-	float pulse = 1.0 - pulse_depth * (0.5 + 0.5 * sin(t * pulse_speed * 6.28318));
-
-	// Carve out the dark central sink; arms fade as they reach it.
-	float core_mask = smoothstep(core_size, core_size + core_softness, r);
-	band *= core_mask;
-
-	// Bright ring right at the event horizon (Gaussian falloff).
-	float ring = exp(-pow((r - core_size) / 0.05, 2.0));
-
-	float lum = clamp(band + ring, 0.0, 1.0) * pulse;
-	vec3 col = mix(dark_color, bright_color, lum);
-
-	// Circular outer falloff -> alpha. Interior stays opaque (it's a hole),
-	// so alpha comes from the disc shape, not the luminance.
-	float outer = 1.0 - smoothstep(radius - edge_softness, radius, r);
-
-	COLOR = vec4(col, outer * clamp(intensity, 0.0, 1.0));
+		float glow = 3.0 + intensity * 1.6;
+		if (depth < glow + 2.0) col = rim_dark;
+		if (depth < glow) col = rim;
+		if (depth < glow - 2.6 && void_noise(dir * 6.0 + t) > 0.45) col = rim_hot;
+		if (depth < 1.1) col = abyss;
+		COLOR = vec4(col, 1.0);
+	}
 }

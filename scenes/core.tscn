@@ -1,9 +1,25 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/structures/Core.cs" id="1_core"]
 [ext_resource type="Script" uid="uid://cojc8ew3rlmqr" path="res://scripts/components/HealthComponent.cs" id="2_health"]
 [ext_resource type="Script" uid="uid://c4ivmmmnav7xt" path="res://scripts/components/HealthBarComponent.cs" id="3_bar"]
 [ext_resource type="Script" uid="uid://lsgoewnytspv" path="res://scripts/components/DamageFlashComponent.cs" id="4_flash"]
+[ext_resource type="Texture2D" path="res://assets/core/core_base.png" id="5_base"]
+[ext_resource type="Texture2D" path="res://assets/core/core_heart.png" id="6_heart"]
+[ext_resource type="Script" path="res://scripts/world/structures/CoreHeart.cs" id="7_heart"]
+
+[sub_resource type="Gradient" id="Gradient_glow"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.45, 0.75, 1)
+colors = PackedColorArray(0.435, 0.827, 1, 0.9, 0.435, 0.827, 1, 0.45, 0.435, 0.827, 1, 0.2, 0.435, 0.827, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
+gradient = SubResource("Gradient_glow")
+width = 30
+height = 30
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_core"]
 size = Vector2(192, 192)
@@ -18,29 +34,22 @@ SizePixels = Vector2i(192, 192)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_core")
 
-[node name="Base" type="Polygon2D" parent="."]
-color = Color(0.062, 0.086, 0.129, 1)
-polygon = PackedVector2Array(-96, -96, 96, -96, 96, 96, -96, 96)
+[node name="Base" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("5_base")
 
-[node name="Plate" type="Polygon2D" parent="."]
-color = Color(0.11, 0.165, 0.267, 1)
-polygon = PackedVector2Array(-88, -88, 88, -88, 88, 88, -88, 88)
+[node name="Heart" type="Sprite2D" parent="." node_paths=PackedStringArray("Health", "Glow")]
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("6_heart")
+hframes = 7
+script = ExtResource("7_heart")
+Health = NodePath("../HealthComponent")
+Glow = NodePath("Glow")
 
-[node name="Facet" type="Polygon2D" parent="."]
-color = Color(0.173, 0.29, 0.447, 1)
-polygon = PackedVector2Array(0, -76, 76, 0, 0, 76, -76, 0)
-
-[node name="Rim" type="Polygon2D" parent="."]
-color = Color(0.435, 0.827, 1, 1)
-polygon = PackedVector2Array(0, -48, 48, 0, 0, 48, -48, 0)
-
-[node name="Heart" type="Polygon2D" parent="."]
-color = Color(0.663, 0.455, 1, 1)
-polygon = PackedVector2Array(0, -26, 26, 0, 0, 26, -26, 0)
-
-[node name="Spark" type="Polygon2D" parent="."]
-color = Color(0.894, 0.831, 1, 1)
-polygon = PackedVector2Array(0, -9, 9, 0, 0, 9, -9, 0)
+[node name="Glow" type="Sprite2D" parent="Heart"]
+texture = SubResource("GradientTexture2D_glow")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("2_health")
@@ -49,7 +58,7 @@ MaxHp = 2000.0
 [node name="DamageFlash" type="Node" parent="." node_paths=PackedStringArray("Health", "Targets")]
 script = ExtResource("4_flash")
 Health = NodePath("../HealthComponent")
-Targets = [NodePath("../Plate"), NodePath("../Facet"), NodePath("../Rim"), NodePath("../Heart"), NodePath("../Spark")]
+Targets = [NodePath("../Base"), NodePath("../Heart")]
 
 [node name="HealthBar" type="Node2D" parent="." node_paths=PackedStringArray("Health")]
 script = ExtResource("3_bar")
