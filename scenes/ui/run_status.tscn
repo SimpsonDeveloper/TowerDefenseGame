@@ -82,7 +82,7 @@ custom_minimum_size = Vector2(84, 36)
 layout_mode = 2
 theme_type_variation = &"SmallButton"
 focus_mode = 0
-tooltip_text = "Send the wave now"
+tooltip_text = "Skip the wave timer"
 
 [node name="Row" type="HBoxContainer" parent="Panel/Rows/Wave/Send"]
 layout_mode = 1

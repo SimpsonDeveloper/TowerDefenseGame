@@ -109,7 +109,7 @@ public partial class Tutorial : CanvasLayer
         new("Space", "Enemies out here chase you. If one touches you,\nyou are not hurt, but it joins the next attack\non your core. Dash to get away. Try it now.", Place.Overworld,
             () => Overworld.Player.IsDashing),
 
-        new(null, "Once waves start, the top left shows who is coming.\nThe crystal beside each enemy is its weakness:\nuse that color in your turrets.\nReady early? N sends the wave now.", Place.Anywhere,
+        new(null, "Once waves start, the top left shows who is coming.\nThe crystal beside each enemy is its weakness:\nuse that color in your turrets.\nReady early? N skips the wave timer.", Place.Anywhere,
             () => false),
     ];
 
