@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using Godot.Collections;
 using towerdefensegame.scripts.towers.crystal.ui;
+using towerdefensegame.scripts.ui.hud;
 
 namespace towerdefensegame.scripts.towers;
 
@@ -27,6 +28,9 @@ public partial class TowerPlacementUI : CanvasLayer
     /// </summary>
     [Export] public TurretEditor Editor { get; set; }
 
+    /// <summary>How the turrets are doing. Out there for the same reason.</summary>
+    [Export] public TurretOverview Overview { get; set; }
+
     /// <summary>Which of <see cref="AvailableTowers"/> key 2 places.</summary>
     private int _towerIndex;
 
@@ -35,6 +39,11 @@ public partial class TowerPlacementUI : CanvasLayer
         Visible = false; // pocket starts as mini viewport; DimensionSwapped wired in scene
 
         if (Editor != null) Editor.Closed += () => GetTree().Paused = false;
+        if (Overview != null)
+        {
+            Overview.Closed += () => GetTree().Paused = false;
+            Overview.Picked += OnTowerEditRequested;
+        }
 
         if (PlacementManager != null)
         {
@@ -64,6 +73,8 @@ public partial class TowerPlacementUI : CanvasLayer
             Select(TowerPlacementManager.BuildMode.Edit);
         else if (@event.IsActionPressed("mode_wards"))
             Select(TowerPlacementManager.BuildMode.Wards);
+        else if (@event.IsActionPressed("overview"))
+            OpenOverview();
         else
             return;
 
@@ -126,13 +137,23 @@ public partial class TowerPlacementUI : CanvasLayer
         if (tower is not TurretTower { Lattice: not null } turret) return;
 
         GetTree().Paused = true;
-        Editor.Open(turret, PlacementManager.Purse, PlacementManager.PlacedTowersContainer.GetChildren().OfType<TurretTower>());
+        Editor.Open(turret, PlacementManager.Purse, Turrets());
     }
+
+    public void OpenOverview()
+    {
+        GetTree().Paused = true;
+        Overview.Open(Turrets());
+    }
+
+    private IEnumerable<TurretTower> Turrets() =>
+        PlacementManager.PlacedTowersContainer.GetChildren().OfType<TurretTower>().Where(t => !t.IsQueuedForDeletion());
 
     private void OnDimensionSwapped(bool pocketIsMain)
     {
         Visible = pocketIsMain;
         // the editor is not below this node, so it does not hide with it — close it explicitly
         if (!pocketIsMain && Editor is { Visible: true }) Editor.Close();
+        if (!pocketIsMain && Overview is { Visible: true }) Overview.Close();
     }
 }

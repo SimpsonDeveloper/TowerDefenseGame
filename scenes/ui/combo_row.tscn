@@ -4,14 +4,15 @@
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/ComboRow.cs" id="ComboRow_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/combo_need.tscn" id="combo_need_packedscene"]
 
-[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Title", "Power", "Does", "Needs")]
+[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Title", "Result", "Share", "Does", "Needs")]
 theme = ExtResource("game_theme_theme")
 theme_type_variation = &"Well"
 script = ExtResource("ComboRow_script")
 First = NodePath("Row/First")
 Second = NodePath("Row/Second")
 Title = NodePath("Row/Words/Top/Title")
-Power = NodePath("Row/Words/Top/Power")
+Result = NodePath("Row/Words/Top/Result")
+Share = NodePath("Row/Words/Share")
 Does = NodePath("Row/Words/Does")
 Needs = NodePath("Row/Words/Needs")
 NeedScene = ExtResource("combo_need_packedscene")
@@ -50,11 +51,20 @@ theme_type_variation = &"Title"
 text = "Burn"
 size_flags_horizontal = 3
 
-[node name="Power" type="Label" parent="Row/Words/Top"]
+[node name="Result" type="Label" parent="Row/Words/Top"]
 layout_mode = 2
 theme_type_variation = &"Price"
-text = "122"
-tooltip_text = "How much energy is behind it"
+text = ""
+
+[node name="Share" type="ProgressBar" parent="Row/Words"]
+visible = false
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ShareBar"
+max_value = 1.0
+step = 0.001
+show_percentage = false
 
 [node name="Does" type="Label" parent="Row/Words"]
 layout_mode = 2

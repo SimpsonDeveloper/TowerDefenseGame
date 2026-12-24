@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using towerdefensegame.scripts.combat.core.ops;
+using towerdefensegame.scripts.towers.crystal.core;
 
 namespace towerdefensegame.scripts.combat.core;
 
@@ -108,6 +109,71 @@ public sealed class EnemyState
         return scale < 0 ? 0 : scale;
     }
 
+    // ---- credit -----------------------------------------------------------------------------
+
+    /// <summary>One combo of one turret, and how much of what is happening is its doing.</summary>
+    private readonly record struct Credit(ShotTally Tally, OpId Op, double Share);
+
+    /// <summary>Who has put how much of each state here. Kept after the state ends: a rough share is enough.</summary>
+    private readonly Dictionary<StateId, List<Credit>> _givers = new();
+    private readonly List<(Credit Credit, double Amount)> _owedTo = new();
+    private static readonly List<Credit> Nobody = new();
+    private List<Credit> _acting = Nobody;
+    private bool _changed;
+
+    /// <summary>Everything done in <paramref name="act"/> is this combo's doing.</summary>
+    public void Act(ShotTally tally, OpId op, Action act)
+    {
+        if (tally == null) { act(); return; }
+        _changed = false;
+        ActAs(new List<Credit> { new(tally, op, 1) }, act);
+        if (_changed) tally.Of(op).Uses++;
+    }
+
+    private void ActAs(List<Credit> who, Action act)
+    {
+        List<Credit> before = _acting;
+        _acting = who;
+        act();
+        _acting = before;
+    }
+
+    /// <summary>Whose doing a state is, in shares that add up to 1.</summary>
+    private List<Credit> GiversOf(StateId state)
+    {
+        // A bout of acid and a freeze are made of stacks that somebody else may have laid down.
+        if (state == StateId.Corroding) state = StateId.Corrode;
+        if (state == StateId.Freeze) state = StateId.Chill;
+        if (!_givers.TryGetValue(state, out List<Credit> givers)) return Nobody;
+
+        double total = 0;
+        foreach (Credit giver in givers) total += giver.Share;
+        List<Credit> shares = new(givers.Count);
+        foreach (Credit giver in givers) shares.Add(giver with { Share = giver.Share / total });
+        return shares;
+    }
+
+    private void Remember(StateId state, double amount)
+    {
+        _changed = true;
+        if (_acting.Count == 0) return;
+        if (!_givers.TryGetValue(state, out List<Credit> givers)) _givers[state] = givers = new List<Credit>();
+        foreach (Credit credit in _acting)
+        {
+            int known = givers.FindIndex(giver => giver.Tally == credit.Tally && giver.Op == credit.Op);
+            double added = credit.Share * amount;
+            if (known < 0) givers.Add(credit with { Share = added });
+            else givers[known] = credit with { Share = givers[known].Share + added };
+        }
+    }
+
+    /// <summary>How much of the damage last taken really came off, 0 to 1: a dead enemy loses no more.</summary>
+    public void SettleHpDamage(double share)
+    {
+        foreach ((Credit credit, double amount) in _owedTo) credit.Tally.Of(credit.Op).Damage += amount * share;
+        _owedTo.Clear();
+    }
+
     // ---- stacks -----------------------------------------------------------------------------
 
     public int Stacks(StateId state) => _stacks.TryGetValue(state, out int stacks) ? stacks : 0;
@@ -121,6 +187,7 @@ public sealed class EnemyState
     {
         if (amount <= 0) return;
         _stacks[state] = Stacks(state) + amount;
+        Remember(state, amount);
     }
 
     /// <summary>
@@ -149,6 +216,10 @@ public sealed class EnemyState
     /// </summary>
     public void SetFlag(StateId state, double duration)
     {
+        if (state == StateId.Freeze)
+            foreach (Credit giver in GiversOf(state)) giver.Tally.Of(giver.Op).Freezes += giver.Share;
+        else Remember(state, 1);
+
         if (duration <= 0)
         {
             if (!_flags.ContainsKey(state)) _flags[state] = 0;
@@ -180,7 +251,11 @@ public sealed class EnemyState
     /// </summary>
     public void DealHpDamage(double amount)
     {
-        if (amount > 0) _pendingHpDamage += IsOpen ? amount : amount * (1 - Vitals.Armour);
+        if (amount <= 0) return;
+        double dealt = IsOpen ? amount : amount * (1 - Vitals.Armour);
+        _pendingHpDamage += dealt;
+        _changed = true;
+        foreach (Credit credit in _acting) _owedTo.Add((credit, dealt * credit.Share));
     }
 
     /// <summary>
@@ -198,7 +273,12 @@ public sealed class EnemyState
     /// <summary>Queue mind-damage. Queued like HP damage, and for the same batching reason.</summary>
     public void DealMindDamage(double amount)
     {
-        if (amount > 0) _pendingMindDamage += amount;
+        if (amount <= 0) return;
+        double drained = Math.Min(amount, Math.Max(0, Vitals.Mind - _pendingMindDamage));
+        _pendingMindDamage += amount;
+        if (drained <= 0) return;
+        _changed = true;
+        foreach (Credit credit in _acting) credit.Tally.Of(credit.Op).Mind += drained * credit.Share;
     }
 
     /// <summary>Take the mind-damage owed and reset the queue. The meter itself floors it at 0.</summary>
@@ -217,6 +297,7 @@ public sealed class EnemyState
     public void DealShieldDisable(double seconds)
     {
         if (seconds > _pendingShieldDisable) _pendingShieldDisable = seconds;
+        if (Vitals.Shield > 0) _changed = true;
     }
 
     /// <summary>Take the shutdown owed and reset the queue.</summary>
@@ -239,6 +320,7 @@ public sealed class EnemyState
     public void DealBuffSuppress(double seconds)
     {
         if (seconds > _pendingBuffSuppress) _pendingBuffSuppress = seconds;
+        if (IsActive(StateId.Regenerating)) _changed = true;
     }
 
     /// <summary>Take the buff shutdown owed and reset the queue.</summary>
@@ -257,7 +339,11 @@ public sealed class EnemyState
         || (conductor == StateId.Corrode && IsActive(StateId.Corroding))
         || (conductor == StateId.Chill && IsActive(StateId.Freeze));
 
-    public void QueueArc(PendingArc arc) => _pendingArcs.Add(arc);
+    public void QueueArc(PendingArc arc)
+    {
+        List<Credit> who = _acting;
+        _pendingArcs.Add(arc with { Strike = (struck, act) => struck.ActAs(who, act) });
+    }
 
     /// <summary>
     /// Struck by an arc. One carrying the conductor is hurt and passes it on (true). One that is
@@ -266,8 +352,13 @@ public sealed class EnemyState
     public bool ReceiveArc(PendingArc arc)
     {
         bool conducts = Conducts(arc.Conductor);
-        if (conducts) DealHpDamage(arc.Damage);
-        else AddStacks(arc.Conductor, arc.Seed);
+        void Hit()
+        {
+            if (conducts) DealHpDamage(arc.Damage);
+            else AddStacks(arc.Conductor, arc.Seed);
+        }
+        if (arc.Strike == null) Hit();
+        else arc.Strike(this, Hit);
         return conducts;
     }
 
@@ -285,7 +376,9 @@ public sealed class EnemyState
     /// The Hex itself stays behind, so it never chains, and so do states that only mirror a
     /// component of this enemy (its shield, its regeneration).
     /// </summary>
-    public void SpreadTo(EnemyState other)
+    public void SpreadTo(EnemyState other) => other.ActAs(GiversOf(StateId.Hexed), () => CopyTo(other));
+
+    private void CopyTo(EnemyState other)
     {
         foreach (KeyValuePair<StateId, int> stack in _stacks)
             if (stack.Key != StateId.Freeze) other.AddStacks(stack.Key, stack.Value);
@@ -354,7 +447,7 @@ public sealed class EnemyState
             // would quietly make a lagging game cheaper for the enemy.
             while (due <= 0 && ticker.Interval > 0)
             {
-                ticker.Tick(this);
+                ActAs(GiversOf(ticker.State), () => ticker.Tick(this));
                 Ticked?.Invoke(ticker.State);
                 if (!IsActive(ticker.State)) break;   // the tick ended its own state
                 due += ticker.Interval;

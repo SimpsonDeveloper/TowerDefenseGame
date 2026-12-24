@@ -366,6 +366,20 @@ border_width_bottom = 4
 border_color = Color(0.000, 0.000, 0.000, 1.0)
 anti_aliasing = false
 
+[sub_resource type="StyleBoxFlat" id="marker"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.969, 0.114, 1)
+
+[sub_resource type="StyleBoxFlat" id="share_back"]
+bg_color = Color(0.169, 0.161, 0.251, 1)
+
+[sub_resource type="StyleBoxFlat" id="share_fill"]
+bg_color = Color(1, 0.627, 0.2, 1)
+
 [resource]
 default_font = ExtResource("font")
 default_font_size = 20
@@ -420,6 +434,11 @@ InsetFrame/base_type = &"Panel"
 InsetFrame/styles/panel = SubResource("inset_frame")
 HudPanel/base_type = &"PanelContainer"
 HudPanel/styles/panel = SubResource("hud_panel")
+ShareBar/base_type = &"ProgressBar"
+ShareBar/styles/background = SubResource("share_back")
+ShareBar/styles/fill = SubResource("share_fill")
+Marker/base_type = &"Panel"
+Marker/styles/panel = SubResource("marker")
 Well/base_type = &"PanelContainer"
 Well/styles/panel = SubResource("well")
 WellLit/base_type = &"PanelContainer"

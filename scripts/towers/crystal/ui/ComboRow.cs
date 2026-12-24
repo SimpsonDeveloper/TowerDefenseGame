@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.towers.crystal.core;
 
 namespace towerdefensegame.scripts.towers.crystal.ui;
@@ -11,21 +12,22 @@ public partial class ComboRow : PanelContainer
     [Export] public TextureRect First { get; set; }
     [Export] public TextureRect Second { get; set; }
     [Export] public Label Title { get; set; }
-    [Export] public Label Power { get; set; }
+    /// <summary>What it has done, in a few words.</summary>
+    [Export] public Label Result { get; set; }
+    /// <summary>Its share of the turret's damage.</summary>
+    [Export] public ProgressBar Share { get; set; }
     [Export] public Label Does { get; set; }
     /// <summary>What sets it up, one <see cref="NeedScene"/> each.</summary>
     [Export] public Container Needs { get; set; }
     [Export] public PackedScene NeedScene { get; set; }
 
-    /// <param name="power">Energy behind it in this turret, or null in the book.</param>
     /// <param name="ready">Combos some turret already fires, to say whether this one is set up.</param>
-    public void Show(ComboInfo info, IReadOnlyDictionary<CrystalKind, Texture2D> icons, double? power, bool isNew,
+    public void Show(ComboInfo info, IReadOnlyDictionary<CrystalKind, Texture2D> icons, bool isNew,
                      ISet<OpId> ready)
     {
         First.Texture = icons[info.Pair.A];
         Second.Texture = icons[info.Pair.B];
         Title.Text = info.Name;
-        Power.Text = power is { } energy ? $"{energy:0}" : "";
         Does.Text = info.Does;
         ThemeTypeVariation = isNew ? "WellLit" : "Well";
 
@@ -37,5 +39,13 @@ public partial class ComboRow : PanelContainer
             Needs.AddChild(need);
             need.Show(i > 0 ? "or" : setUp ? "Works with" : "Needs", ComboGuide.Of(info.WorksWith[i]), icons, setUp);
         }
+    }
+
+    public void ShowResult(ShotTally tally, OpId op)
+    {
+        Result.Text = tally.Describe(op);
+        double damage = tally.Damage > 0 ? tally.Of(op).Damage / tally.Damage : 0;
+        Share.Visible = damage > 0;
+        Share.Value = damage;
     }
 }

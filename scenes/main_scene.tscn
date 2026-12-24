@@ -53,6 +53,8 @@
 [ext_resource type="PackedScene" path="res://scenes/core.tscn" id="52_core"]
 
 [ext_resource type="Script" path="res://scripts/run/RunDirector.cs" id="60_run"]
+[ext_resource type="Script" path="res://scripts/run/Practice.cs" id="80_practice"]
+[ext_resource type="PackedScene" path="res://scenes/ui/turret_overview.tscn" id="81_overview"]
 [ext_resource type="Resource" path="res://assets/run/run_config.tres" id="61_runcfg"]
 [ext_resource type="PackedScene" path="res://scenes/run_menu.tscn" id="62_runmenu"]
 [ext_resource type="Script" path="res://scripts/run/Purse.cs" id="63_purse"]
@@ -133,6 +135,12 @@ Towers = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewpo
 Tools = NodePath("../../Pausable/Hud/BuildBar")
 Editor = NodePath("../../WhenPaused/EditorLayer/TurretEditor")
 
+[node name="Practice" type="Node" parent="Run" node_paths=PackedStringArray("Run", "Editor", "Game")]
+script = ExtResource("80_practice")
+Run = NodePath("..")
+Editor = NodePath("../../WhenPaused/EditorLayer/TurretEditor")
+Game = NodePath("../../Pausable")
+
 [node name="DebugToggle" type="Node" parent="Run" node_paths=PackedStringArray("Sliders")]
 script = ExtResource("64_debug")
 Sliders = NodePath("../../Pausable/OverworldContainer/OverworldViewport/GensUI")
@@ -144,6 +152,12 @@ process_mode = 2
 
 [node name="TurretEditor" parent="WhenPaused/EditorLayer" instance=ExtResource("75_editor")]
 visible = false
+
+[node name="TurretOverview" parent="WhenPaused/EditorLayer" node_paths=PackedStringArray("Camera", "Pocket", "PocketView") instance=ExtResource("81_overview")]
+visible = false
+Camera = NodePath("../../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketCamera")
+Pocket = NodePath("../../../Pausable/PocketDimensionContainer")
+PocketView = NodePath("../../../Pausable/PocketDimensionContainer/PocketDimensionViewport")
 
 [node name="Pausable" type="Node" parent="."]
 process_mode = 1
@@ -390,12 +404,13 @@ NavGrid = NodePath("../PocketNavGridManager")
 Reach = NodePath("../PocketReachabilityIndex")
 TowerPlacement = NodePath("../TowerPlacementManager")
 
-[node name="TowerPlacementUI" type="CanvasLayer" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("PlacementManager", "Editor")]
+[node name="TowerPlacementUI" type="CanvasLayer" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("PlacementManager", "Editor", "Overview")]
 visible = false
 script = ExtResource("36_i6tc2")
 PlacementManager = NodePath("../TowerPlacementManager")
 AvailableTowers = Array[ExtResource("37_y8rda")]([ExtResource("38_ntlrf")])
 Editor = NodePath("../../../../../WhenPaused/EditorLayer/TurretEditor")
+Overview = NodePath("../../../../../WhenPaused/EditorLayer/TurretOverview")
 
 [node name="SpawnedEnemies" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension"]
 

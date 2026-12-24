@@ -1,5 +1,6 @@
 using Godot;
 using towerdefensegame.scripts.run.core;
+using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.towers.crystal.core;
 using towerdefensegame.scripts.world;
 using towerdefensegame.scripts.world.enemies;
@@ -19,9 +20,10 @@ public partial class RunDirector : Node
 {
     /// <summary>
     /// <c>Sandbox</c> is the game with no waves and no costs, for trying things.
+    /// <c>Practice</c> is one turret and a firing range, without a game round it.
     /// <c>Tutorial</c> is a run whose waves have not been called yet.
     /// </summary>
-    public enum RunPhase { Title, Tutorial, Sandbox, Playing, Won, Endless, Lost }
+    public enum RunPhase { Title, Tutorial, Sandbox, Practice, Playing, Won, Endless, Lost }
 
     [Signal] public delegate void PhaseChangedEventHandler();
 
@@ -123,6 +125,11 @@ public partial class RunDirector : Node
 
     public void StartSandbox() => SetPhase(RunPhase.Sandbox);
 
+    public void StartPractice() => SetPhase(RunPhase.Practice);
+
+    /// <summary>Back to the title. Nothing has been played yet, so there is nothing to throw away.</summary>
+    public void EndPractice() => SetPhase(RunPhase.Title);
+
     /// <summary>Carry on after winning, with waves that never stop growing.</summary>
     public void ContinueEndless()
     {
@@ -171,6 +178,7 @@ public partial class RunDirector : Node
 
     private void OnWaveFired(int enemyCount, int checkpointCount)
     {
+        foreach (Node tower in GetTree().GetNodesInGroup("Towers")) (tower as TurretTower)?.MarkWave();
         if (Phase == RunPhase.Playing && Wave >= Config.FinalWave) _finalWaveFired = true;
     }
 

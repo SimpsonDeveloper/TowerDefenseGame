@@ -48,13 +48,23 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
   and 10 to 14 on easy. The user fell on wave 4 on hard.
 - **The best place for a trail** is across the way enemies come, before they reach a turret: the band where turrets shoot (512px from their middle) but do not pull
   enemies in yet (about 365px). `Plans.Well` is an arc there.
+- **The opening is the hardest part.** The user's own observation after winning on medium (2026-12-24, 15 minutes):
+  nothing stands yet, and it is a rush for ore. Their log agrees: the core lost a quarter in wave 2, with one
+  turret up, and nothing after that. 133 crystals were left over. Noted, not to be changed yet.
 - **What loses a good run.** Waves are the same every game, so it comes down to having the right colours in
   time. The 2 losses in 16 had 8 crystals in turrets by wave 4, the wins 12. Falling turrets take their
   crystals along, so a run that slips seldom recovers. That is the user's call and stays.
 - **Ward upkeep.** Wards cost ore by distance. Whether they should also cost something per wave waits on
   playing it.
 
+- **Crystal lessons.** Crystal practice is free play so far. Agreed next: a few short puzzles in it (a combo,
+  energy running dry, setting up and paying off, the right tool for the enemy), and the tutorial pointing to it.
+
 ## 4. How it works
+
+**Who did the damage.** `EnemyState` credits everything a shot does to the combo and turret behind it, also when it
+comes off later or on another enemy, into the turret's `ShotTally`. The crystal screen shows it since the last
+change; the overview (5) compares turrets over this wave and the last. Damage past a kill does not count.
 
 **Lattice to shot.** Each tower owns a triangle lattice. Energy flows upward from the core: ▲ splits
 it, ▽ merges it, and each crystal draws its cost on the way through. Two crystals adjacent in the

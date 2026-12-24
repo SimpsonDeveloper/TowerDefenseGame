@@ -10,7 +10,11 @@ public sealed record ArcTuning(
 /// The pure side cannot see neighbours, so it is queued here and the engine side walks the chain.
 /// <paramref name="Seed"/> is how much of the conductor it leaves on the enemy it grounds in.
 /// </summary>
-public readonly record struct PendingArc(StateId Conductor, double Damage, int Seed, int MaxJumps, double Reach);
+public readonly record struct PendingArc(StateId Conductor, double Damage, int Seed, int MaxJumps, double Reach)
+{
+    /// <summary>Hits an enemy on behalf of whoever fired the arc. Set when it is queued.</summary>
+    internal System.Action<EnemyState, System.Action> Strike { get; init; }
+}
 
 /// <summary>
 /// Lightning that only travels between enemies carrying one state. Fire, Frost and Acid Arc are

@@ -1,4 +1,5 @@
 using Godot;
+using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.towers.crystal.core;
 
 namespace towerdefensegame.scripts.combat;
@@ -18,14 +19,14 @@ public static class ShotDelivery
     /// <see cref="EnemyStateComponent"/> simply takes the gun's own damage and nothing else —
     /// unwired, not broken, which is what keeps this landable one enemy scene at a time.
     /// </summary>
-    public static void ToEnemy(CompileResult shot, Node2D enemy)
+    public static void ToEnemy(CompileResult shot, Node2D enemy, ShotTally tally)
     {
         if (shot == null || enemy == null) return;
 
         foreach (Node child in enemy.GetChildren())
         {
             if (child is not EnemyStateComponent states) continue;
-            states.Receive(shot);
+            states.Receive(shot, tally);
             return;
         }
     }

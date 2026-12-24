@@ -75,7 +75,28 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	/// combat, and the seam roadmap item 4 plugs into: the ordered op list is already on
 	/// <see cref="CompileResult.Shot"/>, and applying each op to the enemy is that item's work.
 	/// </summary>
-	public event Action<CompileResult, Node2D> ShotLanded;
+	public event Action<CompileResult, Node2D, ShotTally> ShotLanded;
+
+	/// <summary>Everything its shots have done.</summary>
+	public ShotTally Tally { get; } = new();
+
+	/// <summary>What they have done with the crystals it has. Until it fires with new ones, with the old.</summary>
+	public ShotTally SinceEdit => Tally.Since(_atEdit);
+
+	/// <summary>What they did this wave and the one before, which compares one turret with another.</summary>
+	public ShotTally Recent => Tally.Since(_atWaveBefore);
+
+	/// <summary>Its crystals changed, but it has not fired since.</summary>
+	public bool TallyIsOld { get; private set; }
+
+	private ShotTally _atEdit = new(), _atWave = new(), _atWaveBefore = new();
+
+	/// <summary>A new wave has come.</summary>
+	public void MarkWave()
+	{
+		_atWaveBefore = _atWave;
+		_atWave = Tally.Copy();
+	}
 
 	// Stores stats before entering the tree; nodes resolve in _Ready.
 	public void Configure(TowerDef def)
@@ -102,6 +123,7 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	public void Recompile()
 	{
 		Shot = Lattice == null ? null : Compiler.Compile(Lattice, _coreEnergy);
+		TallyIsOld = true;
 		_hasFocus = Shot?.Shot.Any(op => op.Op == OpId.Focus) ?? false;
 	}
 
@@ -238,10 +260,13 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 		{
 			if (child is HealthComponent { IsDead: false} h)
 			{
-				h.TakeDamage(_damage);
+				if (TallyIsOld) _atEdit = Tally.Copy();
+				TallyIsOld = false;
+				Tally.Shots++;
+				Tally.Gun += h.TakeDamage(_damage);
 				// The compiled shot rides along; ShotDelivery is subscribed in _Ready and spends
 				// it on the enemy's states.
-				if (Shot != null) ShotLanded?.Invoke(Shot, _target);
+				if (Shot != null) ShotLanded?.Invoke(Shot, _target, Tally);
 				break;
 			}
 		}

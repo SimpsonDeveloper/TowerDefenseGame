@@ -45,6 +45,9 @@ public partial class LatticeBoard : Control
     /// <summary>The mouse is over a different slot, so <see cref="Preview"/> may have changed.</summary>
     public event Action HoverChanged;
 
+    /// <summary>In practice a crystal comes out again with a right click.</summary>
+    public bool CanTakeOut { get; set; }
+
     public Lattice Lattice { get; private set; } = new(LatticeMask.Filled(2, 5));
     public CompileResult Result { get; private set; }
 
@@ -61,6 +64,11 @@ public partial class LatticeBoard : Control
 
     private readonly LatticeCamera _camera = new(new LatticeGeometry(side: 1));
     private readonly List<CellCoord> _slots = new();
+    private readonly List<Rect2> _names = new();
+
+    /// <summary>Where the combo names were last drawn.</summary>
+    public IReadOnlyList<Rect2> NamePlates => _names;
+
     private CrystalKind _selected = CrystalKind.Ruby;
     private Purse _purse;
     private string _refusal;
@@ -154,8 +162,13 @@ public partial class LatticeBoard : Control
         if (@event is InputEventMouse mouse) Hover(SlotAt(mouse.Position));
         if (@event is not InputEventMouseButton { Pressed: true } click || _hover is not { } slot) return;
 
-        if (click.ButtonIndex != MouseButton.Left) return;
-        TryPlace(slot, Selected);
+        if (click.ButtonIndex == MouseButton.Left) TryPlace(slot, Selected);
+        else if (click.ButtonIndex == MouseButton.Right && CanTakeOut && Lattice.At(slot.Row, slot.Col) != null)
+        {
+            Lattice.Remove(slot.Row, slot.Col);
+            AfterEdit();
+        }
+        else return;
         AcceptEvent();
     }
 
@@ -199,12 +212,13 @@ public partial class LatticeBoard : Control
             else if (Lattice.At(slot.Row, slot.Col) is { } cell) DrawCrystal(slot, cell.Kind, EnergyOf(shown, lattice, slot), 1f);
         }
         DrawStreams(shown);
-        foreach (EdgeOp op in shown.Ops) DrawName(op);
+        _names.Clear();
+        foreach (EdgeOp op in shown.Ops.OrderBy(IsNew)) DrawName(op);   // the new ones make room for the rest
         if (_hover is not { } hovered) return;
         bool destroys = Preview != null && Lattice.At(hovered.Row, hovered.Col) != null;
         bool runsDry = Preview != null && EnergyOf(shown, lattice, hovered).InDebt;
         DrawOutline(Shrunk(hovered, 0.94f), _refusal == null && !destroys && !runsDry ? SlotHover : NoFlow, 2);
-        if (_refusal != null) DrawPlate(CentreOf(hovered), _refusal, Plate, NoFlow);
+        if (_refusal != null) DrawPlate(PlateFor(CentreOf(hovered), _refusal), _refusal, Plate, NoFlow);
     }
 
     private static CellEnergy EnergyOf(CompileResult result, Lattice lattice, CellCoord slot) =>
@@ -288,9 +302,10 @@ public partial class LatticeBoard : Control
 
     private void DrawName(EdgeOp op)
     {
-        bool isNew = Preview != null && (op.Upstream.Coord == _hover || op.Downstream.Coord == _hover);
-        Rect2 plate = DrawPlate(CentreOf(op.Upstream.Coord).Lerp(CentreOf(op.Downstream.Coord), 0.5f), ComboGuide.Of(op.Op).Name,
-            isNew ? PlateNew : Plate, op.Energy > 0 ? Colors.White : NoFlow);
+        string name = ComboGuide.Of(op.Op).Name;
+        Vector2 middle = CentreOf(op.Upstream.Coord).Lerp(CentreOf(op.Downstream.Coord), 0.5f);
+        Rect2 plate = DrawPlate(ClearOfNames(PlateFor(middle, name)), name, IsNew(op) ? PlateNew : Plate,
+            op.Energy > 0 ? Colors.White : NoFlow);
 
         // How strong it is, under its name.
         Rect2 bar = new(plate.Position.X, plate.End.Y, plate.Size.X, 4);
@@ -298,12 +313,38 @@ public partial class LatticeBoard : Control
         DrawRect(bar with { Size = new Vector2(Mathf.Ceil(bar.Size.X * Fullness(op.Energy)), bar.Size.Y) }, Flow);
     }
 
-    private Rect2 DrawPlate(Vector2 middle, string text, Color back, Color ink)
+    private bool IsNew(EdgeOp op) => Preview != null && (op.Upstream.Coord == _hover || op.Downstream.Coord == _hover);
+
+    /// <summary>
+    /// Names side by side in a row are wider than the crystals they join. One that would cover another
+    /// moves up or down to the nearest free place.
+    /// </summary>
+    private Rect2 ClearOfNames(Rect2 plate)
+    {
+        const float bar = 6;
+        float step = plate.Size.Y + bar;
+        Rect2 best = plate;
+        foreach (float shift in new[] { 0, step / 2, -step / 2, step, -step, step * 1.5f, -step * 1.5f })
+        {
+            Rect2 tried = new(plate.Position + new Vector2(0, Mathf.Round(shift)), plate.Size + new Vector2(0, bar));
+            if (_names.Any(name => name.Intersects(tried))) continue;
+            best = new Rect2(tried.Position, plate.Size);
+            break;
+        }
+        _names.Add(new Rect2(best.Position, best.Size + new Vector2(0, bar)));
+        return best;
+    }
+
+    private Rect2 PlateFor(Vector2 middle, string text)
+    {
+        Vector2 extents = GetThemeDefaultFont().GetStringSize(text, HorizontalAlignment.Left, -1, GetThemeDefaultFontSize());
+        return new Rect2((middle - extents / 2).Round(), extents).Grow(3);
+    }
+
+    private Rect2 DrawPlate(Rect2 plate, string text, Color back, Color ink)
     {
         Font font = GetThemeDefaultFont();
         int size = GetThemeDefaultFontSize();
-        Vector2 extents = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
-        Rect2 plate = new Rect2((middle - extents / 2).Round(), extents).Grow(3);
         DrawRect(plate.Grow(1), Colors.Black);
         DrawRect(plate, back);
         DrawString(font, plate.Position + new Vector2(3, 3 + font.GetAscent(size)), text,

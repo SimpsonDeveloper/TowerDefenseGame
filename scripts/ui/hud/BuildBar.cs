@@ -7,7 +7,8 @@ using static towerdefensegame.scripts.towers.TowerPlacementManager;
 namespace towerdefensegame.scripts.ui.hud;
 
 /// <summary>
-/// The four tools of the pocket dimension, by click or by key, with their prices. While something is
+/// The tools of the pocket dimension, by click or by key, with their prices, and the way to see how the
+/// turrets are doing. While something is
 /// being placed, a tag beside the mouse says what it costs, or why it cannot go there.
 /// </summary>
 public partial class BuildBar : Control
@@ -22,6 +23,7 @@ public partial class BuildBar : Control
     [Export] public ToolButton Turrets { get; set; }
     [Export] public ToolButton Edit { get; set; }
     [Export] public ToolButton Wards { get; set; }
+    [Export] public ToolButton Overview { get; set; }
     [Export] public Control Tag { get; set; }
     [Export] public Control TagPrice { get; set; }
     [Export] public Label TagCost { get; set; }
@@ -37,6 +39,7 @@ public partial class BuildBar : Control
         Turrets.Pressed += () => Pick(BuildMode.Turrets);
         Edit.Pressed += () => Pick(BuildMode.Edit);
         Wards.Pressed += () => Pick(BuildMode.Wards);
+        Overview.Pressed += Tools.OpenOverview;
     }
 
     private void Pick(BuildMode mode)

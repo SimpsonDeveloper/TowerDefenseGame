@@ -8,8 +8,9 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/lattice.png" id="lattice_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/ward.png" id="ward_texture2d"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/ore.png" id="ore_texture2d"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/chart.png" id="chart_texture2d"]
 
-[node name="BuildBar" type="Control" node_paths=PackedStringArray("Pan", "Turrets", "Edit", "Wards", "Tag", "TagPrice", "TagCost", "TagHave", "TagProblem")]
+[node name="BuildBar" type="Control" node_paths=PackedStringArray("Pan", "Turrets", "Edit", "Wards", "Overview", "Tag", "TagPrice", "TagCost", "TagHave", "TagProblem")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,6 +22,7 @@ Pan = NodePath("Tools/Pan")
 Turrets = NodePath("Tools/Turrets")
 Edit = NodePath("Tools/Edit")
 Wards = NodePath("Tools/Wards")
+Overview = NodePath("Tools/Overview")
 Tag = NodePath("Tag")
 TagPrice = NodePath("Tag/Rows/Price")
 TagCost = NodePath("Tag/Rows/Price/Cost")
@@ -63,6 +65,13 @@ layout_mode = 2
 KeyName = "4"
 ToolName = "Ward"
 Picture = ExtResource("ward_texture2d")
+
+[node name="Overview" parent="Tools" instance=ExtResource("tool_button_packedscene")]
+layout_mode = 2
+toggle_mode = false
+KeyName = "5"
+ToolName = "Overview"
+Picture = ExtResource("chart_texture2d")
 
 [node name="Tag" type="PanelContainer" parent="."]
 visible = false

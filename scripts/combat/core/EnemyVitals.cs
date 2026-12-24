@@ -26,6 +26,9 @@ public sealed record EnemyVitals(double MaxHp = 100, double MaxMind = 100, doubl
     /// <summary>None unless a test says otherwise.</summary>
     public double Armour { get; init; }
 
+    /// <summary>None unless a test says otherwise.</summary>
+    public double Shield { get; init; }
+
     /// <summary>Full unless a test says otherwise.</summary>
     public double Mind
     {

@@ -56,20 +56,23 @@ public partial class HealthComponent : Node
     /// it — it did hurt, and hit feedback should say so. <see cref="Changed"/> only fires when HP
     /// actually moved, because that is what a bar cares about.
     /// </summary>
-    public void TakeDamage(double amount)
+    /// <returns>What it took off health and shield together: less than the hit when it kills.</returns>
+    public double TakeDamage(double amount)
     {
-        if (amount <= 0 || IsDead) return;
+        if (amount <= 0 || IsDead) return 0;
 
         double toHp = Shield != null ? Shield.Absorb(amount) : amount;
 
         EmitSignal(SignalName.Damaged, amount, Hp);
-        if (toHp <= 0) return;
+        if (toHp <= 0) return amount;
 
+        double taken = amount - toHp + Mathf.Min(Hp, toHp);
         _hp = Mathf.Max(Hp - toHp, 0);
         EmitSignal(SignalName.Changed, Hp);
 
         if (IsDead)
             EmitSignal(SignalName.Destroyed);
+        return taken;
     }
 
     /// <summary>

@@ -35,6 +35,9 @@ public interface IEnemyVitals
     /// <summary>Share of damage turned away, 0 to 1, until acid opens it (<see cref="EnemyState.IsOpen"/>).</summary>
     double Armour => 0;
 
+    /// <summary>Shield it has left.</summary>
+    double Shield => 0;
+
     /// <summary>Unmodified speed in px/s — what a slow scales <b>from</b>.</summary>
     double MoveSpeed { get; }
 }

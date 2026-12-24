@@ -9,8 +9,9 @@
 [ext_resource type="Theme" path="res://resources/ui/game_theme_small.tres" id="game_theme_small_theme"]
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/LatticeBoard.cs" id="LatticeBoard_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/core.png" id="core_texture2d"]
+[ext_resource type="PackedScene" path="res://scenes/ui/practice_range.tscn" id="practice_range_packedscene"]
 
-[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Done", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Scroll", "Rows", "RestHint", "Rest")]
+[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Done", "MouseHint", "Range", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Scroll", "Rows", "RestHint", "Rest")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,6 +29,8 @@ EnergyText = NodePath("Margin/Columns/Middle/Energy/Text")
 Charge = NodePath("Margin/Columns/Middle/Charge/Button")
 ChargeGain = NodePath("Margin/Columns/Middle/Charge/Gain")
 Done = NodePath("Margin/Columns/Right/Done")
+MouseHint = NodePath("Margin/Columns/Left/PutIn")
+Range = NodePath("Margin/Columns/Left/Range")
 ShotTab = NodePath("Margin/Columns/Right/Tabs/Shot")
 BookTab = NodePath("Margin/Columns/Right/Tabs/Book")
 BuildsTab = NodePath("Margin/Columns/Right/Tabs/Builds")
@@ -81,6 +84,11 @@ custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 theme_type_variation = &"Dim"
 text = "Left click puts it in"
+
+[node name="Range" parent="Margin/Columns/Left" instance=ExtResource("practice_range_packedscene")]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
 
 [node name="Middle" type="VBoxContainer" parent="Margin/Columns"]
 layout_mode = 2

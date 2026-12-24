@@ -19,7 +19,9 @@ public static class ShotResolver
     /// Apply every op in the shot, in order. The whole list resolves in this one call — the
     /// player never sees the states between two ops, only the net result.
     /// </summary>
-    public static void Resolve(IReadOnlyList<ShotOp> shot, EnemyState target, CombatRules rules = null)
+    /// <param name="tally">Where to write down what each op did, or null.</param>
+    public static void Resolve(IReadOnlyList<ShotOp> shot, EnemyState target, CombatRules rules = null,
+        ShotTally tally = null)
     {
         if (shot == null || target == null) return;
 
@@ -29,7 +31,9 @@ public static class ShotResolver
         {
             ShotOp entry = shot[i];
             IOp op = rules.Op(entry.Op);
-            op?.Apply(new ShotContext(shot, i), entry.Quantity, target);
+            if (op == null) continue;
+            ShotContext context = new(shot, i);
+            target.Act(tally, entry.Op, () => op.Apply(context, entry.Quantity, target));
         }
     }
 }

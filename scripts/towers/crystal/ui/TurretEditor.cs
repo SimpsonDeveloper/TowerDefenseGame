@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers.crystal.core;
 using towerdefensegame.scripts.ui;
@@ -32,6 +33,10 @@ public partial class TurretEditor : Control
     [Export] public Button Charge { get; set; }
     [Export] public Label ChargeGain { get; set; }
     [Export] public Button Done { get; set; }
+    /// <summary>What the mouse buttons do.</summary>
+    [Export] public Label MouseHint { get; set; }
+    /// <summary>The practice range, only there in practice.</summary>
+    [Export] public PracticeRange Range { get; set; }
 
     [ExportGroup("Pages")]
     [Export] public Button ShotTab { get; set; }
@@ -54,6 +59,9 @@ public partial class TurretEditor : Control
     private readonly Dictionary<CrystalKind, CrystalButton> _buttons = new();
     private readonly Dictionary<CrystalKind, Texture2D> _icons = new();
     private readonly HashSet<OpId> _elsewhere = new();
+    private readonly List<(ComboRow Row, OpId Op)> _live = new();
+    private bool _practising;
+    private double _untilResults;
     private IReadOnlyList<PlacedCrystal> _lastBuild = [];
     private TurretTower _turret;
     private Purse _purse;
@@ -72,6 +80,30 @@ public partial class TurretEditor : Control
         Board.HoverChanged += () => { if (_turret != null && ShotTab.ButtonPressed) ShowPage(); };
         Charge.Pressed += OnCharge;
         Done.Pressed += Close;
+        Range.StartOver.Pressed += () => { Range.Begin(); Open(Range.Turret, _purse, []); };
+    }
+
+    /// <summary>A turret of its own to try things on, firing at whatever the player picks.</summary>
+    public void OpenPractice(Purse purse)
+    {
+        SetPractising(true);
+        Range.Begin();
+        Open(Range.Turret, purse, []);
+    }
+
+    private void SetPractising(bool on)
+    {
+        _practising = Board.CanTakeOut = Range.Visible = on;
+        MouseHint.Text = on ? "Left click puts it in\nRight click takes it out" : "Left click puts it in";
+        Done.Text = on ? "Back to the menu" : "Done";
+    }
+
+    /// <summary>In practice the turret is firing while this is open.</summary>
+    public override void _Process(double delta)
+    {
+        if (!Visible || !_practising || (_untilResults -= delta) > 0) return;
+        _untilResults = 0.25;
+        ShowResults();
     }
 
     /// <param name="others">The player's other turrets, whose combos can set up this one's.</param>
@@ -103,6 +135,11 @@ public partial class TurretEditor : Control
         if (_turret.Lattice.Cells.Count > 0) _lastBuild = LatticeSnapshot.Of(_turret.Lattice).Crystals.ToList();
         Visible = false;
         _turret = null;
+        if (_practising)
+        {
+            Range.End();
+            SetPractising(false);
+        }
         Closed?.Invoke();
     }
 
@@ -205,6 +242,7 @@ public partial class TurretEditor : Control
         if (_turret == null) return;
         foreach (Container list in new[] { Rows, Rest })
             foreach (Node old in list.GetChildren()) { list.RemoveChild(old); old.QueueFree(); }
+        _live.Clear();
         RestHint.Visible = Rest.Visible = BookTab.ButtonPressed;
 
         if (ShotTab.ButtonPressed) ShowShot();
@@ -218,10 +256,21 @@ public partial class TurretEditor : Control
         HashSet<OpId> now = Board.Result.Shot.Select(op => op.Op).ToHashSet();
         HashSet<OpId> ready = shown.Shot.Select(op => op.Op).Concat(_elsewhere).ToHashSet();
 
-        PageHint.Text = shown.Shot.Count > 0 ? "Every shot does this:"
-            : "Two crystals that touch make a combo.\nThis turret has none yet, so its shots are weak.";
         foreach (IGrouping<OpId, ShotOp> op in shown.Shot.GroupBy(op => op.Op))
-            AddCombo(Rows, ComboGuide.Of(op.Key), op.Sum(o => o.Quantity), !now.Contains(op.Key), ready);
+            _live.Add((AddCombo(Rows, ComboGuide.Of(op.Key), !now.Contains(op.Key), ready), op.Key));
+        ShowResults();
+    }
+
+    /// <summary>What the turret has done so far, beside each combo that did it.</summary>
+    private void ShowResults()
+    {
+        if (_turret == null || !ShotTab.ButtonPressed) return;
+        ShotTally tally = _turret.SinceEdit;
+        foreach ((ComboRow row, OpId op) in _live) row.ShowResult(tally, op);
+        PageHint.Text = _live.Count == 0 ? "Two crystals that touch make a combo.\nThis turret has none yet, so its shots are weak."
+            : tally.Shots == 0 ? "Every shot does this:"
+            : _turret.TallyIsOld ? $"{tally.Damage:0} damage before this change:"
+            : $"{tally.Damage:0} damage with these crystals:";
     }
 
     private void ShowBook()
@@ -231,15 +280,16 @@ public partial class TurretEditor : Control
         foreach (ComboInfo info in ComboGuide.All)
         {
             bool picked = info.Pair.A == Board.Selected || info.Pair.B == Board.Selected;
-            AddCombo(picked ? Rows : Rest, info, null, ready.Contains(info.Op), ready);
+            AddCombo(picked ? Rows : Rest, info, ready.Contains(info.Op), ready);
         }
     }
 
-    private void AddCombo(Container list, ComboInfo info, double? power, bool lit, ISet<OpId> ready)
+    private ComboRow AddCombo(Container list, ComboInfo info, bool lit, ISet<OpId> ready)
     {
         ComboRow row = ComboRowScene.Instantiate<ComboRow>();
         list.AddChild(row);
-        row.Show(info, _icons, power, lit, ready);
+        row.Show(info, _icons, lit, ready);
+        return row;
     }
 
     private void ShowBuilds()
@@ -260,10 +310,12 @@ public partial class TurretEditor : Control
 
     /// <summary>
     /// A build only adds: everything already in the turret has to be part of it, and the rest paid for.
+    /// In practice it takes the place of whatever is there.
     /// </summary>
     private bool CanBuild(ReadyBuild build)
     {
         Lattice lattice = _turret.Lattice;
+        if (_practising) return build.Crystals.All(c => lattice.Mask.Slots.Contains(new CellCoord(c.Row, c.Col)));
         List<PlacedCrystal> missing = build.Crystals.Where(c => lattice.At(c.Row, c.Col)?.Kind != c.Kind).ToList();
         return missing.Count > 0
             && missing.Count + lattice.Cells.Count == build.Crystals.Count
@@ -273,6 +325,8 @@ public partial class TurretEditor : Control
 
     private void Build(ReadyBuild build)
     {
+        if (_practising)
+            foreach (Cell cell in _turret.Lattice.Cells.ToList()) _turret.Lattice.Remove(cell.Row, cell.Col);
         Board.Fill(build.Crystals);
         ShotTab.ButtonPressed = true;
     }

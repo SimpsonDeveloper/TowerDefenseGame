@@ -74,6 +74,8 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
 
     double IEnemyVitals.Armour => Armour;
 
+    double IEnemyVitals.Shield => Shield?.Shield ?? 0;
+
     double IEnemyVitals.MoveSpeed => _baseMoveSpeed;
 
     /// <summary>Everything states have dealt over this enemy's life. Readouts only.</summary>
@@ -104,9 +106,10 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// Spend a shot on this enemy. The whole ordered list resolves in this call
     /// (<c>vocab-overview/states.md</c> → *Shot resolution*).
     /// </summary>
-    public void Receive(CompileResult shot)
+    /// <param name="tally">Where to write down what each combo did, or null.</param>
+    public void Receive(CompileResult shot, ShotTally tally = null)
     {
-        if (shot != null) ShotResolver.Resolve(shot.Shot, State);
+        if (shot != null) ShotResolver.Resolve(shot.Shot, State, tally: tally);
     }
 
     public override void _Process(double delta)
@@ -128,7 +131,8 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
         if (damage <= 0) return;
 
         DotDamageDealt += damage;
-        Health?.TakeDamage(damage);
+        double taken = Health?.TakeDamage(damage) ?? 0;
+        State.SettleHpDamage(taken / damage);
     }
 
     /// <summary>
