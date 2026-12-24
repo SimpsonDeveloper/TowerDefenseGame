@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/towers/crystal/ui/ComboNeed.cs" id="ComboNeed_script"]
+
+[node name="ComboNeed" type="HBoxContainer" node_paths=PackedStringArray("Title", "First", "Second")]
+theme = ExtResource("game_theme_theme")
+theme_type_variation = &"Tight"
+mouse_filter = 2
+script = ExtResource("ComboNeed_script")
+Title = NodePath("Title")
+First = NodePath("First")
+Second = NodePath("Second")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"PriceShort"
+text = "Needs Mark"
+
+[node name="First" type="TextureRect" parent="."]
+custom_minimum_size = Vector2(16, 28)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Second" type="TextureRect" parent="."]
+custom_minimum_size = Vector2(16, 28)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

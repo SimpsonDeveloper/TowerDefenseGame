@@ -13,7 +13,9 @@ public partial class ComboRow : PanelContainer
     [Export] public Label Title { get; set; }
     [Export] public Label Power { get; set; }
     [Export] public Label Does { get; set; }
-    [Export] public Label WorksWith { get; set; }
+    /// <summary>What sets it up, one <see cref="NeedScene"/> each.</summary>
+    [Export] public Container Needs { get; set; }
+    [Export] public PackedScene NeedScene { get; set; }
 
     /// <param name="power">Energy behind it in this turret, or null in the book.</param>
     /// <param name="ready">Combos some turret already fires, to say whether this one is set up.</param>
@@ -27,9 +29,13 @@ public partial class ComboRow : PanelContainer
         Does.Text = info.Does;
         ThemeTypeVariation = isNew ? "WellLit" : "Well";
 
-        WorksWith.Visible = info.WorksWith.Length > 0;
+        Needs.Visible = info.WorksWith.Length > 0;
         bool setUp = info.WorksWith.Any(ready.Contains);
-        WorksWith.Text = (setUp ? "Works with " : "Needs ") + string.Join(" or ", info.WorksWith.Select(op => ComboGuide.Of(op).Name));
-        WorksWith.ThemeTypeVariation = setUp ? "Good" : "PriceShort";
+        for (int i = 0; i < info.WorksWith.Length; i++)
+        {
+            ComboNeed need = NeedScene.Instantiate<ComboNeed>();
+            Needs.AddChild(need);
+            need.Show(i > 0 ? "or" : setUp ? "Works with" : "Needs", ComboGuide.Of(info.WorksWith[i]), icons, setUp);
+        }
     }
 }

@@ -140,3 +140,27 @@ public sealed class CrystalsGrowInPatches : IScenario
         await play.Until(() => !play.Overworld.Patches.Contains(gone), 3, "a harvested patch to go");
     }
 }
+
+/// <summary>Standing between two crystals mines both at once, in the time one takes.</summary>
+public sealed class TwoCrystalsAtOnce : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.Until(() => play.Overworld.CrystalsByDistance.Count >= 10, 20, "the crystal field to fill");
+        List<Node2D> pair = play.Overworld.CrystalsByDistance.TakeLast(2).ToList();
+        Vector2 here = play.Player.GlobalPosition;
+        pair[0].GlobalPosition = here + new Vector2(-62, 0);
+        pair[1].GlobalPosition = here + new Vector2(62, 0);
+
+        double start = play.GameTime, first = 0;
+        await play.Seconds(0.7);
+        await play.Shot("both");
+        await play.Until(() =>
+        {
+            int left = pair.Count(c => GodotObject.IsInstanceValid(c) && !c.IsQueuedForDeletion());
+            if (left < 2 && first == 0) first = play.GameTime;
+            return left == 0;
+        }, 8, "both to break");
+        play.Check(play.GameTime - first < 0.2, $"they broke together, after {first - start:0.0}s");
+    }
+}

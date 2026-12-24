@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/LatticeBoard.cs" id="LatticeBoard_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/core.png" id="core_texture2d"]
 
-[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Empty", "Done", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Rows")]
+[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Empty", "Done", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Scroll", "Rows", "RestHint", "Rest")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,7 +33,10 @@ ShotTab = NodePath("Margin/Columns/Right/Tabs/Shot")
 BookTab = NodePath("Margin/Columns/Right/Tabs/Book")
 BuildsTab = NodePath("Margin/Columns/Right/Tabs/Builds")
 PageHint = NodePath("Margin/Columns/Right/Hint")
-Rows = NodePath("Margin/Columns/Right/Scroll/Rows")
+Scroll = NodePath("Margin/Columns/Right/Scroll")
+Rows = NodePath("Margin/Columns/Right/Scroll/Page/Rows")
+RestHint = NodePath("Margin/Columns/Right/Scroll/Page/RestHint")
+Rest = NodePath("Margin/Columns/Right/Scroll/Page/Rest")
 ComboRowScene = ExtResource("combo_row_packedscene")
 BuildRowScene = ExtResource("build_row_packedscene")
 
@@ -225,9 +228,21 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Right/Scroll"]
+[node name="Page" type="VBoxContainer" parent="Margin/Columns/Right/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Right/Scroll/Page"]
+layout_mode = 2
+theme_type_variation = &"Tight"
+
+[node name="RestHint" type="Label" parent="Margin/Columns/Right/Scroll/Page"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Every other combo:"
+
+[node name="Rest" type="VBoxContainer" parent="Margin/Columns/Right/Scroll/Page"]
+layout_mode = 2
 theme_type_variation = &"Tight"
 
 [node name="Done" type="Button" parent="Margin/Columns/Right"]

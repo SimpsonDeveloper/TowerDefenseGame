@@ -37,6 +37,11 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
+- **One ward does nearly the whole job.** An enemy believes in the trail from the moment it appears, so
+  even a single ward beside the core stops it touching turrets. On 8 maps a bot with one ward won 7, one
+  with six won 6, and one with none won 1 to 2. Winning is meant to take well-placed wards, so where they
+  stand has to matter. Idea: the trail only takes hold of an enemy that reaches its first ward. Making
+  unled enemies faster was tried and did not help.
 - **Ward upkeep.** Wards cost crystals by distance. Whether they should also cost something per wave waits on
   playing it.
 

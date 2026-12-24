@@ -1,9 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/ComboRow.cs" id="ComboRow_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/combo_need.tscn" id="combo_need_packedscene"]
 
-[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Title", "Power", "Does", "WorksWith")]
+[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Title", "Power", "Does", "Needs")]
 theme = ExtResource("game_theme_theme")
 theme_type_variation = &"Well"
 script = ExtResource("ComboRow_script")
@@ -12,7 +13,8 @@ Second = NodePath("Row/Second")
 Title = NodePath("Row/Words/Top/Title")
 Power = NodePath("Row/Words/Top/Power")
 Does = NodePath("Row/Words/Does")
-WorksWith = NodePath("Row/Words/WorksWith")
+Needs = NodePath("Row/Words/Needs")
+NeedScene = ExtResource("combo_need_packedscene")
 
 [node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
@@ -59,8 +61,6 @@ layout_mode = 2
 text = ""
 autowrap_mode = 3
 
-[node name="WorksWith" type="Label" parent="Row/Words"]
+[node name="Needs" type="HFlowContainer" parent="Row/Words"]
 layout_mode = 2
-theme_type_variation = &"Good"
-text = ""
-autowrap_mode = 3
+mouse_filter = 2

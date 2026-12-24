@@ -1,3 +1,4 @@
+using towerdefensegame.scripts.towers.crystal.ui;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -98,6 +99,8 @@ public sealed class EditCrystals : IScenario
         await play.Press(Key.Key4);
         await play.ClickButton(play.Editor, "Combos");
         await play.Shot("combos");
+        play.Check(play.Editor.Rows.GetChildCount() == 6 && play.Editor.Rest.GetChildCount() == 15,
+            "it lists every combo, those of the picked crystal first");
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 1)), MouseButton.Right);
         play.Check(turret.Lattice.Cells.Count == 1, "right-click takes one out");
 
@@ -110,5 +113,33 @@ public sealed class EditCrystals : IScenario
         await play.ClickButton(play.Editor, "Done");
         play.Check(!play.Editor.Visible, "Done closes the editor");
         play.Check(!play.GetTree().Paused, "the game resumes");
+    }
+}
+
+/// <summary>A combo that needs another one shows which crystals make it.</summary>
+public sealed class NeedsShowTheirCrystals : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.EnterPocket();
+        await play.Press(Key.Key2);
+        await play.ClickWorld(new Vector2(1024, 1024));
+        TurretTower turret = play.Turrets[0];
+        foreach (Cell cell in turret.Lattice.Cells.ToList()) turret.Lattice.Remove(cell.Row, cell.Col);
+        turret.Lattice.Place(0, 0, CrystalKind.Amethyst);
+        turret.Lattice.Place(0, 1, CrystalKind.Quartz);
+        turret.Recompile();
+
+        await play.Press(Key.Key3);
+        await play.ClickWorld(new Vector2(1024, 1024));
+        await play.ClickButton(play.Editor, "This turret");
+        ComboNeed need = play.Editor.Rows.FindChildren("*", nameof(HBoxContainer), true, false).OfType<ComboNeed>().Single();
+        play.Check(need.Title.Text == "Needs Mark" && need.First.Texture != need.Second.Texture, "Focus says it needs Mark, and what makes it");
+        await play.Shot("focus");
+
+        await play.ClickButton(play.Editor, "Combos");
+        await play.Frames(3);
+        play.Editor.Scroll.ScrollVertical = 700;
+        await play.Shot("every");
     }
 }

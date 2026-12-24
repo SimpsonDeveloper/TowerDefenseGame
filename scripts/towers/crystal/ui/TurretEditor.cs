@@ -11,8 +11,8 @@ namespace towerdefensegame.scripts.towers.crystal.ui;
 
 /// <summary>
 /// The crystal screen: pick a crystal on the left, put it in the turret in the middle, read what the
-/// shot does on the right. The right side has three pages: this turret, every combo the picked crystal
-/// makes, and builds to start from.
+/// shot does on the right. The right side has three pages: this turret, every combo (those of the picked
+/// crystal first), and builds to start from.
 ///
 /// Layout is in <c>turret_editor.tscn</c>. The game is paused behind it, so it hangs off the scene's
 /// <c>WhenPaused</c> branch; <see cref="TowerPlacementUI"/> opens it.
@@ -39,7 +39,11 @@ public partial class TurretEditor : Control
     [Export] public Button BookTab { get; set; }
     [Export] public Button BuildsTab { get; set; }
     [Export] public Label PageHint { get; set; }
+    [Export] public ScrollContainer Scroll { get; set; }
     [Export] public Container Rows { get; set; }
+    [Export] public Label RestHint { get; set; }
+    /// <summary>The combos the picked crystal has no part in.</summary>
+    [Export] public Container Rest { get; set; }
     [Export] public PackedScene ComboRowScene { get; set; }
     [Export] public PackedScene BuildRowScene { get; set; }
 
@@ -147,7 +151,9 @@ public partial class TurretEditor : Control
     private void Pick(CrystalKind kind)
     {
         Board.Selected = kind;
-        if (BookTab.ButtonPressed) ShowPage();
+        if (!BookTab.ButtonPressed) return;
+        ShowPage();
+        Scroll.ScrollVertical = 0;
     }
 
     // ── The turret ───────────────────────────────────────────────────────────────
@@ -200,7 +206,9 @@ public partial class TurretEditor : Control
     private void ShowPage()
     {
         if (_turret == null) return;
-        foreach (Node old in Rows.GetChildren()) { Rows.RemoveChild(old); old.QueueFree(); }
+        foreach (Container list in new[] { Rows, Rest })
+            foreach (Node old in list.GetChildren()) { list.RemoveChild(old); old.QueueFree(); }
+        RestHint.Visible = Rest.Visible = BookTab.ButtonPressed;
 
         if (ShotTab.ButtonPressed) ShowShot();
         else if (BookTab.ButtonPressed) ShowBook();
@@ -216,24 +224,24 @@ public partial class TurretEditor : Control
         PageHint.Text = shown.Shot.Count > 0 ? "Every shot does this:"
             : "Two crystals that touch make a combo.\nThis turret has none yet, so its shots are weak.";
         foreach (IGrouping<OpId, ShotOp> op in shown.Shot.GroupBy(op => op.Op))
-            AddCombo(ComboGuide.Of(op.Key), op.Sum(o => o.Quantity), !now.Contains(op.Key), ready);
+            AddCombo(Rows, ComboGuide.Of(op.Key), op.Sum(o => o.Quantity), !now.Contains(op.Key), ready);
     }
 
     private void ShowBook()
     {
         PageHint.Text = $"What {Board.Selected} makes beside another crystal:";
         HashSet<OpId> ready = Board.Result.Shot.Select(op => op.Op).Concat(_elsewhere).ToHashSet();
-        foreach (CrystalKind other in Enum.GetValues<CrystalKind>())
+        foreach (ComboInfo info in ComboGuide.All)
         {
-            ComboInfo info = ComboGuide.Of(Board.Selected, other);
-            AddCombo(info, null, ready.Contains(info.Op), ready);
+            bool picked = info.Pair.A == Board.Selected || info.Pair.B == Board.Selected;
+            AddCombo(picked ? Rows : Rest, info, null, ready.Contains(info.Op), ready);
         }
     }
 
-    private void AddCombo(ComboInfo info, double? power, bool lit, ISet<OpId> ready)
+    private void AddCombo(Container list, ComboInfo info, double? power, bool lit, ISet<OpId> ready)
     {
         ComboRow row = ComboRowScene.Instantiate<ComboRow>();
-        Rows.AddChild(row);
+        list.AddChild(row);
         row.Show(info, _icons, power, lit, ready);
     }
 
