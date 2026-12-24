@@ -54,7 +54,10 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// slow would compound against its own output.
     /// </summary>
     private float _baseMoveSpeed;
-    private bool _shieldWasDown;
+    private double _shieldRearm;
+
+    /// <summary>Seconds before a downed shield can be shorted again.</summary>
+    private const double ShieldRearm = 1.0;
 
     // ---- IEnemyVitals: the port ops read the enemy through ------------------------------------
 
@@ -112,7 +115,7 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
         Mind?.Drain(State.TakeMindDamage());
         Shield?.Disable(State.TakeShieldDisable());
         Huddle?.Suppress(State.TakeBuffSuppress());
-        MirrorShieldDown();
+        MirrorShieldDown(delta);
         MirrorRegenerating();
         foreach (PendingArc arc in State.TakeArcs()) Discharge(arc);
 
@@ -125,19 +128,25 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
 
     /// <summary>
     /// Keep the <c>Shield-down</c> state in step with the shield itself. Watched every frame,
-    /// because the shield goes down two ways and comes back up on its own timer. Written only when
-    /// it changes: Short-circuit spends the state, and it must stay spent until the next drop.
+    /// because the shield goes down two ways and comes back up on its own timer. Short-circuit
+    /// spends the state, so it comes back a moment later rather than on the next frame.
     ///
     /// The state exists so ops can read it — Short-circuit consumes it — while the shield stays a
     /// plain component that knows nothing about the vocabulary.
     /// </summary>
-    private void MirrorShieldDown()
+    private void MirrorShieldDown(double delta)
     {
-        if (Shield == null || Shield.IsDown == _shieldWasDown) return;
-        _shieldWasDown = Shield.IsDown;
+        if (Shield == null) return;
 
-        if (Shield.IsDown) State.SetFlag(StateId.ShieldDown, 0);
-        else State.Clear(StateId.ShieldDown);
+        if (!Shield.IsDown)
+        {
+            State.Clear(StateId.ShieldDown);
+            _shieldRearm = 0;
+            return;
+        }
+
+        if (State.IsActive(StateId.ShieldDown)) _shieldRearm = ShieldRearm;
+        else if ((_shieldRearm -= delta) <= 0) State.SetFlag(StateId.ShieldDown, 0);
     }
 
     /// <summary>
@@ -165,7 +174,7 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// </summary>
     /// <summary>
     /// Walk an arc from enemy to enemy: each jump goes to the nearest one in reach that carries the
-    /// conductor and has not been struck yet.
+    /// conductor and has not been struck yet, or failing that grounds in the nearest that does not.
     /// </summary>
     private void Discharge(PendingArc arc)
     {
@@ -175,11 +184,13 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
         for (int jump = 0; jump < arc.MaxJumps; jump++)
         {
             EnemyStateComponent next = null;
-            float nearest = (float)arc.Reach;
+            float nearest = float.MaxValue;
             foreach (EnemyStateComponent other in Neighbours())
             {
-                if (struck.Contains(other) || !other.State.Conducts(arc.Conductor)) continue;
+                if (struck.Contains(other)) continue;
                 float distance = other.GetParent<Node2D>().GlobalPosition.DistanceTo(from.GlobalPosition);
+                if (distance > arc.Reach) continue;
+                if (!other.State.Conducts(arc.Conductor)) distance += (float)arc.Reach;   // last resort
                 if (distance >= nearest) continue;
                 nearest = distance;
                 next = other;
@@ -188,7 +199,7 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
 
             Node2D to = next.GetParent<Node2D>();
             ArcFlash.Show(GetParent().GetParent(), from.GlobalPosition, to.GlobalPosition, arc.Conductor);
-            next.State.DealHpDamage(arc.Damage);
+            if (!next.State.ReceiveArc(arc)) return;
             struck.Add(next);
             from = to;
         }

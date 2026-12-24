@@ -8,13 +8,13 @@ namespace towerdefensegame.scripts.combat.core.ops;
 /// </summary>
 public sealed record SpendTuning(
     double ReferenceEnergy = 100,
-    double FlareupPerStack = 3.0,
+    double FlareupPerStack = 7.5,
     double DissolvePerStack = 5.0,
     double BrittleSeconds = 5.0,
-    double ShatterPerStack = 4.0,
+    double ShatterPerStack = 3.5,
     double BrittleCharge = 10,
-    double DetonateDamage = 60,
-    double ShortCircuitDamage = 45)
+    double DetonateDamage = 54,
+    double ShortCircuitDamage = 85)
 {
     public double Scale(double quantity) => quantity / ReferenceEnergy;
 }
@@ -94,8 +94,8 @@ public sealed class Detonate(SpendTuning tuning = null) : IOp
 }
 
 /// <summary>
-/// Strikes an enemy whose shield is down, once per drop: the shield has to come back before there
-/// is anything to short again. (<c>short-circuit.md</c>)
+/// Strikes an enemy whose shield is down. The state comes back a second later if the shield is
+/// still down. (<c>short-circuit.md</c>)
 /// </summary>
 public sealed class ShortCircuit(SpendTuning tuning = null) : IOp
 {

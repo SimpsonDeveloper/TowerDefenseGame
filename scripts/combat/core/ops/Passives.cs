@@ -7,8 +7,8 @@ namespace towerdefensegame.scripts.combat.core.ops;
 public sealed record PassiveTuning(
     double SecondsPerEnergy = 1.0 / 30.0,
     double MaxSeconds = 6.0,
-    double AccelerantRate = 1.75,
-    double WeatherDamagePerFreeze = 8,
+    double AccelerantRate = 2.25,
+    double WeatherDamagePerFreeze = 9,
     int WeatherCap = 6)
 {
     public double Seconds(double quantity) => Math.Min(quantity * SecondsPerEnergy, MaxSeconds);

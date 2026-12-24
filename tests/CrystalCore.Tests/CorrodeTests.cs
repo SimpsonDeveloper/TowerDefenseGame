@@ -81,11 +81,22 @@ public class CorrodeTests
         // percentage does not.
         CombatRules rules = Rules();
         EnemyState enemy = Enemy(maxHp: 5000);
-        Hit(enemy, 200, rules);   // exactly 10 stacks: the bout opens and the bank empties
+        Hit(enemy, 1000, rules);   // 5x the acid of a 200 HP enemy, for 25x the health
 
         enemy.Tick(0.5, rules);
 
         Assert.Equal(100, enemy.TakeHpDamage(), Eps);
+    }
+
+    [Fact]
+    public void ABiggerPoolTakesMoreAcidToStartOn()
+    {
+        CombatRules rules = Rules();
+        EnemyState enemy = Enemy(maxHp: 5000);
+        Hit(enemy, 200, rules);   // a bout on 200 HP, not on this
+
+        Assert.False(enemy.IsActive(StateId.Corroding));
+        Assert.Equal(10, enemy.Stacks(StateId.Corrode));
     }
 
     [Fact]

@@ -12,6 +12,9 @@ Inert unless the enemy is Shield-down. It is the **only consumer of Shield-down*
 Scramble and raw damage-break produce), turning a defense-strip into a payoff instead of
 just letting HP damage leak through.
 
+After it spends the shield, raw hits cannot drop the shield again for a second (`ShieldRearm`), so
+one turret cannot cash the same broken shield on every shot.
+
 ## Interactive
 
 Passes the interactive test (canonical definition:

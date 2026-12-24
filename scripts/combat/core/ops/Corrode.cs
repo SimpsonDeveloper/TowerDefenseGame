@@ -12,14 +12,18 @@ namespace towerdefensegame.scripts.combat.core.ops;
 ///   the 150-core starter turret delivers ~128, which at 1/20 is ~7 stacks a shot.</param>
 /// <param name="BoutThreshold">Stacks a bout costs to start — the <c>X</c> of the design.</param>
 /// <param name="BoutTicks">How many ticks one bout runs for.</param>
+/// <param name="ReferenceMaxHp">HP at which a bout costs exactly the threshold. It rises with the
+///   square root of health: a bout always eats the same share, but starting one on something huge
+///   takes more acid, or endless would have no end.</param>
 /// <param name="DamageFraction">Fraction of the enemy's <b>max</b> HP eaten per tick — the
 ///   <c>Y</c>. This is what makes acid the answer to a health pool flat damage cannot dent.</param>
 /// <param name="TickInterval">Seconds between bout ticks.</param>
 public sealed record CorrodeTuning(
     double StacksPerEnergy = 1.0 / 20.0,
-    int BoutThreshold = 10,
+    int BoutThreshold = 7,
     int BoutTicks = 10,
-    double DamageFraction = 0.02,
+    double DamageFraction = 0.024,
+    double ReferenceMaxHp = 200,
     double TickInterval = 0.5);
 
 /// <summary>
@@ -73,6 +77,11 @@ public sealed class Corrode : IOp, ITickingState
         if (!enemy.IsActive(StateId.Corroding)) TryStartBout(enemy);
     }
 
+    /// <summary>What a bout costs this enemy.</summary>
+    public int ThresholdFor(EnemyState enemy) =>
+        Math.Max(_tuning.BoutThreshold,
+                 (int)Math.Ceiling(_tuning.BoutThreshold * Math.Sqrt(enemy.Vitals.MaxHp / _tuning.ReferenceMaxHp)));
+
     /// <summary>
     /// Open a bout if one is not already running and the bank covers it. Called from both ends —
     /// a shot landing, and a bout finishing — because stacks can cross the threshold either way.
@@ -81,9 +90,11 @@ public sealed class Corrode : IOp, ITickingState
     private void TryStartBout(EnemyState enemy)
     {
         if (enemy.IsActive(StateId.Corroding)) return;
-        if (enemy.Stacks(StateId.Corrode) < _tuning.BoutThreshold) return;
 
-        enemy.TakeStacks(StateId.Corrode, _tuning.BoutThreshold);
+        int threshold = ThresholdFor(enemy);
+        if (enemy.Stacks(StateId.Corrode) < threshold) return;
+
+        enemy.TakeStacks(StateId.Corrode, threshold);
         enemy.AddStacks(StateId.Corroding, _tuning.BoutTicks);
     }
 }

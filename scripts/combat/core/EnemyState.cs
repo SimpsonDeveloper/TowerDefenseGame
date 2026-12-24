@@ -251,6 +251,18 @@ public sealed class EnemyState
 
     public void QueueArc(PendingArc arc) => _pendingArcs.Add(arc);
 
+    /// <summary>
+    /// Struck by an arc. One carrying the conductor is hurt and passes it on (true). One that is
+    /// not grounds it (false): the chain ends there and leaves some of the state behind.
+    /// </summary>
+    public bool ReceiveArc(PendingArc arc)
+    {
+        bool conducts = Conducts(arc.Conductor);
+        if (conducts) DealHpDamage(arc.Damage);
+        else AddStacks(arc.Conductor, arc.Seed);
+        return conducts;
+    }
+
     /// <summary>Take the arcs waiting to leave. Empty most frames.</summary>
     public IReadOnlyList<PendingArc> TakeArcs()
     {

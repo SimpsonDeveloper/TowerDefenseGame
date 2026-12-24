@@ -4,8 +4,8 @@ using towerdefensegame.scripts.towers.crystal.core;
 namespace towerdefensegame.scripts.combat.core.ops;
 
 public sealed record FrostburnTuning(
-    double ChillPerStack = 0.5,
-    double DecayFraction = 0.35,
+    double ChillPerStack = 0.8,
+    double DecayFraction = 0.3,
     int DecayBase = 1,
     double TickInterval = 1.0);
 

@@ -20,7 +20,7 @@ namespace towerdefensegame.scripts.combat.core.ops;
 /// <param name="TickInterval">Seconds between ticks.</param>
 public sealed record BurnTuning(
     double StacksPerEnergy = 1.0 / 20.0,
-    double DamagePerStack = 1.0,
+    double DamagePerStack = 1.7,
     double DecayFraction = 0.2,
     int DecayBase = 1,
     double TickInterval = 1.0);

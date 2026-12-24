@@ -28,17 +28,21 @@ record is the copy.
 | Knob | Default | What it does |
 |---|---|---|
 | `StacksPerEnergy` | `1/20` | Edge energy → stacks, **rounded up**. |
-| `BoutThreshold` | `10` | The `X`: stacks one bout costs. |
+| `BoutThreshold` | `7` | The `X`: stacks one bout costs, on an enemy of `ReferenceMaxHp` or less. |
+| `ReferenceMaxHp` | `200` | Above this, `X` rises with the square root of max HP. |
 | `BoutTicks` | `10` | Ticks per bout. |
-| `DamageFraction` | `0.02` | The `Y`: share of **max** HP eaten per tick. |
+| `DamageFraction` | `0.024` | The `Y`: share of **max** HP eaten per tick. |
 | `TickInterval` | `0.5` | Seconds between bout ticks. |
 
 Against the shipped starter turret's 150 core, an Emerald·Emerald edge carries ~128 — about **7
-stacks a shot**, so a bout opens every other shot and runs for 5 seconds taking **20% of the
-enemy's max HP**, whatever that pool is.
+stacks a shot**, so on a small enemy a bout opens every shot and runs for 5 seconds taking **24% of
+its max HP**.
 
-**Placeholders chosen to make the shape legible, not balance.** The tests pin their own values
-(`tests/CrystalCore.Tests/CorrodeTests.cs`).
+**Why `X` grows.** A bout takes the same share of any pool, so at a fixed `X` acid killed an enemy of
+any size in the same time and endless had no end. Now 25 times the health needs 5 times the acid:
+still the best answer to a big pool, no longer a free one.
+
+Tuned against `tests/CrystalCore.Tests/Balance/`. The Corrode tests pin their own values.
 
 ## The bout is a state
 
