@@ -36,6 +36,9 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 
 	private Node2D _target;
 	private float _targetRadius;
+
+	/// <summary>Pixels from its middle at which it can shoot.</summary>
+	public float Reach => _targetRadius;
 	private int _damage;
 	private float _fireInterval;
 	private float _aimToleranceRad;
