@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/turret_editor.tscn" id="75_editor"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tutorial.tscn" id="76_tutorial"]
 [ext_resource type="Script" path="res://scripts/world/PocketEdge.cs" id="77_edge"]
+[ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="79_minimap"]
 [ext_resource type="Shader" path="res://shaders/pocket_edge.gdshader" id="78_edgeshader"]
 [ext_resource type="Script" uid="uid://dlf3scmu37ybh" path="res://scripts/world/WorldManager.cs" id="0_wm"]
 [ext_resource type="Script" uid="uid://dc1qoqdmljdl1" path="res://scripts/ui/SpawnFadeOverlay.cs" id="1_to7gp"]
@@ -437,6 +438,10 @@ Run = NodePath("../../Run")
 [node name="RunStatus" parent="Pausable/Hud" node_paths=PackedStringArray("Run", "Spawner") instance=ExtResource("72_status")]
 Run = NodePath("../../../Run")
 Spawner = NodePath("../../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
+
+[node name="Minimap" parent="Pausable/Hud" node_paths=PackedStringArray("Overworld", "Worlds") instance=ExtResource("79_minimap")]
+Overworld = NodePath("../../../Run/OverworldDirector")
+Worlds = NodePath("../../WorldManager")
 
 [node name="CrystalBar" parent="Pausable/Hud" node_paths=PackedStringArray("Purse") instance=ExtResource("73_crystals")]
 Purse = NodePath("../../../Run/CrystalPurse")

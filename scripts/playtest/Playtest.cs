@@ -9,6 +9,7 @@ using towerdefensegame.scripts.player;
 using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.run.ui;
 using towerdefensegame.scripts.run.core;
+using towerdefensegame.scripts.terrain;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.towers.crystal.core;
 using towerdefensegame.scripts.towers.crystal.ui;
@@ -398,14 +399,14 @@ public partial class Playtest : Node
     /// <summary>Where to walk next to get round obstacles to a point in the overworld.</summary>
     public Vector2 NextStep(Vector2 goal)
     {
-        IReadOnlyList<GroundCell> path = Overworld.Ground.PathTo(OverworldDirector.CellAt(goal));
+        IReadOnlyList<GroundCell> path = Overworld.Ground.PathTo(TerrainSurvey.CellAt(goal));
         // The survey is a moment old, so join its path at the point closest to the player.
         int at = 0;
         for (int i = 1; i < path.Count; i++)
             if (Distance(path[i]) < Distance(path[at])) at = i;
-        return at + 1 < path.Count ? OverworldDirector.CentreOf(path[at + 1]) : goal;
+        return at + 1 < path.Count ? TerrainSurvey.CentreOf(path[at + 1]) : goal;
 
-        float Distance(GroundCell cell) => OverworldDirector.CentreOf(cell).DistanceTo(Player.GlobalPosition);
+        float Distance(GroundCell cell) => TerrainSurvey.CentreOf(cell).DistanceTo(Player.GlobalPosition);
     }
 
     private readonly HashSet<Key> _steering = new();

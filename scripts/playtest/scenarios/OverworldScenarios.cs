@@ -1,3 +1,4 @@
+using towerdefensegame.scripts.run;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -119,5 +120,23 @@ public sealed class PocketCallsForHelp : IScenario
         await play.Frames(5);
         await play.Shot("first-look");
         play.Check(play.PocketCamera.Zoom.X >= 1f, "the pocket opens at full size");
+    }
+}
+
+/// <summary>Crystals grow in patches of one colour, every colour is somewhere near, and the map shows them.</summary>
+public sealed class CrystalsGrowInPatches : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.Until(() => play.Overworld.Patches.Count >= 6, 15, "patches to grow");
+        await play.Seconds(1);
+        play.Check(play.Overworld.Patches.Select(p => p.Kind).Distinct().Count() == 6, "every kind of crystal is growing somewhere");
+        play.Check(play.Overworld.Patches.All(p => p.Standing.Any()), "no patch is empty");
+        play.Note("sizes: " + string.Join(", ", play.Overworld.Patches.Select(p => $"{p.Kind} {p.Standing.Count()}")));
+        await play.Shot("map");
+
+        foreach (Node2D crystal in play.Overworld.Patches[0].Standing.ToList()) crystal.QueueFree();
+        CrystalPatch gone = play.Overworld.Patches[0];
+        await play.Until(() => !play.Overworld.Patches.Contains(gone), 3, "a harvested patch to go");
     }
 }

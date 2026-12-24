@@ -7,7 +7,8 @@ shader_type canvas_item;
 uniform float pixels = 64.0;
 uniform float body_radius = 13.0;
 uniform float lash_length = 13.0;                          // how far tendrils reach past the body
-uniform vec2 drag = vec2(0.0);                             // where tendrils stream to; length 0..1
+uniform vec2 drag = vec2(0.0);                             // where tendrils stream to; length 0..1.6
+uniform float trail = 15.0;                                // how far drag 1 carries their tips
 uniform float rage : hint_range(0.0, 1.0) = 0.0;           // 1 while dashing
 
 uniform vec3 void_black : source_color = vec3(0.02, 0.016, 0.035);
@@ -23,19 +24,23 @@ void fragment() {
 	float t = void_step_time(TIME, 14.0);
 	vec2 p = void_pixel(UV, pixels);
 	float r = length(p);
-	vec2 dir = p / max(r, 0.001);
+
+	// Movement bends the tendrils and nothing else: the further out from the body, the further the
+	// space they are drawn in is carried along the drag. The body itself never changes shape.
+	float out_far = smoothstep(body_radius - 2.0, body_radius + lash_length, r);
+	vec2 swept = p - drag * trail * out_far * out_far;
+	float swept_r = length(swept);
+	vec2 dir = swept / max(swept_r, 0.001);
 
 	// Tendrils: spikes of noise around the rim, sampled on a circle so there is no seam. They curl
-	// with distance, and reach further on the side the orb is leaving behind.
-	vec2 curled = void_rotate(dir, r * 0.055 - t * 1.1);
+	// with distance.
+	vec2 curled = void_rotate(dir, swept_r * 0.055 - t * 1.1);
 	float spike = void_noise(curled * 3.2 + vec2(t * 0.9, -t * 0.7));
 	spike = pow(smoothstep(0.42, 0.95, spike), 1.4);
-	float behind = max(dot(dir, drag), 0.0);
 	float reach = body_radius + (void_noise(dir * 2.0 + t * 1.7) - 0.5) * 4.0
-		+ spike * lash_length * (0.65 + behind * 0.9 + rage * 0.5)
-		+ behind * behind * 7.0;
+		+ spike * lash_length * (0.65 + 0.35 * min(length(drag), 1.0) + rage * 0.5);
 
-	if (r > reach) discard;
+	if (r > body_radius - 2.0 && swept_r > reach) discard;
 
 	// The storm inside: noise fed through noise, wound tighter towards the middle.
 	vec2 q = void_rotate(p, 26.0 / (r + 5.0) + t * 1.6) * 0.13;
@@ -57,7 +62,7 @@ void fragment() {
 	}
 
 	// A black rim, like every sprite in the game.
-	if (r > reach - 1.3) col = void_black;
+	if (swept_r > reach - 1.3 && r > body_radius - 2.0) col = void_black;
 
 	// The eye: it never sits still.
 	vec2 jitter = floor((vec2(void_noise(vec2(t * 3.0, 1.0)), void_noise(vec2(4.0, t * 3.0))) - 0.5) * 5.0);

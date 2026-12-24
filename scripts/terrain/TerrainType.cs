@@ -88,6 +88,9 @@ public static class TerrainTypeExtensions
         return GetTerrainTypeData(type).HasCollision;
     }
 
+    /// <summary>The one colour that stands for it, as on the minimap.</summary>
+    public static Color GetColor(this TerrainType type) => GetColors(type)[0];
+
     private static Color[] GetColors(TerrainType type)
     {
         TerrainTypeData terrainData = GetTerrainTypeData(type);

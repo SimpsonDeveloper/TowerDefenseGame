@@ -19,6 +19,8 @@ public sealed class LooksUpClose : IScenario
         await play.Shot("orb-dashing");
         await play.Hold(Key.Space, false);
         await play.Hold(Key.D, false);
+        await play.Seconds(0.12);
+        await play.Shot("orb-stopping");
 
         await play.EnterPocket();
         SpawnerPortal portal = play.WaveSpawner.PortalScene.Instantiate<SpawnerPortal>();

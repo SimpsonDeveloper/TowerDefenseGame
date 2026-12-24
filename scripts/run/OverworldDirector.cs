@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -26,10 +27,17 @@ public partial class OverworldDirector : Node
     [ExportGroup("Crystals")]
     [Export] public PackedScene CrystalScene { get; set; }
     [Export] public ResourceData[] Variants { get; set; } = [];
-    [Export] public int CrystalCount { get; set; } = 26;
+    /// <summary>Patches kept growing around the player. More than there are kinds, so every kind is somewhere.</summary>
+    [Export] public int PatchCount { get; set; } = 8;
+    [Export] public int SmallestPatch { get; set; } = 4;
+    [Export] public int LargestPatch { get; set; } = 6;
+    [Export] public float PatchRadius { get; set; } = 240f;
+
+    /// <summary>Closest two patches may be, middle to middle.</summary>
+    [Export] public float PatchSpacing { get; set; } = 850f;
 
     /// <summary>Closest two crystals may stand to each other.</summary>
-    [Export] public float CrystalSpacing { get; set; } = 170f;
+    [Export] public float CrystalSpacing { get; set; } = 140f;
 
     [ExportGroup("Hunters")]
     [Export] public PackedScene EnemyScene { get; set; }
@@ -50,24 +58,30 @@ public partial class OverworldDirector : Node
     /// <summary>Just past the corner of the screen at the usual zoom.</summary>
     [Export] public float NearestSpawn { get; set; } = 560f;
     [Export] public float FarthestSpawn { get; set; } = 1300f;
-    [Export] public float Forget { get; set; } = 1900f;
+    /// <summary>How far away a patch may grow. The minimap shows about this much.</summary>
+    [Export] public float FarthestPatch { get; set; } = 2100f;
+    [Export] public float Forget { get; set; } = 2700f;
 
     private const double RestockInterval = 0.4;
 
-    private readonly List<Node2D> _crystals = new();
+    private readonly List<CrystalPatch> _patches = new();
     private readonly List<Node2D> _hunters = new();
     private readonly RandomNumberGenerator _rng = new();
     private PlayerController _player;
     private double _timer;
     private double _untilHunter;
     private GroundMap _ground;
+    private TerrainSurvey _survey;
 
     public int HunterCount => _hunters.Count;
     public PlayerController Player => _player;
+    public TerrainSurvey Survey => _survey;
+    public IReadOnlyList<CrystalPatch> Patches => _patches;
+    public IEnumerable<Node2D> Hunters => _hunters.Where(IsAlive);
 
     /// <summary>Crystals standing, nearest first.</summary>
     public IReadOnlyList<Node2D> CrystalsByDistance =>
-        _crystals.Where(IsAlive).OrderBy(c => c.GlobalPosition.DistanceSquaredTo(_player.GlobalPosition)).ToList();
+        _patches.SelectMany(p => p.Standing).OrderBy(c => c.GlobalPosition.DistanceSquaredTo(_player.GlobalPosition)).ToList();
 
     /// <summary>Called via the PlayerSpawner.PlayerSpawned signal.</summary>
     public void OnPlayerSpawned(PlayerController player)
@@ -76,9 +90,11 @@ public partial class OverworldDirector : Node
         _rng.Seed = GD.Randi();
         _untilHunter = HunterRest;
 
-        // The first few stand in view, so the first thing seen is something to do.
+        _survey = new TerrainSurvey(Chunks);
+
+        // The first patch grows in view, so the first thing seen is something to do.
         SurveyGround();
-        for (int i = 0; i < 4; i++) AddCrystal(200f, 460f);
+        AddPatch(300f, 420f);
     }
 
     public override void _Process(double delta)
@@ -95,10 +111,10 @@ public partial class OverworldDirector : Node
         FreeFromRock(_player);
         foreach (Node2D hunter in _hunters)
             if (IsAlive(hunter)) FreeFromRock(hunter);
-        Prune(_crystals);
+        PrunePatches();
         Prune(_hunters);
 
-        if (_crystals.Count < CrystalCount) AddCrystal(NearestSpawn, FarthestSpawn);
+        if (_patches.Count < PatchCount) AddPatch(NearestSpawn + PatchRadius, FarthestPatch);
         if (Run.IsRunning && Run.Version.Threat == OverworldThreat.Hunters && _untilHunter <= 0
             && _hunters.Count < HuntersWanted())
             AddHunter();
@@ -107,20 +123,45 @@ public partial class OverworldDirector : Node
     private int HuntersWanted() =>
         Mathf.Min(MaxHunters, Mathf.FloorToInt(HuntersAtStart + HuntersPerWave * (Run.Wave - 1)));
 
-    private void AddCrystal(float nearest, float farthest)
+    private void AddPatch(float nearest, float farthest)
     {
-        if (FindGround(nearest, farthest, CrystalSpacing) is not { } position) return;
+        bool HasRoom(Vector2 at) => _patches.All(p => p.Centre.DistanceTo(at) >= PatchSpacing);
+        if (FindGround(nearest, farthest, HasRoom) is not { } centre) return;
 
-        Node2D crystal = CrystalScene.Instantiate<Node2D>();
-        Dress(crystal, Variants[_rng.RandiRange(0, Variants.Length - 1)]);
-        crystal.Position = position;
-        World.AddChild(crystal);
-        _crystals.Add(crystal);
+        // Whichever kind there is least of, so the choice is where to go and never whether it exists.
+        ResourceData data = Variants.OrderBy(v => _patches.Count(p => p.Data == v)).ThenBy(_ => _rng.Randf()).First();
+        CrystalPatch patch = new() { Centre = centre, Data = data };
+        int wanted = _rng.RandiRange(SmallestPatch, LargestPatch);
+
+        foreach (Vector2 at in _ground.Cells.Select(TerrainSurvey.CentreOf)
+                     .Where(at => at.DistanceTo(centre) <= PatchRadius).OrderBy(_ => _rng.Randf()).ToList())
+        {
+            if (patch.Crystals.Count == wanted) break;
+            if (patch.Crystals.Any(c => c.Position.DistanceTo(at) < CrystalSpacing)) continue;
+
+            Node2D crystal = CrystalScene.Instantiate<Node2D>();
+            Dress(crystal, data);
+            crystal.Position = at;
+            World.AddChild(crystal);
+            patch.Crystals.Add(crystal);
+        }
+        _patches.Add(patch);
+    }
+
+    private void PrunePatches()
+    {
+        for (int i = _patches.Count - 1; i >= 0; i--)
+        {
+            CrystalPatch patch = _patches[i];
+            bool left = patch.Centre.DistanceTo(_player.GlobalPosition) > Forget;
+            if (left) foreach (Node2D crystal in patch.Standing) crystal.QueueFree();
+            if (left || !patch.Standing.Any()) _patches.RemoveAt(i);
+        }
     }
 
     private void AddHunter()
     {
-        if (FindGround(NearestSpawn, FarthestSpawn, 0f) is not { } position) return;
+        if (FindGround(NearestSpawn, FarthestSpawn, _ => true) is not { } position) return;
 
         // Who comes for you is drawn from what the current wave is made of.
         IReadOnlyList<WaveGroup> groups = WavePlan.Wave(Run.Wave, Run.Config.Tuning);
@@ -136,46 +177,31 @@ public partial class OverworldDirector : Node
         _untilHunter = HunterRest;
     }
 
-    /// <summary>
-    /// Ground in a ring around the player that they can walk to, clear of crystals by
-    /// <paramref name="spacing"/>.
-    /// </summary>
-    private Vector2? FindGround(float nearest, float farthest, float spacing)
+    /// <summary>Ground in a ring around the player that they can walk to, and that will do.</summary>
+    private Vector2? FindGround(float nearest, float farthest, Func<Vector2, bool> willDo)
     {
-        const int Attempts = 24;
+        const int Attempts = 60;
 
         for (int i = 0; i < Attempts; i++)
         {
-            Vector2 at = CentreOf(_ground.Cells[_rng.RandiRange(0, _ground.Cells.Count - 1)]);
+            Vector2 at = TerrainSurvey.CentreOf(_ground.Cells[_rng.RandiRange(0, _ground.Cells.Count - 1)]);
             float distance = at.DistanceTo(_player.GlobalPosition);
-            if (distance < nearest || distance > farthest) continue;
-            if (_crystals.All(c => !IsAlive(c) || c.GlobalPosition.DistanceTo(at) >= spacing)) return at;
+            if (distance >= nearest && distance <= farthest && willDo(at)) return at;
         }
         return null;
     }
 
     // ── Ground ───────────────────────────────────────────────────────────────────
 
-    /// <summary>Ground cell side: wide enough that anything can walk through an open one.</summary>
-    private const float CellSize = 64f;
     private const int RescueCells = 8;
 
     /// <summary>What the player can currently walk to. Refreshed as they move.</summary>
     public GroundMap Ground => _ground;
 
-    public static GroundCell CellAt(Vector2 at) =>
-        new(Mathf.FloorToInt(at.X / CellSize), Mathf.FloorToInt(at.Y / CellSize));
-
-    public static Vector2 CentreOf(GroundCell cell) => new((cell.X + 0.5f) * CellSize, (cell.Y + 0.5f) * CellSize);
-
     private void SurveyGround() =>
-        _ground = GroundMap.Flood(CellAt(_player.GlobalPosition), Mathf.CeilToInt(FarthestSpawn / CellSize), IsOpen);
+        _ground = GroundMap.Flood(TerrainSurvey.CellAt(_player.GlobalPosition),
+            Mathf.CeilToInt((FarthestPatch + PatchRadius) / TerrainSurvey.CellSize), _survey.IsOpen);
 
-    /// <summary>
-    /// Where to walk next to get to the player from here. Null when next to them, or off the
-    /// surveyed ground: head straight for them. Steps are between neighbouring open cells, so
-    /// walking one never cuts a corner.
-    /// </summary>
     /// <summary>
     /// Rock only blocks once its collision is built, a moment after the ground appears. Anything that
     /// got into it by then would be shut in for good, so put it on the nearest open ground.
@@ -184,26 +210,19 @@ public partial class OverworldDirector : Node
     {
         if (Chunks.GetTerrainTypeAtWorldPos(body.GlobalPosition) is not { } terrain || !terrain.HasCollision()) return;
 
-        GroundMap around = body == _player ? _ground : GroundMap.Flood(CellAt(body.GlobalPosition), RescueCells, IsOpen);
-        if (around.NearestOpen() is { } cell) body.GlobalPosition = CentreOf(cell);
+        GroundMap around = body == _player ? _ground : GroundMap.Flood(TerrainSurvey.CellAt(body.GlobalPosition), RescueCells, _survey.IsOpen);
+        if (around.NearestOpen() is { } cell) body.GlobalPosition = TerrainSurvey.CentreOf(cell);
     }
 
+    /// <summary>
+    /// Where to walk next to get to the player from here. Null when next to them, or off the
+    /// surveyed ground: head straight for them. Steps are between neighbouring open cells, so
+    /// walking one never cuts a corner.
+    /// </summary>
     private Vector2? NextStepToPlayer(Vector2 from)
     {
-        GroundCell cell = CellAt(from);
-        return _ground.StepsFrom(cell) > 1 && _ground.TowardOrigin(cell) is { } next ? CentreOf(next) : null;
-    }
-
-    private bool IsOpen(GroundCell cell)
-    {
-        // Every tile in it: 64px is four tiles a side, and one rock is enough to snag on.
-        Vector2 corner = new(cell.X * CellSize, cell.Y * CellSize);
-        int tile = Chunks.CoordConfig.TilePixelSize;
-        for (float y = tile * 0.5f; y < CellSize; y += tile)
-            for (float x = tile * 0.5f; x < CellSize; x += tile)
-                if (Chunks.GetTerrainTypeAtWorldPos(corner + new Vector2(x, y)) is not { } terrain || terrain.HasCollision())
-                    return false;
-        return true;
+        GroundCell cell = TerrainSurvey.CellAt(from);
+        return _ground.StepsFrom(cell) > 1 && _ground.TowardOrigin(cell) is { } next ? TerrainSurvey.CentreOf(next) : null;
     }
 
     private void Prune(List<Node2D> nodes)

@@ -154,15 +154,8 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
                 int worldX = startX + x;
                 int worldY = startY + y;
 
-                // Get terrain type from main noise
-                float noiseValue = _noise.GetNoise2D(worldX, worldY);
-                int genIndex = (int)Math.Round(noiseValue * _maxGenIndex);
-
-                // Get the SimplexGen for this terrain type
-                SimplexGen simplexGen = _simplexGenIndices[genIndex];
-
                 // Get tile info from SimplexGen (thread-safe, no SetCell)
-                TileInfo tileInfo = simplexGen.GenerateTileInfo(worldX, worldY);
+                TileInfo tileInfo = GenAt(worldX, worldY).GenerateTileInfo(worldX, worldY);
 
                 chunkData.Tiles[x, y] = tileInfo;
             }
@@ -170,6 +163,12 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
 
         return chunkData;
     }
+
+    /// <summary>What a tile is or will be, whether or not its chunk has been built.</summary>
+    public TerrainType TypeAt(int tileX, int tileY) => GenAt(tileX, tileY).TerrainType;
+
+    private SimplexGen GenAt(int tileX, int tileY) =>
+        _simplexGenIndices[(int)Math.Round(_noise.GetNoise2D(tileX, tileY) * _maxGenIndex)];
 
     public void InitNoiseConfig(double frequency, double lacunarity, double octaves, double gain)
     {

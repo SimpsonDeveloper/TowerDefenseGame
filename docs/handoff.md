@@ -88,9 +88,13 @@ To build, run and play the game unattended, use the harness in [playtest.md](pla
 `Tutorial.Steps()` has its text, the condition that ends it, and what the arrow points at.
 
 **A run.** `Run` in the main scene owns it: `RunDirector` (title, playing, won, lost), `CrystalPurse`
-(what things cost), `OverworldDirector` (crystals to gather, hunters), `RunLog`. A turret costs
+(what things cost), `OverworldDirector` (crystal patches, hunters), `RunLog`. A turret costs
 crystals, holds the ones you put in it, and can be **charged up** from its lattice screen for more
 energy, health and one more row.
+
+**Crystal patches.** Eight patches of one colour each grow around the player, the scarcest colour first,
+so every colour is always on the minimap. `TerrainSurvey` asks the terrain generator what is where, so
+patches and the map reach further than the ground that has been built.
 
 **Run logs.** Every run, yours or the bot's, writes one line per wave to
 `%APPDATA%\Godot\app_userdata\<project>\runs\`, so two runs can be compared.

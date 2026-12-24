@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/ui/hud/Minimap.cs" id="Minimap_script"]
+
+[node name="Minimap" type="PanelContainer" node_paths=PackedStringArray("Map")]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 16.0
+offset_right = -16.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("game_theme_theme")
+theme_type_variation = &"HudPanel"
+script = ExtResource("Minimap_script")
+Map = NodePath("Map")
+
+[node name="Map" type="Control" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(268, 268)
+clip_contents = true
+mouse_filter = 2
