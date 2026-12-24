@@ -11,7 +11,8 @@ Sapphire applies **Chill stacks**, each adding slow. Standalone.
 
 - **Ladder** (slow → stop): stacks slow the enemy while they are held, down to a floor. Chill
   alone never stops anything — stopping is Freeze's job and has to be earned.
-- **Past the threshold the enemy Freezes** — stops moving and skips deviation rolls.
+- **Past the threshold the enemy Freezes** — stops moving, stops
+  attacking, and skips deviation rolls.
 - **Freezing spends the threshold.** The stacks that bought the freeze are consumed; overstack
   survives as credit toward the next one. Were they left in place the enemy would refreeze
   forever.

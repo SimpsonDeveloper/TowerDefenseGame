@@ -21,6 +21,9 @@ public partial class AttackerComponent : Node2D
     /// <summary>Narrows <see cref="TargetGroup"/> for as long as it is set.</summary>
     public string OnlyGroup { get; set; }
 
+    /// <summary>While true it cannot strike, and its clock stops.</summary>
+    public bool Held { get; set; }
+
     /// <summary>HP removed per tick.</summary>
     [Export] public int Damage { get; set; } = 1;
 
@@ -39,7 +42,7 @@ public partial class AttackerComponent : Node2D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (HitBox == null) return;
+        if (HitBox == null || Held) return;
 
         UpdateTarget();
         if (_currentTarget == null) return;

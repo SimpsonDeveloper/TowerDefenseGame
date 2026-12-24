@@ -91,9 +91,15 @@ public partial class RunLog : Node
             turrets = turrets.Count,
             charge = turrets.Sum(t => t.Charge),
             lattices = turrets.Select(Describe).ToList(),
+            turretsAt = turrets.Select(t => FromCore(t.GlobalPosition)).ToList(),
+            wardsAt = Wards.Wards.Select(ward => FromCore(Wards.CentreOf(ward))).ToList(),
         }));
         _file.Flush();
     }
+
+    /// <summary>Whole pixels right and down of the core.</summary>
+    private int[] FromCore(Vector2 at) =>
+        new[] { Mathf.RoundToInt(at.X - Run.Core.GlobalPosition.X), Mathf.RoundToInt(at.Y - Run.Core.GlobalPosition.Y) };
 
     /// <summary>A lattice as text, bottom row first: <c>R.S/.Q.</c></summary>
     private static string Describe(TurretTower turret)

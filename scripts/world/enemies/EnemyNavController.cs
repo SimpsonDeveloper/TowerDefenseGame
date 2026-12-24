@@ -1,6 +1,7 @@
 using Godot;
 using towerdefensegame.scripts.ui;
 using towerdefensegame.scripts.combat;
+using towerdefensegame.scripts.combat.core;
 using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.world.enemies.targeting;
 
@@ -139,7 +140,11 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
         // Drive the targeter first so a result that lands this tick is applied
         // before movement consumes it.
         Targeter?.Tick(delta);
-        if (Attacker != null) Attacker.OnlyGroup = Targeter?.StrikesOnly;
+        if (Attacker != null)
+        {
+            Attacker.OnlyGroup = Targeter?.StrikesOnly;
+            Attacker.Held = States != null && States.State.IsActive(StateId.Freeze);
+        }
 
         if (!_hasDestination || NavAgent.IsNavigationFinished())
         {
