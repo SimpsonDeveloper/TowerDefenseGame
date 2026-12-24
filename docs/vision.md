@@ -35,6 +35,7 @@ The crystal upgrade system is what makes the game unique. It gets the most depth
 | Player | A dark swirling orb, but chaotic and finished-looking | Yours |
 | Winning | Takes all three: smart exploration, smart crystal combos and well-placed wards. Neglect one and you lose | Yours |
 | Crystals in a turret | One connected piece, no loose ones | Yours |
+| Economy | Two resources, both from exploring. Ore pays for turrets and wards, crystals only go inside turrets. Defending never pays: it keeps you alive. Not built yet | Yours |
 | Crystal cost | Placing one uses one you harvested; removing it returns it | Claude's, easy to change |
 
 Questions to you are kept to a minimum: playable builds first.
@@ -61,7 +62,7 @@ fix what is weak, then you play it. What you say sets the goal for the next roun
 |---|---|
 | 1 | Two Fronts, playable from title to win or loss |
 | 2 | Make the crystals clear: visible costs, a real crystal editor with a combo book, a hands-on tutorial, crystal patches and a minimap, enemies with weaknesses |
-| 3 | Terrain generation, with a proper edge to the pocket dimension (a placeholder for now) |
+| 3 | Terrain generation, with ore in the rocky areas, and a proper edge to the pocket dimension (a placeholder for now) |
 
 ## Open to interpretation
 
