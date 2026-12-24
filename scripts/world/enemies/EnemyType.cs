@@ -32,6 +32,15 @@ public partial class EnemyType : Resource
     /// </summary>
     [Export] public float MaxShield { get; set; }
 
+    /// <summary>Share of damage its armour turns away, 0 to 1, until acid opens it.</summary>
+    [Export(PropertyHint.Range, "0,0.95,0.05")] public float Armour { get; set; }
+
+    /// <summary>The crystal that answers it, shown beside it in the coming wave.</summary>
+    [Export] public ResourceData Weakness { get; set; }
+
+    /// <summary>One line on what makes it hard and what to do about it.</summary>
+    [Export] public string Hint { get; set; } = "";
+
     /// <summary>Illusion resistance at full — how long this variant resists being railroaded.</summary>
     [Export] public float MaxMind { get; set; } = 100f;
 

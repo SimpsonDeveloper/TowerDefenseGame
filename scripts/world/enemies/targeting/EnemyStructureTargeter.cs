@@ -69,6 +69,9 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// </summary>
     public bool Railroaded => _cursor.OnRoute;
 
+    /// <summary>Led along the wards, it brushes past turrets without touching them.</summary>
+    public override string StrikesOnly => Railroaded ? TargetGroup : null;
+
     /// <summary>True once it has seen through the route and left it.</summary>
     public bool Strayed => _cursor.Stage == RouteStage.Deviated;
 
@@ -87,6 +90,8 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// short. Set to 0 for strict melee-on-contact.
     /// </summary>
     public float AttackRange { get; set; }
+
+    private const float StandoffSlack = 1f;
 
     private Node2D _owner;
     private PathfindingResourceCoordinator _coordinator;
@@ -299,15 +304,13 @@ public partial class EnemyStructureTargeter : EnemyTargeter
         // construction rather than by a flag: the enemy is walking toward the thing that pulled
         // it, so it stays inside the radius until the structure falls, and only then does the
         // objective come back. No aggro timer, no oscillation at the edge of the circle.
+        // The objective stays on the list behind them, for when none of them can be reached.
         List<ApproachCandidate> candidates = Nearby(AggroGroup, enemyPos, viewport, AggroRadius);
+        candidates.AddRange(Nearby(TargetGroup, enemyPos, viewport, 0f));
 
-        if (candidates.Count == 0)
-            candidates = Nearby(TargetGroup, enemyPos, viewport, 0f);
-        candidates.Sort((a, b) =>
-            enemyPos.DistanceSquaredTo(a.TowerPosition)
-                .CompareTo(enemyPos.DistanceSquaredTo(b.TowerPosition)));
-
-        float standoff = Mathf.Max(GlobalEnemyConfig.AgentRadius, AttackRange);
+        // The mesh ends exactly AgentRadius from a structure, so without slack rounding decides
+        // whether its nearest point counts as close enough.
+        float standoff = Mathf.Max(GlobalEnemyConfig.AgentRadius, AttackRange) + StandoffSlack;
         pathfindService.Submit(_owner.GetInstanceId(), enemyPos, snapshot.NavMap, standoff,
             candidates, snapshot.Reach);
     }
@@ -338,6 +341,7 @@ public partial class EnemyStructureTargeter : EnemyTargeter
             found.Add(new ApproachCandidate(n2d.GetInstanceId(), n2d.GlobalPosition, footprint));
         }
 
+        found.Sort((a, b) => from.DistanceSquaredTo(a.TowerPosition).CompareTo(from.DistanceSquaredTo(b.TowerPosition)));
         return found;
     }
 

@@ -17,35 +17,45 @@ public class BalanceTests
     /// <summary>These help in ways one turret and one parade cannot show.</summary>
     private static readonly OpId[] Support = { OpId.MindDamage, OpId.Purify, OpId.Focus, OpId.Numb, OpId.Hex, OpId.Mark };
 
-    private static readonly List<(double Overall, HashSet<OpId> Ops, double Peak)> All =
+    private static readonly List<(string Kinds, double[] Each, HashSet<OpId> Ops)> All =
         BalanceLab.Lattices(Size, Energy).AsParallel().Select(kinds =>
         {
             IReadOnlyList<ShotOp> shot = BalanceLab.Compile(kinds, Energy).Shot;
-            return (BalanceLab.Overall(shot), shot.Select(op => op.Op).ToHashSet(),
-                    BalanceLab.Parades.Max(p => BalanceLab.Strength(shot, p)));
+            double[] each = BalanceLab.Parades.Select(p => BalanceLab.Strength(shot, p)).ToArray();
+            return (kinds, each, shot.Select(op => op.Op).ToHashSet());
         }).ToList();
 
     [Fact]
-    public void NothingKillsAnEnemyOfAnySize() => Assert.True(All.Max(l => l.Peak) < 20);
+    public void NothingKillsAnEnemyOfAnySize() => Assert.True(All.Max(l => l.Each.Max()) < 20);
 
+    /// <summary>Each kind of enemy has its own answer, so no lattice comes near the best against all of them.</summary>
     [Fact]
     public void ThereIsNoSingleBestAnswer()
     {
-        List<(double Overall, HashSet<OpId> Ops, double Peak)> strong = All.Where(l => l.Overall > All.Max(b => b.Overall) * 0.5).ToList();
-
-        Assert.True(strong.Count >= 8, $"only {strong.Count} lattices come within half of the best");
-        foreach (OpId family in new[] { OpId.Burn, OpId.ChillFreeze, OpId.Corrode, OpId.Mark })
-            Assert.Contains(strong, l => l.Ops.Contains(family));
+        double[] best = BalanceLab.Parades.Select((_, i) => All.Max(l => l.Each[i])).ToArray();
+        Assert.DoesNotContain(All, l => l.Each.Select((strength, i) => strength / best[i]).Min() > 0.5);
     }
 
+    /// <summary>The crystal the coming-wave panel names (<c>EnemyType.Weakness</c>) is in the best lattice against it.</summary>
+    [Theory]
+    [InlineData("pack", 'S')]
+    [InlineData("line", 'C')]
+    [InlineData("brute", 'E')]
+    public void TheNamedWeaknessIsReal(string parade, char crystal)
+    {
+        int i = System.Array.FindIndex(BalanceLab.Parades, p => p.Name == parade);
+        Assert.Contains(crystal, All.MaxBy(l => l.Each[i]).Kinds);
+    }
+
+    /// <summary>Against some kind of enemy, a lattice holding the combo is worth building.</summary>
     [Fact]
     public void EveryDamagingComboEarnsItsPlace()
     {
-        double best = All.Max(l => l.Overall);
+        double[] best = BalanceLab.Parades.Select((_, i) => All.Max(l => l.Each[i])).ToArray();
         foreach (OpId op in System.Enum.GetValues<OpId>().Except(Support).Where(o => o != OpId.None))
         {
-            double reached = All.Where(l => l.Ops.Contains(op)).Max(l => l.Overall);
-            Assert.True(reached >= best * 0.2, $"{op} tops out at {reached:0.00} against a best of {best:0.00}");
+            double reached = All.Where(l => l.Ops.Contains(op)).Max(l => l.Each.Select((strength, i) => strength / best[i]).Max());
+            Assert.True(reached >= 0.35, $"{op} only ever reaches {reached:P0} of the best");
         }
     }
 }

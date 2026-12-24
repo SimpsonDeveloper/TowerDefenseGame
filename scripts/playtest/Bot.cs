@@ -15,6 +15,9 @@ namespace towerdefensegame.scripts.playtest;
 /// <summary>What a bot puts in its turrets: one lattice per turret in turn, cells in the order to fill.</summary>
 public sealed record BotPlan(string Name, int Wards, params string[] Lattices)
 {
+    /// <summary>How far from where it started it will go for a crystal.</summary>
+    public float Roams { get; init; } = float.MaxValue;
+
     /// <summary>Slots in filling order, matching the letters of a lattice. A row opens with each charge.</summary>
     public static readonly (int Row, int Col)[] Order =
         { (0, 0), (0, 1), (1, 1), (0, 2), (1, 2), (2, 2), (2, 1), (3, 1), (3, 2), (4, 2) };
@@ -35,11 +38,13 @@ public sealed class Bot
     private readonly Playtest _play;
     private readonly BotPlan _plan;
     private readonly HashSet<Vector2> _noRoom = new();
+    private readonly Vector2 _home;
 
     public Bot(Playtest play, BotPlan plan)
     {
         _play = play;
         _plan = plan;
+        _home = play.Player.GlobalPosition;
     }
 
     public int Trips { get; private set; }
@@ -101,7 +106,7 @@ public sealed class Bot
         HashSet<CrystalKind> wanted = Wanted();
         Vector2 here = _play.Player.GlobalPosition;
         return _play.Overworld.CrystalsByDistance
-            .Where(c => !avoid.Contains(c.GetInstanceId()))
+            .Where(c => !avoid.Contains(c.GetInstanceId()) && c.GlobalPosition.DistanceTo(_home) <= _plan.Roams)
             .OrderBy(c => c.GlobalPosition.DistanceTo(here) * (KindOf(c) is { } kind && wanted.Contains(kind) ? 0.5f : 1f)
                           + (Hunters().Any(h => h.GlobalPosition.DistanceTo(c.GlobalPosition) < Afraid) ? 800f : 0f))
             .FirstOrDefault();
@@ -187,6 +192,7 @@ public sealed class Bot
         await _play.Press(Key.Key2);
         foreach (Vector2 spot in Spots().Where(s => !_noRoom.Contains(s) && !Taken(s)))
         {
+            if (!_play.Run.IsRunning) return false;   // a click now would press a button on the end screen
             int before = _play.Turrets.Count;
             await _play.ClickWorld(spot);
             if (_play.Turrets.Count > before) return true;
@@ -219,6 +225,7 @@ public sealed class Bot
         if (!charge && !fill) return;
 
         await _play.Press(Key.Key3);
+        if (!Alive(turret)) return;   // it fell while the bot reached for the key
         await _play.ClickWorld(turret.GlobalPosition);
         if (!_play.Editor.Visible) return;
 

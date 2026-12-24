@@ -8,7 +8,7 @@ using towerdefensegame.scripts.towers.crystal.core;
 namespace towerdefensegame.tests.crystal.balance;
 
 /// <summary>A group of enemies walking past one turret. Numbers follow <c>assets/enemies/</c>.</summary>
-public sealed record Parade(string Name, int Count, double Hp, double Shield, double Mind, double Speed);
+public sealed record Parade(string Name, int Count, double Hp, double Shield, double Mind, double Speed, double Armour = 0);
 
 /// <summary>
 /// One turret with one lattice against one parade, without the engine. It answers a single
@@ -27,9 +27,10 @@ public static class BalanceLab
 
     public static readonly Parade[] Parades =
     {
-        new("pack", 6, 60, 0, 60, 300),
-        new("line", 3, 200, 100, 100, 160),
-        new("titan", 1, 2200, 600, 400, 110),
+        new("pack", 6, 75, 0, 60, 300),
+        new("line", 3, 200, 180, 100, 220),
+        new("brute", 2, 500, 0, 150, 140, 0.85),
+        new("titan", 1, 2200, 600, 400, 110, 0.7),
     };
 
     private sealed class Walker : IEnemyVitals
@@ -40,6 +41,7 @@ public static class BalanceLab
         public double Mind { get; set; }
         public double MaxMind { get; init; }
         public double MoveSpeed { get; init; }
+        public double Armour { get; init; }
         public double Shield;
         public double ShieldOff;
         public double ShieldRearmIn;
@@ -72,10 +74,6 @@ public static class BalanceLab
         return low;
     }
 
-    /// <summary>Strength over all parades: the geometric mean, so being hopeless at one costs a lot.</summary>
-    public static double Overall(IReadOnlyList<ShotOp> shot) =>
-        Math.Pow(Parades.Select(p => Math.Max(0.02, Strength(shot, p))).Aggregate(1.0, (a, b) => a * b), 1.0 / Parades.Length);
-
     private static bool Clears(IReadOnlyList<ShotOp> shot, Parade parade, double toughness)
     {
         CombatRules rules = CombatRules.Default;
@@ -84,7 +82,7 @@ public static class BalanceLab
         {
             Walker w = new()
             {
-                Hp = parade.Hp * toughness, MaxHp = parade.Hp * toughness, Mind = parade.Mind, MaxMind = parade.Mind,
+                Hp = parade.Hp * toughness, MaxHp = parade.Hp * toughness, Mind = parade.Mind, MaxMind = parade.Mind, Armour = parade.Armour,
                 MoveSpeed = parade.Speed, Shield = parade.Shield, At = -i * Spacing,
             };
             w.State = new EnemyState(w);

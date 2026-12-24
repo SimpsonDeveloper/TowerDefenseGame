@@ -41,12 +41,14 @@ them keep up.
 and fills lattices. Each `Bot…` scenario is one plan. They are long, so they run only by name:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotFire,BotFrost,BotMixed,BotLazy
+powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotAllThree,BotNoWards,BotStaysHome,BotOneNote,BotNoCrystals -Seed 1-3 -Parallel 10
 ```
 
 The bot moves its mouse at about a person's speed. The result line says how far each got, and the
-run's log (`.jsonl`, one line per wave) is beside its other output. The target: a decent plan wins
-around wave 20, `BotLazy` does not. `BotEndless` carries on past the win and checks that it ends.
+run's log (`.jsonl`, one line per wave) is beside its other output. The target: `BotAllThree`
+explores, combines crystals and lays wards, and usually wins. The other four each neglect one of those
+and lose, whatever the map. One map proves little: compare several seeds. `BotEndless` carries on past
+the win and checks that it ends.
 
 ## Writing a scenario
 

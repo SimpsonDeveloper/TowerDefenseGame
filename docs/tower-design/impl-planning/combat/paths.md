@@ -203,7 +203,7 @@ Three states, and which one an enemy is in is the whole rule:
 | State | Behaviour toward turrets |
 |---|---|
 | **Free** — no route laid for it | breaks off to kill any turret whose edge comes inside `AggroRadius` |
-| **Railroaded** — walking a route it believes in | walks straight past, whatever it passes |
+| **Railroaded** — walking a route it believes in | walks straight past and never hits one (`EnemyTargeter.StrikesOnly`) |
 | **Deviating** — broke the illusion | free again; a turret beside it becomes the objective |
 
 So proximity aggro is gated on the enemy being free, and **breaking the illusion is what lets an
@@ -216,7 +216,7 @@ Nothing oscillates at the edge of the circle.
 
 Below the radius, towers are still **handled by not handling them**. `AttackerComponent` scans
 its own hitbox every physics frame and damages whatever structure is in it with no help from a
-targeter, so a turret the enemy merely squeezes past gets chewed anyway — because the enemy is
+targeter, so a turret a free enemy merely squeezes past gets chewed anyway — because the enemy is
 standing next to it, not because anything chose it.
 
 `Railroaded` on the targeter is derived from the route cursor (§8): true while the enemy is

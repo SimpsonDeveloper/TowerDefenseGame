@@ -36,6 +36,9 @@ public abstract partial class EnemyTargeter : Node
     /// Advance the strategy. Driven by the controller in physics order so a
     /// result that lands this tick is applied before the mover consumes it.
     /// </summary>
+    /// <summary>The only group it will strike right now, or null to strike whatever it touches.</summary>
+    public virtual string StrikesOnly => null;
+
     public abstract void Tick(double delta);
 
     protected void EmitApproachResolved(Vector2 destination) => ApproachResolved?.Invoke(destination);

@@ -1,0 +1,32 @@
+# Enemies and waves
+
+A run takes smart exploration, smart crystals and well-placed wards. Enemies are built to ask for all three.
+
+## Kinds
+
+| Enemy | Role | What makes it hard | Answer |
+|---|---|---|---|
+| Skitter | Swarm | Fast, in packs | Sapphire: frost slows them |
+| Chonky | Line | A shield in front of its health; turns on turrets from 450px | Citrine: lightning switches the shield off |
+| Grasper | Brute | Armour turns away 85% of damage; goes for turrets from 650px | Emerald: any acid on it opens the armour |
+| Titan | Boss, waves 10 and 20 | 70% armour, a shield, and it goes for turrets from 900px | Emerald first |
+
+Numbers live in `assets/enemies/*.tres`. The coming-wave panel shows each kind's answer as a crystal
+(`EnemyType.Weakness`), and `BalanceTests.TheNamedWeaknessIsReal` keeps that honest.
+
+## How each part of play is asked for
+
+- **Crystals:** each kind has a different answer, so one build does not carry a run.
+- **Exploration:** the answers need different colours, and colours grow in separate patches.
+- **Wards:** heavy enemies smash turrets. Led by wards, they walk past without touching them.
+
+## Armour
+
+Damage from ops is cut by the enemy's `Armour` until it carries Corrode, or the Brittle that Dissolve
+leaves. Then everything lands in full. The rule is `EnemyState.DealHpDamage`; the gun's own small hit
+is not affected. A plate icon over the enemy means its armour is still closed.
+
+## Waves
+
+`WavePlan` gives each wave a budget and a theme: rush, shields, siege or mixed. The first five bring the
+kinds in one at a time. After that the themes cycle, each time bigger, and health grows every wave.

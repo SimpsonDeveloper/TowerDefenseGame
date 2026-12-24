@@ -8,11 +8,15 @@ public partial class IncomingEnemy : PanelContainer
 {
     [Export] public TextureRect Picture { get; set; }
     [Export] public Label Count { get; set; }
+    /// <summary>The crystal that answers it.</summary>
+    [Export] public TextureRect Weakness { get; set; }
 
     public void Show(EnemyType type, int count)
     {
         Picture.Texture = type.Sprite;
         Count.Text = $"\u00d7{count}";
-        TooltipText = type.DisplayName;
+        Weakness.Texture = type.Weakness?.HarvestableTexture;
+        Weakness.Visible = type.Weakness != null;
+        TooltipText = $"{type.DisplayName}\n{type.Hint}";
     }
 }

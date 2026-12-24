@@ -19,6 +19,9 @@ public partial class StateIcons : Node2D
         StateId.Mark, StateId.ShieldDown, StateId.Regenerating, StateId.Hexed, StateId.Frostburn,
     };
 
+    /// <summary>The frame after the states: armour that nothing has opened yet.</summary>
+    private static int ArmourFrame => Order.Length;
+
     [Export] public EnemyStateComponent States { get; set; }
     [Export] public Texture2D Icons { get; set; }
 
@@ -35,6 +38,8 @@ public partial class StateIcons : Node2D
         for (int i = 0; i < Order.Length; i++)
             if (States.State.IsActive(Order[i])) active |= 1 << i;
 
+        if (States.State.IsArmoured) active |= 1 << ArmourFrame;
+
         if (active == _shown) return;
         _shown = active;
         QueueRedraw();
@@ -46,7 +51,7 @@ public partial class StateIcons : Node2D
         int count = System.Numerics.BitOperations.PopCount((uint)_shown);
         float x = -count * size / 2f;
 
-        for (int i = 0; i < Order.Length; i++)
+        for (int i = 0; i <= ArmourFrame; i++)
         {
             if ((_shown & 1 << i) == 0) continue;
             DrawTextureRectRegion(Icons, new Rect2(x, 0, size, size), new Rect2(i * Frame, 0, Frame, Frame));

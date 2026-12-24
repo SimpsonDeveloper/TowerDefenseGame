@@ -52,18 +52,29 @@ public abstract class BotRun : IScenario
     }
 }
 
-public sealed class BotFire : BotRun { protected override BotPlan Plan { get; } = new("fire", 0, "RRQRCR", "RRCCRC"); }
-
-public sealed class BotFrost : BotRun { protected override BotPlan Plan { get; } = new("frost", 0, "SSQSSQ", "SSCCSS"); }
-
-public sealed class BotMixed : BotRun { protected override BotPlan Plan { get; } = new("mixed", 6, "SSCCSS", "EEQEAE", "RACQCC", "AARRAR"); }
-
-/// <summary>The strongest plan, carried on past the win until it falls.</summary>
-public sealed class BotEndless : BotRun
+/// <summary>
+/// The five ways to play that set the difficulty. The first explores, combines and lays wards, and
+/// should win. Each of the others neglects one of the three, and should lose.
+/// </summary>
+internal static class Plans
 {
-    protected override BotPlan Plan { get; } = new("endless", 0, "RRQRCR", "RRCCRC");
-    protected override bool Endless => true;
+    public static readonly string[] Combined = { "SSCCSS", "EEQEAE", "RRQRCR", "CCQCRR" };
 }
 
-/// <summary>Builds turrets and never touches a lattice. It should not get far.</summary>
-public sealed class BotLazy : BotRun { protected override BotPlan Plan { get; } = new("lazy", 0, ""); }
+public sealed class BotAllThree : BotRun { protected override BotPlan Plan { get; } = new("all three", 6, Plans.Combined); }
+
+public sealed class BotNoWards : BotRun { protected override BotPlan Plan { get; } = new("no wards", 0, Plans.Combined); }
+
+public sealed class BotStaysHome : BotRun { protected override BotPlan Plan { get; } = new("stays home", 6, Plans.Combined) { Roams = 700 }; }
+
+public sealed class BotOneNote : BotRun { protected override BotPlan Plan { get; } = new("one note", 6, "RRQRCR", "RRCCRC"); }
+
+/// <summary>Builds turrets and never touches a lattice.</summary>
+public sealed class BotNoCrystals : BotRun { protected override BotPlan Plan { get; } = new("no crystals", 6, ""); }
+
+/// <summary>The one that should win, carried on past the win until it falls.</summary>
+public sealed class BotEndless : BotRun
+{
+    protected override BotPlan Plan { get; } = new("endless", 6, Plans.Combined);
+    protected override bool Endless => true;
+}

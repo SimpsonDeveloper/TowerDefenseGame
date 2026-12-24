@@ -71,6 +71,7 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
 
     /// <summary>The Mind meter, so a variant can set how hard it is to railroad.</summary>
     [Export] public MindComponent Mind { get; set; }
+    [Export] public EnemyStateComponent States { get; set; }
     [Export] public AttackerComponent Attacker { get; set; }
     [Export] SpriteComponent Sprite { get; set; }
 
@@ -138,6 +139,7 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
         // Drive the targeter first so a result that lands this tick is applied
         // before movement consumes it.
         Targeter?.Tick(delta);
+        if (Attacker != null) Attacker.OnlyGroup = Targeter?.StrikesOnly;
 
         if (!_hasDestination || NavAgent.IsNavigationFinished())
         {
@@ -178,6 +180,7 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
             if (Health.Shield != null) Health.Shield.MaxShield = type.MaxShield;
         }
         if (Mind != null) Mind.MaxMind = type.MaxMind;
+        if (States != null) States.Armour = type.Armour;
         if (Sprite != null)
         {
             if (type.Sprite != null) Sprite.Texture = type.Sprite;

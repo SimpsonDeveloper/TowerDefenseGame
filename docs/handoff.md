@@ -52,8 +52,9 @@ first, then leftmost.
 which applies the ops in order within one frame. Consumers run here, never in the compiler. An op
 with no handler does nothing.
 
-**Enemy movement.** Enemies head for the core and break off for a turret whose edge is within 240px.
-With wards laid, they join at the far end, walk inward and ignore turrets.
+**Enemy movement.** Enemies head for the core and break off for a turret that comes near; how near is each
+kind's `AggroRadius`. With wards laid, they join at the far end, walk inward and neither chase nor hit
+turrets, unless one sees through the route. Kinds, weaknesses and waves: [enemies.md](enemies.md).
 
 | Area | Path |
 |---|---|
@@ -99,8 +100,9 @@ patches and the map reach further than the ground that has been built.
 **Run logs.** Every run, yours or the bot's, writes one line per wave to
 `%APPDATA%\Godot\app_userdata\<project>\runs\`, so two runs can be compared.
 
-**Balance.** `tests/CrystalCore.Tests/Balance/` scores every small lattice against packs, shields and a
-boss. Its tests fail if a lattice kills things of any size or a combo falls far behind.
+**Balance.** `tests/CrystalCore.Tests/Balance/` scores every small lattice against each kind of
+enemy. Its tests fail if one lattice is good against all of them, if a combo is good against none, or if
+the weakness an enemy shows is not its real one.
 
 ## 5. Decisions to keep
 

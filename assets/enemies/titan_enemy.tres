@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="EnemyType" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyType" format=3]
 
 [ext_resource type="Script" path="res://scripts/world/enemies/EnemyType.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/world/enemies/targeting/CoreTargetingPattern.cs" id="2"]
 [ext_resource type="Texture2D" path="res://assets/world_resources/sprites/enemies/pincer.png" id="3"]
+[ext_resource type="Resource" path="res://assets/world_resources/variants/crystal_variant_green.tres" id="weak"]
 
 [sub_resource type="Resource" id="targeting"]
 script = ExtResource("2")
@@ -15,8 +16,11 @@ MaxHp = 2200
 MaxShield = 600.0
 MaxMind = 400.0
 MoveSpeed = 110.0
-Damage = 40
+Damage = 100
 AttackInterval = 0.8
 Targeting = SubResource("targeting")
-AggroRadius = 260.0
+AggroRadius = 900.0
 Size = 2.5
+Weakness = ExtResource("weak")
+Hint = "Armoured and shielded. Acid first. Smashes turrets unless wards lead it past."
+Armour = 0.7

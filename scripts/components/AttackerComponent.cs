@@ -18,6 +18,9 @@ public partial class AttackerComponent : Node2D
     /// <summary>Only bodies in this group are considered. Empty = any body.</summary>
     [Export] public string TargetGroup { get; set; } = "Towers";
 
+    /// <summary>Narrows <see cref="TargetGroup"/> for as long as it is set.</summary>
+    public string OnlyGroup { get; set; }
+
     /// <summary>HP removed per tick.</summary>
     [Export] public int Damage { get; set; } = 1;
 
@@ -48,6 +51,7 @@ public partial class AttackerComponent : Node2D
         foreach (var body in HitBox.GetOverlappingBodies())
         {
             if (!string.IsNullOrEmpty(TargetGroup) && !body.IsInGroup(TargetGroup)) continue;
+            if (!string.IsNullOrEmpty(OnlyGroup) && !body.IsInGroup(OnlyGroup)) continue;
             foreach (var child in body.GetChildren())
             {
                 if (child is HealthComponent h && !h.IsDead)

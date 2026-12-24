@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using towerdefensegame.scripts.run.core;
 using Xunit;
@@ -18,26 +17,36 @@ public class WavePlanTests
         Assert.Equal(new[] { WaveRole.Swarm }, WavePlan.Wave(1, Tuning).Select(g => g.Role));
 
     [Fact]
-    public void RolesArriveOnTheirWave()
+    public void KindsArriveOneAtATime()
     {
-        Assert.Equal(0, Count(Tuning.LineFrom - 1, WaveRole.Line));
-        Assert.True(Count(Tuning.LineFrom, WaveRole.Line) > 0);
-        Assert.Equal(0, Count(Tuning.BruteFrom - 1, WaveRole.Brute));
-        Assert.True(Count(Tuning.BruteFrom, WaveRole.Brute) > 0);
+        int line = Enumerable.Range(1, 30).First(w => Count(w, WaveRole.Line) > 0);
+        int brute = Enumerable.Range(1, 30).First(w => Count(w, WaveRole.Brute) > 0);
+        Assert.True(1 < line && line < brute);
+        Assert.Equal(0, Count(line + 1, WaveRole.Line));   // a breather after meeting them
+    }
+
+    [Fact]
+    public void EveryThemeComesRoundBeforeTheEnd()
+    {
+        foreach (WaveTheme theme in Enum.GetValues<WaveTheme>())
+            Assert.True(Enumerable.Range(6, Tuning.FinalWave - 5).Count(w => WavePlan.Theme(w, Tuning) == theme) >= 2, $"{theme}");
     }
 
     [Fact]
     public void FinalWaveBringsABoss() => Assert.True(Count(Tuning.FinalWave, WaveRole.Boss) > 0);
 
     [Fact]
-    public void WavesNeverShrinkAndKeepGrowingInEndless()
+    public void AThemeNeverComesBackWeaker()
     {
-        for (int wave = 2; wave <= 100; wave++)
+        foreach (WaveTheme theme in Enum.GetValues<WaveTheme>())
         {
-            foreach (WaveRole role in new[] { WaveRole.Swarm, WaveRole.Line, WaveRole.Brute })
-                Assert.True(Count(wave, role) >= Count(wave - 1, role));
-            Assert.True(WavePlan.HpScale(wave, Tuning) > WavePlan.HpScale(wave - 1, Tuning));
+            int[] waves = Enumerable.Range(6, 95).Where(w => WavePlan.Theme(w, Tuning) == theme).ToArray();
+            foreach ((int earlier, int later) in waves.Zip(waves.Skip(1)))
+                foreach (WaveRole role in new[] { WaveRole.Swarm, WaveRole.Line, WaveRole.Brute })
+                    Assert.True(Count(later, role) >= Count(earlier, role), $"{role} on wave {later}");
         }
+        for (int wave = 2; wave <= 100; wave++)
+            Assert.True(WavePlan.HpScale(wave, Tuning) > WavePlan.HpScale(wave - 1, Tuning));
     }
 
     [Fact]

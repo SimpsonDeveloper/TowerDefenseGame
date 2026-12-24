@@ -19,7 +19,8 @@ namespace towerdefensegame.scripts.world.enemies.targeting;
 /// attacked, which is what makes placement a risk rather than a free choice.
 ///
 /// <b>Walks the player's route when one is laid</b>, far end first, and is <b>railroaded</b> while
-/// it does: an enemy following a route it believes in walks past the guns. Breaking the illusion is what frees it to turn on one
+/// it does: an enemy following a route it believes in walks past the guns without touching them.
+/// Breaking the illusion is what frees it to turn on one
 /// (<c>impl-planning/combat/paths.md</c>).
 /// </summary>
 [GlobalClass]

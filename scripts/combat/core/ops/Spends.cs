@@ -47,8 +47,9 @@ public sealed class Dissolve(SpendTuning tuning = null) : IOp
                      + target.TakeStacks(StateId.Corroding, target.Stacks(StateId.Corroding));
         if (stacks == 0) return;
 
-        target.DealHpDamage(stacks * _tuning.DissolvePerStack * _tuning.Scale(quantity));
+        // Brittle first: the acid is spent, and this is what keeps armour open for the hit.
         target.SetFlag(StateId.Brittle, _tuning.BrittleSeconds);
+        target.DealHpDamage(stacks * _tuning.DissolvePerStack * _tuning.Scale(quantity));
     }
 }
 
@@ -73,9 +74,9 @@ public sealed class Shatter(SpendTuning tuning = null) : IOp
         else if (target.IsActive(StateId.Brittle))
         {
             charge = _tuning.BrittleCharge;
-            target.Clear(StateId.Brittle);
         }
         target.DealHpDamage(charge * _tuning.ShatterPerStack * _tuning.Scale(quantity));
+        target.Clear(StateId.Brittle);   // after the hit, which it lets past armour
     }
 }
 

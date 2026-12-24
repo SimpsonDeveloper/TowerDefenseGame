@@ -169,10 +169,18 @@ public sealed class EnemyState
 
     // ---- damage -----------------------------------------------------------------------------
 
-    /// <summary>Queue HP damage. Fractional, and it stays fractional — HP is a double.</summary>
+    /// <summary>Acid on it, or the brittleness acid leaves, lets damage past its armour.</summary>
+    public bool IsOpen => IsActive(StateId.Corrode) || IsActive(StateId.Corroding) || IsActive(StateId.Brittle);
+
+    /// <summary>Armour that is still turning damage away.</summary>
+    public bool IsArmoured => Vitals.Armour > 0 && !IsOpen;
+
+    /// <summary>
+    /// Queue HP damage, less what armour turns away. Fractional, and it stays fractional — HP is a double.
+    /// </summary>
     public void DealHpDamage(double amount)
     {
-        if (amount > 0) _pendingHpDamage += amount;
+        if (amount > 0) _pendingHpDamage += IsOpen ? amount : amount * (1 - Vitals.Armour);
     }
 
     /// <summary>

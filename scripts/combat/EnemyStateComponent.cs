@@ -36,6 +36,9 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     /// </summary>
     [Export] public HuddleRegenComponent Huddle;
 
+    /// <summary>Share of damage turned away until acid opens it. Set by the enemy's type.</summary>
+    [Export] public float Armour { get; set; }
+
     /// <summary>How far a Hexed enemy's states spread when it dies, in pixels.</summary>
     [Export] public float HexRadius { get; set; } = 160f;
 
@@ -68,6 +71,8 @@ public partial class EnemyStateComponent : Node, IEnemyVitals
     double IEnemyVitals.Mind => Mind?.Mind ?? 0;
 
     double IEnemyVitals.MaxMind => Mind?.MaxMind ?? 0;
+
+    double IEnemyVitals.Armour => Armour;
 
     double IEnemyVitals.MoveSpeed => _baseMoveSpeed;
 
