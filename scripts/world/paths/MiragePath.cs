@@ -70,6 +70,9 @@ public partial class MiragePath : Node2D
     /// </summary>
     [Export] public double RerouteInterval { get; set; } = 0.25;
 
+    /// <summary>Pixels from the trail, wards and thread alike, at which it takes hold of an enemy.</summary>
+    [Export] public float Reach { get; set; } = 64f;
+
     /// <summary>The route, in placement order. Tiles, not pixels. The core is not among them.</summary>
     public IReadOnlyList<Vector2I> Wards => _wards;
 
@@ -192,6 +195,20 @@ public partial class MiragePath : Node2D
         foreach (Vector2[] leg in _legs)
             for (int i = 0; i < leg.Length - 1; i++)
                 if (SegmentHitsRect(leg[i], leg[i + 1], cell)) return true;
+
+        return false;
+    }
+
+    /// <summary>Is this point close enough to the trail, anywhere along it, for it to take hold?</summary>
+    public bool Touches(Vector2 point)
+    {
+        float reach = Reach * Reach;
+        foreach (Vector2I ward in _wards)
+            if (CentreOf(ward).DistanceSquaredTo(point) <= reach) return true;
+
+        foreach (Vector2[] leg in _legs)
+            for (int i = 0; i < leg.Length - 1; i++)
+                if (Geometry2D.GetClosestPointToSegment(point, leg[i], leg[i + 1]).DistanceSquaredTo(point) <= reach) return true;
 
         return false;
     }

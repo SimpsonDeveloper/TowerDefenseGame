@@ -8,6 +8,12 @@ public enum RouteStage
     /// <summary>No route laid, so nothing to believe. Heads for the core and breaks off for turrets.</summary>
     Free,
 
+    /// <summary>
+    /// Heading for the far end of the route without having touched it yet, so not under its spell:
+    /// still breaks off for turrets. This is what makes it matter where the wards are.
+    /// </summary>
+    Approaching,
+
     /// <summary>Walking toward <see cref="RouteCursor{T}.Target"/>, a ward on the route.</summary>
     Following,
 
@@ -30,7 +36,8 @@ public enum RouteStage
 /// The route is listed <b>core-outward</b>, in placement order, and walked <b>backwards</b>:
 /// <list type="bullet">
 /// <item><b>Joining</b> is always at the far end, the last ward placed. That is the entrance;
-///   an enemy that joined at the nearest ward instead would skip whatever maze lay behind it.</item>
+///   an enemy that joined at the nearest ward instead would skip whatever maze lay behind it.
+///   It believes in the route from the moment it touches any part of it (<see cref="TakeHold"/>).</item>
 /// <item><b>Appending</b> a ward never moves anyone, because appending never shifts an index.</item>
 /// <item><b>Lifting</b> the ward an enemy is walking toward sends it on to the next surviving ward
 ///   inward. The route rejoins over the gap, so the enemy does too.</item>
@@ -48,11 +55,14 @@ public sealed class RouteCursor<T>
 
     public RouteStage Stage { get; private set; } = RouteStage.Free;
 
-    /// <summary>Index into the route of the ward being walked toward. -1 unless <see cref="Stage"/> is Following.</summary>
+    /// <summary>Index into the route of the ward being walked toward. -1 unless <see cref="HeadsForWard"/>.</summary>
     public int Index { get; private set; } = -1;
 
-    /// <summary>The ward being walked toward. Meaningless unless <see cref="Stage"/> is Following.</summary>
+    /// <summary>The ward being walked toward. Meaningless unless <see cref="HeadsForWard"/>.</summary>
     public T Target => Index >= 0 ? _seen[Index] : default;
+
+    /// <summary>True while a ward is where it wants to go, whether or not it believes in the route yet.</summary>
+    public bool HeadsForWard => Stage is RouteStage.Approaching or RouteStage.Following;
 
     /// <summary>True while the enemy believes the route: following it, or on its last leg home.</summary>
     public bool OnRoute => Stage is RouteStage.Following or RouteStage.Home;
@@ -73,9 +83,9 @@ public sealed class RouteCursor<T>
             Stage = RouteStage.Free;
             Index = -1;
         }
-        else if (Stage == RouteStage.Free)
+        else if (Stage is RouteStage.Free or RouteStage.Approaching)
         {
-            Stage = RouteStage.Following;
+            Stage = RouteStage.Approaching;
             Index = route.Count - 1;
         }
         else if (Stage == RouteStage.Following)
@@ -89,19 +99,28 @@ public sealed class RouteCursor<T>
 
         // A shifted index with the same ward is not a new destination — the enemy keeps walking.
         return stage != Stage
-            || (Stage == RouteStage.Following && !EqualityComparer<T>.Default.Equals(target, Target));
+            || (HeadsForWard && !EqualityComparer<T>.Default.Equals(target, Target));
+    }
+
+    /// <summary>The enemy touched the route: from here on it believes in it. True if it did not before.</summary>
+    public bool TakeHold()
+    {
+        if (Stage != RouteStage.Approaching) return false;
+        Stage = RouteStage.Following;
+        return true;
     }
 
     /// <summary>
     /// The target reached (or found unreachable): move one ward inward, or onto the last leg home.
-    /// Returns true when there was somewhere to advance from.
+    /// One that never touched the route has no leg home and is free instead. Returns true when there
+    /// was somewhere to advance from.
     /// </summary>
     public bool Advance()
     {
-        if (Stage != RouteStage.Following) return false;
+        if (!HeadsForWard) return false;
 
         Index--;
-        if (Index < 0) Stage = RouteStage.Home;
+        if (Index < 0) Stage = Stage == RouteStage.Following ? RouteStage.Home : RouteStage.Free;
         return true;
     }
 

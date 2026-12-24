@@ -37,11 +37,9 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
 
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
-- **One ward does nearly the whole job.** An enemy believes in the trail from the moment it appears, so
-  even a single ward beside the core stops it touching turrets. On 8 maps a bot with one ward won 7, one
-  with six won 6, and one with none won 1 to 2. Winning is meant to take well-placed wards, so where they
-  stand has to matter. Idea: the trail only takes hold of an enemy that reaches its first ward. Making
-  unled enemies faster was tried and did not help.
+- **How often a good player should win.** On 8 maps (2026-12-23): wards out past the turrets won 5, as many
+  wards in among the turrets won 1, no wards 0, and the bots skipping exploring or crystals 0. The dial is
+  `WaveTuning.MostTurretDamage`: at 2.5 those were 7, 0 and 3 for the ward bots.
 - **Ward upkeep.** Wards cost crystals by distance. Whether they should also cost something per wave waits on
   playing it.
 
@@ -58,7 +56,7 @@ which applies the ops in order within one frame. Consumers run here, never in th
 with no handler does nothing.
 
 **Enemy movement.** Enemies head for the core and break off for a turret that comes near; how near is each
-kind's `AggroRadius`. With wards laid, they join at the far end, walk inward and neither chase nor hit
+kind's `AggroRadius`. With wards laid, they head for the far end. Once they touch the trail they walk inward and neither chase nor hit
 turrets, unless one sees through the route. Kinds, weaknesses and waves: [enemies.md](enemies.md).
 
 | Area | Path |

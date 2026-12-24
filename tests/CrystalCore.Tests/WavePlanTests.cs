@@ -50,6 +50,14 @@ public class WavePlanTests
     }
 
     [Fact]
+    public void TurretDamageStartsPlainAndStopsGrowing()
+    {
+        Assert.Equal(1, WavePlan.TurretDamageScale(1, Tuning));
+        Assert.True(WavePlan.TurretDamageScale(5, Tuning) > WavePlan.TurretDamageScale(2, Tuning));
+        Assert.Equal(Tuning.MostTurretDamage, WavePlan.TurretDamageScale(100, Tuning));
+    }
+
+    [Fact]
     public void WavesCountFromOne() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => WavePlan.Wave(0, Tuning));
 }

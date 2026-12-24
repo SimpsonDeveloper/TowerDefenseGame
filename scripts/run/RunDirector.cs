@@ -139,6 +139,7 @@ public partial class RunDirector : Node
     {
         Wave = wave;
         Spawner.HpScale = (float)WavePlan.HpScale(wave, Config.Tuning);
+        Spawner.TurretDamageScale = (float)WavePlan.TurretDamageScale(wave, Config.Tuning);
 
         foreach (WaveGroup group in WavePlan.Wave(wave, Config.Tuning))
         {

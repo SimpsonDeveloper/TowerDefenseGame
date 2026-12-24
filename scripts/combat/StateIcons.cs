@@ -1,5 +1,7 @@
 using Godot;
 using towerdefensegame.scripts.combat.core;
+using towerdefensegame.scripts.world.enemies;
+using towerdefensegame.scripts.world.enemies.targeting;
 
 namespace towerdefensegame.scripts.combat;
 
@@ -22,7 +24,13 @@ public partial class StateIcons : Node2D
     /// <summary>The frame after the states: armour that nothing has opened yet.</summary>
     private static int ArmourFrame => Order.Length;
 
+    /// <summary>The last frame: it follows the trail of wards and leaves turrets alone.</summary>
+    private static int LedFrame => Order.Length + 1;
+
     [Export] public EnemyStateComponent States { get; set; }
+
+    /// <summary>Optional. Says whether the trail has hold of it.</summary>
+    [Export] public EnemyNavController Enemy { get; set; }
     [Export] public Texture2D Icons { get; set; }
 
     /// <summary>Screen pixels per icon pixel.</summary>
@@ -39,6 +47,7 @@ public partial class StateIcons : Node2D
             if (States.State.IsActive(Order[i])) active |= 1 << i;
 
         if (States.State.IsArmoured) active |= 1 << ArmourFrame;
+        if (Enemy?.Targeter is EnemyStructureTargeter { Railroaded: true }) active |= 1 << LedFrame;
 
         if (active == _shown) return;
         _shown = active;
@@ -51,7 +60,7 @@ public partial class StateIcons : Node2D
         int count = System.Numerics.BitOperations.PopCount((uint)_shown);
         float x = -count * size / 2f;
 
-        for (int i = 0; i <= ArmourFrame; i++)
+        for (int i = 0; i <= LedFrame; i++)
         {
             if ((_shown & 1 << i) == 0) continue;
             DrawTextureRectRegion(Icons, new Rect2(x, 0, size, size), new Rect2(i * Frame, 0, Frame, Frame));

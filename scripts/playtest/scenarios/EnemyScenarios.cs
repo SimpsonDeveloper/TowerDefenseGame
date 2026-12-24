@@ -1,3 +1,4 @@
+using towerdefensegame.scripts.world.enemies.targeting;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -121,5 +122,47 @@ public sealed class LedEnemiesGoToTheCore : IScenario
         play.Check(!hunted, $"{how}, it never went for the turret");
         skitter.QueueFree();
         await play.Frames(4);
+    }
+}
+
+/// <summary>Where the wards are decides whether they work: the trail has to reach an enemy before a turret does.</summary>
+public sealed class WardsOnlyHoldWhatTouchesThem : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.EnterPocket();
+        await play.Press(Key.Key2);
+        await play.ClickWorld(new Vector2(1100, 1100));
+        HealthComponent turret = play.Turrets[0].Health;
+        turret.MaxHp = 1e6;
+
+        await play.Press(Key.Key4);
+        await play.ClickWorld(new Vector2(800, 700));
+        await play.LookAt(new Vector2(1000, 1100));
+        await play.Shot("inside");
+        EnemyNavController first = Brute(play);
+        await play.Until(() => turret.Hp < turret.MaxHp, 40, "a brute to hit the turret, the trail being behind it");
+        first.QueueFree();
+
+        await play.ClickWorld(new Vector2(800, 1700));
+        await play.LookAt(new Vector2(1000, 1300));
+        await play.Shot("outside");
+        double before = turret.Hp;
+        double core = play.Core.Health.Hp;
+        EnemyNavController second = Brute(play);
+        EnemyStructureTargeter targeter = play.Part<EnemyStructureTargeter>(second);
+        await play.Until(() => targeter.Railroaded, 20, "the trail to take hold");
+        play.Part<EnemyStateComponent>(second).State.DealMindDamage(1e9);
+        await play.LookAt(second.GlobalPosition);
+        await play.Shot("led");
+        await play.Until(() => play.Core.Health.Hp < core, 60, "it to be led to the core");
+        play.Check(turret.Hp >= before, "with the trail out in front, the turret is left alone");
+    }
+
+    private static EnemyNavController Brute(Playtest play)
+    {
+        EnemyNavController brute = play.SpawnEnemy(new Vector2(1100, 1950), play.Run.Config.Brute);
+        play.Part<HealthComponent>(brute).MaxHp = 1e6;
+        return brute;
     }
 }

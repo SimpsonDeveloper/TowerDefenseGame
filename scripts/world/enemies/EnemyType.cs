@@ -69,14 +69,18 @@ public partial class EnemyType : Resource
     /// </summary>
     [Export] public float AggroRadius { get; set; } = 240f;
 
-    /// <summary>A copy with this much more HP and shield. Itself when the scale is 1.</summary>
-    public EnemyType Scaled(float scale)
+    /// <summary>Damage multiplier against turrets. Set by the wave it comes in.</summary>
+    public float AgainstTurrets { get; private set; } = 1f;
+
+    /// <summary>A copy for a later wave: more HP and shield, and harder on turrets. Itself when both are 1.</summary>
+    public EnemyType Scaled(float scale, float againstTurrets)
     {
-        if (Mathf.IsEqualApprox(scale, 1f)) return this;
+        if (Mathf.IsEqualApprox(scale, 1f) && Mathf.IsEqualApprox(againstTurrets, 1f)) return this;
 
         EnemyType copy = (EnemyType)Duplicate();
         copy.MaxHp = Mathf.RoundToInt(MaxHp * scale);
         copy.MaxShield = MaxShield * scale;
+        copy.AgainstTurrets = againstTurrets;
         return copy;
     }
 }

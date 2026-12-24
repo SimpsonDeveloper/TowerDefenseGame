@@ -108,6 +108,14 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// </summary>
     private bool _announceWaypoint;
 
+    /// <summary>On its way to the route, it came near a turret and turned on it.</summary>
+    private bool _hunting;
+    private double _untilLook;
+    private const double LookInterval = 0.25;
+
+    /// <summary>A ward is where it is walking right now.</summary>
+    private bool WalksToWard => _cursor.HeadsForWard && !_hunting;
+
     private static readonly Deviation Doubt = new();
     private EnemyStateComponent _states;
     private double _untilRoll = Doubt.RollInterval;
@@ -133,7 +141,7 @@ public partial class EnemyStructureTargeter : EnemyTargeter
             }
         }
 
-        if (_cursor.Stage == RouteStage.Following) HeadForWard();
+        if (_cursor.HeadsForWard) HeadForWard();
         else TryRetarget();
     }
 
@@ -156,8 +164,9 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     public override void Tick(double delta)
     {
         RollToDeviate(delta);
+        if (_cursor.Stage == RouteStage.Approaching) Approach(delta);
 
-        if (_cursor.Stage == RouteStage.Following)
+        if (WalksToWard)
         {
             if (_announceWaypoint && Waypoint.HasValue)
             {
@@ -181,6 +190,35 @@ public partial class EnemyStructureTargeter : EnemyTargeter
             ClearTarget();
         if (_retargetTimer <= 0f || CurrentTarget == null)
             TryRetarget();
+    }
+
+    /// <summary>
+    /// Not under the route's spell yet. Touching it anywhere is enough; until then a turret that comes
+    /// near is worth turning on, and the walk goes on once none is left.
+    /// </summary>
+    private void Approach(double delta)
+    {
+        if (_route.Touches(_owner.GlobalPosition) && _cursor.TakeHold())
+        {
+            OnStageMoved();
+            return;
+        }
+
+        _untilLook -= delta;
+        if (_untilLook > 0) return;
+        _untilLook = LookInterval;
+
+        bool near = AggroRadius > 0 && Nearby(AggroGroup, _owner.GlobalPosition, GetViewport(), AggroRadius).Count > 0;
+        if (near == _hunting) return;
+
+        _hunting = near;
+        if (!near)
+        {
+            HeadForWard();
+            return;
+        }
+        Waypoint = null;
+        TryRetarget();
     }
 
     /// <summary>
@@ -209,7 +247,7 @@ public partial class EnemyStructureTargeter : EnemyTargeter
 
     private void OnResourcesReady(PathfindingResourceCoordinator.Snapshot _)
     {
-        if (_cursor.Stage != RouteStage.Following) TryRetarget();
+        if (!WalksToWard) TryRetarget();
     }
 
     // ── route ────────────────────────────────────────────────────────────────────
@@ -222,7 +260,9 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     /// <summary>The cursor has a new destination: a different ward, or off the wards altogether.</summary>
     private void OnStageMoved()
     {
-        if (_cursor.Stage == RouteStage.Following)
+        _hunting = false;
+        _untilLook = 0;
+        if (_cursor.HeadsForWard)
         {
             HeadForWard();
             return;
@@ -245,10 +285,10 @@ public partial class EnemyStructureTargeter : EnemyTargeter
         if (_owner != null) EnemyPathfindService.Instance?.Cancel(_owner.GetInstanceId());
         CurrentTarget = null;
 
-        while (_cursor.Stage == RouteStage.Following && !Reachable(_route.CentreOf(_cursor.Target)))
+        while (_cursor.HeadsForWard && !Reachable(_route.CentreOf(_cursor.Target)))
             _cursor.Advance();
 
-        if (_cursor.Stage != RouteStage.Following)
+        if (!_cursor.HeadsForWard)
         {
             OnStageMoved();
             return;

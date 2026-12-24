@@ -200,11 +200,12 @@ built and can edit" and which half the tower systems assume.
 
 ### When a turret becomes the objective
 
-Three states, and which one an enemy is in is the whole rule:
+Four states, and which one an enemy is in is the whole rule:
 
 | State | Behaviour toward turrets |
 |---|---|
 | **Free** — no route laid for it | breaks off to kill any turret whose edge comes inside `AggroRadius`; 0 never does |
+| **Approaching** — heading for the route, not touched it yet | the same as free; goes on to the route once no turret is near |
 | **Railroaded** — walking a route it believes in | walks straight past and never hits one (`EnemyTargeter.StrikesOnly`) |
 | **Deviating** — broke the illusion | free again; a turret beside it becomes the objective |
 
@@ -247,11 +248,12 @@ already has does the walking — one more mode beside "choose a structure", not 
 emits each ward as a plain destination, so the controller never learns there is a route at all.
 
 **Which ward am I on** belongs to `RouteCursor<T>` (`scripts/world/paths/core/`), engine-free and
-covered by `RouteCursorTests`. It has four stages:
+covered by `RouteCursorTests`. It has five stages:
 
 | Stage | Meaning | Railroaded |
 |---|---|---|
 | **Free** | no wards laid | no |
+| **Approaching** | heading for the far end, has not touched the route yet | no |
 | **Following** | walking toward a ward | yes |
 | **Home** | past the last ward, on the leg into the core | yes |
 | **Deviated** | saw through the route; never rejoins it | no |
@@ -261,7 +263,11 @@ The rules, each answering one of the questions this section used to leave open:
 - **Joining is at the far end**, wherever the enemy spawned. The last ward placed is the entrance;
   joining at the *nearest* ward instead would let an enemy that spawns beside the middle of a maze
   skip everything behind it, and the maze would be only as long as the nearest spawn allows.
-- **Appending moves nobody.** The route is stored core-outward, so a ward added at the far end
+- **The route takes hold where it is touched.** An enemy believes in it from the moment it comes within
+  `MiragePath.Reach` (64px) of any ward or any of the thread, so a long stretch works like a fence.
+  Until then a turret inside `AggroRadius` pulls it away. Before this, one ward beside the core
+  pacified the whole map and where wards stood did not matter.
+- **Appending moves nobody** who is on the route. One still approaching makes for the new far end. The route is stored core-outward, so a ward added at the far end
   shifts no index, and enemies already walking carry on.
 - **Lifting the ward an enemy is walking toward** sends it to the next surviving ward *inward*. The
   route rejoins over the gap (§5), so the enemy does too. The cursor tracks its target by
@@ -282,8 +288,7 @@ hold an enemy off it forever.
 
 Known rough edges:
 
-- An enemy hunting a turret when the first ward is laid drops the turret and walks to the far end.
-  Defensible — the route is what it now believes — but it reads as abrupt.
+- An enemy hunting a turret when a ward is laid looks away for a moment, then turns back to the turret.
 
 ## 9. Not done here
 

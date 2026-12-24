@@ -1,5 +1,6 @@
 [gd_scene load_steps=61 format=3 uid="uid://bvr6e1vs0egs7"]
 
+[ext_resource type="Script" path="res://scripts/towers/NoticeRings.cs" id="70_rings"]
 [ext_resource type="Script" path="res://scripts/run/RunLog.cs" id="67_log"]
 [ext_resource type="PackedScene" path="res://scenes/ui/turret_editor.tscn" id="75_editor"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tutorial.tscn" id="76_tutorial"]
@@ -379,6 +380,12 @@ Path = NodePath("../MiragePath")
 Purse = NodePath("../../../../../Run/CrystalPurse")
 
 [node name="PlacedTowers" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager"]
+
+[node name="NoticeRings" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("Builder", "Run")]
+visible = false
+script = ExtResource("70_rings")
+Builder = NodePath("../TowerPlacementManager")
+Run = NodePath("../../../../../Run")
 
 [node name="PocketNavGridManager" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("ChunkManager", "TowerPlacementManager")]
 script = ExtResource("33_esqqo")

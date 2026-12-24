@@ -21,7 +21,8 @@ public sealed record WaveTuning(
     double BudgetStart = 3, double BudgetPerWave = 0.95,
     double SwarmCost = 1, double LineCost = 2.5, double BruteCost = 5,
     int BossEvery = 10,
-    double HpGrowth = 1.055);
+    double HpGrowth = 1.055,
+    double TurretDamagePerWave = 0.2, double MostTurretDamage = 4);
 
 /// <summary>What arrives on each wave. Waves count from 1. Pure, so it can be tested and simulated.</summary>
 public static class WavePlan
@@ -66,6 +67,13 @@ public static class WavePlan
 
     /// <summary>Enemy HP and shield multiplier on a wave.</summary>
     public static double HpScale(int wave, WaveTuning tuning) => Math.Pow(tuning.HpGrowth, wave - 1);
+
+    /// <summary>
+    /// Damage multiplier against turrets. Only enemies the trail did not catch ever hit one, so this is
+    /// how much a badly laid trail costs: little at first, a lot later.
+    /// </summary>
+    public static double TurretDamageScale(int wave, WaveTuning tuning) =>
+        Math.Min(1 + tuning.TurretDamagePerWave * (wave - 1), tuning.MostTurretDamage);
 
     /// <summary>A role the theme calls for always sends at least one.</summary>
     private static void Add(List<WaveGroup> groups, WaveRole role, double count)

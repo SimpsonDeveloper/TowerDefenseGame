@@ -190,6 +190,7 @@ public partial class EnemyNavController : CharacterBody2D, IMoveSpeed
         {
             Attacker.Damage = type.Damage;
             Attacker.AttackInterval = type.AttackInterval;
+            Attacker.AgainstTurrets = type.AgainstTurrets;
         }
 
         if (type.Targeting != null)

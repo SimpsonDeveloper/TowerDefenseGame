@@ -25,6 +25,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# The PC stays usable whatever is asked for: half the cores at most, and everything else goes first.
+# Whatever is started from here inherits both. The last cores, so the first ones stay free.
+if (-not $Watch) {
+    $cores = [Environment]::ProcessorCount
+    $mine = [Math]::Max(1, [Math]::Floor($cores / 2))
+    $self = [Diagnostics.Process]::GetCurrentProcess()
+    $self.PriorityClass = 'BelowNormal'
+    if ($cores -le 62) { $self.ProcessorAffinity = [IntPtr]((([long]1 -shl $mine) - 1) -shl ($cores - $mine)) }
+    $Parallel = [Math]::Min($Parallel, [Math]::Max(1, [Math]::Floor($mine * 2 / 3)))
+}
 $seeds = @($Seed | ForEach-Object { $_ -split ',' } | ForEach-Object {
     if ($_ -match '^(\d+)-(\d+)$') { [int]$Matches[1]..[int]$Matches[2] } else { [int]$_ }
 })
@@ -141,7 +152,7 @@ while ($waiting.Count -or $running.Count) {
         $play = $waiting.Dequeue()
         $dir = Join-Path $out $play.Label
         New-Item -ItemType Directory -Force $dir | Out-Null
-        Get-ChildItem $dir -Filter *.png | Remove-Item   # last run's screenshots, written by this tool
+        Get-ChildItem $dir -File | Where-Object { $_.Extension -in '.png', '.jsonl' } | Remove-Item   # last run's, written by this tool
         $watchFlag = if ($Watch) { '--watch' } elseif ($Record) { '--record' } else { '' }
         # Raw film is large, so it stays out of the project and goes once it is converted.
         $film = Join-Path $env:TEMP "playtest-$($play.Label).avi"

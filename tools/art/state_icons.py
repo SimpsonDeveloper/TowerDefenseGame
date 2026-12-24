@@ -2,7 +2,7 @@
 
     python tools/art/state_icons.py
 
-Writes assets/combat/state_icons.png: a strip of 9x9 frames, in the order of StateIcons.Order, then armour.
+Writes assets/combat/state_icons.png: a strip of 9x9 frames, in the order of StateIcons.Order, then armour, then led.
 """
 import os
 from PIL import Image
@@ -25,8 +25,9 @@ ICONS = {
     'regen':     ["...###...", "...#l#...", "...#l#...", "####l####", "#lllllll#", "####l####", "...#l#...", "...#l#...", "...###..."],
     'hexed':     ["....#....", "...#v#...", "..#vpv#..", ".#vpppv#.", "#vppwppv#", ".#vpppv#.", "..#vpv#..", "...#v#...", "....#...."],
     'frostburn': ["....#....", "...#c#...", "..#cc#.#.", ".#cbc##o#", ".#cbboor#", "#cbbyyrro", "#cbywyro#", ".#cbyyo#.", "..#####.."],
-    # Not a state: armour nothing has opened. Always last.
+    # Not a state: armour nothing has opened, and following the trail. Always last.
     'armour':    ["#########", "#wsssss##", "#ws#s#s##", "#wsssss##", "#wsssss##", "##wsss###", ".##wss##.", "..##s##..", "...###..."],
+    'led':       ["..#####..", ".#vvvvv#.", "#vv###vv#", "#v#...#v#", "#v#.c.#v#", "#v#...#v#", "#vv###vv#", ".#vvvvv#.", "..#####.."],
 }
 
 out = Image.new('RGBA', (9 * len(ICONS), 9))

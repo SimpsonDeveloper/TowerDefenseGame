@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Godot;
 using towerdefensegame.scripts.run;
 
 namespace towerdefensegame.scripts.playtest.scenarios;
@@ -53,28 +54,48 @@ public abstract class BotRun : IScenario
 }
 
 /// <summary>
-/// The five ways to play that set the difficulty. The first explores, combines and lays wards, and
+/// The ways to play that set the difficulty. The first explores, combines and lays wards, and
 /// should win. Each of the others neglects one of the three, and should lose.
 /// </summary>
 internal static class Plans
 {
     public static readonly string[] Combined = { "SSCCSS", "EEQEAE", "RRQRCR", "CCQCRR" };
+
+    private const float Out = 0.75f;   // radians: toward the middle of the map, where enemies come from
+
+    /// <summary>A loop between the two rings of turrets.</summary>
+    private static readonly Vector2[] Loop = Enumerable.Range(0, 5)
+        .Select(i => Vector2.FromAngle(Out - Mathf.Tau * (4 - i) / 5) * (345f + 6f * i)).ToArray();
+
+    /// <summary>Round the turrets, then out past where enemies notice them.</summary>
+    public static readonly Vector2[] Well = [.. Loop, Vector2.FromAngle(Out) * 880f];
+
+    /// <summary>As many wards, all in among the turrets.</summary>
+    public static readonly Vector2[] Badly = [.. Loop, Vector2.FromAngle(Out + 0.6f) * 345f];
+
+    public static readonly Vector2[] None = [];
 }
 
-public sealed class BotAllThree : BotRun { protected override BotPlan Plan { get; } = new("all three", 6, Plans.Combined); }
+public sealed class BotAllThree : BotRun { protected override BotPlan Plan { get; } = new("all three", Plans.Well, Plans.Combined); }
 
-public sealed class BotNoWards : BotRun { protected override BotPlan Plan { get; } = new("no wards", 0, Plans.Combined); }
+public sealed class BotNoWards : BotRun { protected override BotPlan Plan { get; } = new("no wards", Plans.None, Plans.Combined); }
 
-public sealed class BotStaysHome : BotRun { protected override BotPlan Plan { get; } = new("stays home", 6, Plans.Combined) { Roams = 700 }; }
+/// <summary>Lays as many wards as the one that should win, but in the wrong place.</summary>
+public sealed class BotBadWards : BotRun { protected override BotPlan Plan { get; } = new("bad wards", Plans.Badly, Plans.Combined); }
 
-public sealed class BotOneNote : BotRun { protected override BotPlan Plan { get; } = new("one note", 6, "RRQRCR", "RRCCRC"); }
+/// <summary>One ward beside the core.</summary>
+public sealed class BotOneWard : BotRun { protected override BotPlan Plan { get; } = new("one ward", [new Vector2(345, 0)], Plans.Combined); }
+
+public sealed class BotStaysHome : BotRun { protected override BotPlan Plan { get; } = new("stays home", Plans.Well, Plans.Combined) { Roams = 700 }; }
+
+public sealed class BotOneNote : BotRun { protected override BotPlan Plan { get; } = new("one note", Plans.Well, "RRQRCR", "RRCCRC"); }
 
 /// <summary>Builds turrets and never touches a lattice.</summary>
-public sealed class BotNoCrystals : BotRun { protected override BotPlan Plan { get; } = new("no crystals", 6, ""); }
+public sealed class BotNoCrystals : BotRun { protected override BotPlan Plan { get; } = new("no crystals", Plans.Well, ""); }
 
 /// <summary>The one that should win, carried on past the win until it falls.</summary>
 public sealed class BotEndless : BotRun
 {
-    protected override BotPlan Plan { get; } = new("endless", 6, Plans.Combined);
+    protected override BotPlan Plan { get; } = new("endless", Plans.Well, Plans.Combined);
     protected override bool Endless => true;
 }

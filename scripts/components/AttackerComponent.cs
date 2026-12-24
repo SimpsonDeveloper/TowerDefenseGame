@@ -24,11 +24,18 @@ public partial class AttackerComponent : Node2D
     /// <summary>HP removed per tick.</summary>
     [Export] public int Damage { get; set; } = 1;
 
+    /// <summary>
+    /// Damage multiplier against turrets. Enemies on the trail never touch one, so this is the price
+    /// of those that were not led.
+    /// </summary>
+    [Export] public float AgainstTurrets { get; set; } = 1f;
+
     /// <summary>Seconds between damage ticks while in contact with a target.</summary>
     [Export] public float AttackInterval { get; set; } = 0.5f;
 
     private HealthComponent _currentTarget;
     private float _tickTimer;
+    private bool _onTurret;
 
     public override void _PhysicsProcess(double delta)
     {
@@ -41,7 +48,7 @@ public partial class AttackerComponent : Node2D
         if (_tickTimer >= AttackInterval)
         {
             _tickTimer = 0f;
-            _currentTarget.TakeDamage(Damage);
+            _currentTarget.TakeDamage(_onTurret ? Damage * AgainstTurrets : Damage);
         }
     }
 
@@ -70,6 +77,7 @@ public partial class AttackerComponent : Node2D
             _currentTarget.Destroyed -= OnTargetDestroyed;
 
         _currentTarget = found;
+        _onTurret = found?.GetParent().IsInGroup("Towers") ?? false;
         _tickTimer = AttackInterval; // fire first tick on the next physics step
 
         if (_currentTarget != null)

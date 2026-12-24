@@ -15,6 +15,7 @@ public class RouteCursorTests
     {
         RouteCursor<int> cursor = new();
         cursor.Sync(route);
+        cursor.TakeHold();
         return cursor;
     }
 
@@ -34,9 +35,36 @@ public class RouteCursorTests
         RouteCursor<int> cursor = new();
 
         Assert.True(cursor.Sync(new[] { 10, 20, 30 }));
+        Assert.Equal(RouteStage.Approaching, cursor.Stage);
+        Assert.Equal(30, cursor.Target);
+        Assert.False(cursor.OnRoute);   // it has not touched the route yet
+
+        Assert.True(cursor.TakeHold());
         Assert.Equal(RouteStage.Following, cursor.Stage);
         Assert.Equal(30, cursor.Target);
         Assert.True(cursor.OnRoute);
+        Assert.False(cursor.TakeHold());
+    }
+
+    [Fact]
+    public void OneOnItsWayMakesForTheNewFarEnd()
+    {
+        RouteCursor<int> cursor = new();
+        cursor.Sync(new[] { 10, 20 });
+
+        Assert.True(cursor.Sync(new[] { 10, 20, 30 }));
+        Assert.Equal(30, cursor.Target);
+        Assert.Equal(RouteStage.Approaching, cursor.Stage);
+    }
+
+    [Fact]
+    public void OneThatCannotReachAnyWardIsFree()
+    {
+        RouteCursor<int> cursor = new();
+        cursor.Sync(new[] { 10 });
+
+        Assert.True(cursor.Advance());
+        Assert.Equal(RouteStage.Free, cursor.Stage);
     }
 
     [Fact]

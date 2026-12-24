@@ -106,10 +106,11 @@ Mind = NodePath("../MindComponent")
 script = ExtResource("16_shieldbar")
 Shield = NodePath("../ShieldComponent")
 
-[node name="StateIcons" type="Node2D" parent="." node_paths=PackedStringArray("States")]
+[node name="StateIcons" type="Node2D" parent="." node_paths=PackedStringArray("States", "Enemy")]
 position = Vector2(0, -72)
 script = ExtResource("19_icons")
 States = NodePath("../EnemyStates")
+Enemy = NodePath("..")
 Icons = ExtResource("20_icons")
 
 [node name="EnemyTargetDebug" type="Node2D" parent="." node_paths=PackedStringArray("Controller")]

@@ -13,7 +13,7 @@ using towerdefensegame.scripts.world.resources;
 namespace towerdefensegame.scripts.playtest;
 
 /// <summary>What a bot puts in its turrets: one lattice per turret in turn, cells in the order to fill.</summary>
-public sealed record BotPlan(string Name, int Wards, params string[] Lattices)
+public sealed record BotPlan(string Name, Vector2[] Trail, params string[] Lattices)
 {
     /// <summary>How far from where it started it will go for a crystal.</summary>
     public float Roams { get; init; } = float.MaxValue;
@@ -242,18 +242,17 @@ public sealed class Bot
         await _play.ClickButton(_play.Editor, "Done");
     }
 
-    /// <summary>A loop of wards between the two rings, so what comes walks past every turret.</summary>
+    /// <summary>The wards of the plan, one after another. A spot that is taken is tried a little further round.</summary>
     private async Task LayWards()
     {
-        if (_play.Wards.Wards.Count >= _plan.Wards) return;
+        if (_play.Wards.Wards.Count >= _plan.Trail.Length) return;
         await _play.Press(Key.Key4);
-        while (_play.Run.IsRunning && _play.Wards.Wards.Count < _plan.Wards && _play.Purse.Total > 6)
+        while (_play.Run.IsRunning && _play.Wards.Wards.Count < _plan.Trail.Length && _play.Purse.Total > 6)
         {
             int before = _play.Wards.Wards.Count;
             for (int tries = 0; tries < 4 && _play.Wards.Wards.Count == before; tries++)
             {
-                float turn = Mathf.Tau * (before / (float)Math.Max(1, _plan.Wards)) + tries * 0.12f;
-                await _play.ClickWorld(_play.Core.GlobalPosition + Vector2.FromAngle(turn) * (345f + before * 6f));
+                await _play.ClickWorld(_play.Core.GlobalPosition + _plan.Trail[before].Rotated(tries * 0.12f));
             }
             if (_play.Wards.Wards.Count == before) break;
         }

@@ -1,3 +1,4 @@
+using towerdefensegame.scripts.world.structures;
 using System.Collections.Generic;
 using Godot;
 using towerdefensegame.scripts.terrain;
@@ -65,6 +66,12 @@ public partial class PocketDimensionEnemySpawner : Node2D
     /// <summary>Minimum world-pixel distance between two checkpoints in the same wave. Picks closer than this are re-rolled. 0 disables spacing.</summary>
     [Export] public float MinCheckpointSpacing { get; set; } = 256f;
 
+    /// <summary>
+    /// Pixels from the core within which no portal opens. Closer, and enemies would step out among the
+    /// turrets, where no trail could reach them first.
+    /// </summary>
+    [Export] public float MinFromCore { get; set; } = 1000f;
+
     /// <summary>A border spot reserved for the pending wave, plus its open portal (null if PortalScene unset).</summary>
     private readonly struct ActiveCheckpoint
     {
@@ -82,6 +89,9 @@ public partial class PocketDimensionEnemySpawner : Node2D
 
     /// <summary>HP and shield multiplier for whatever spawns next. The run raises it wave by wave.</summary>
     public float HpScale { get; set; } = 1f;
+
+    /// <summary>Damage multiplier against turrets for whatever spawns next.</summary>
+    public float TurretDamageScale { get; set; } = 1f;
 
     public int QueueSize => _queue.Count;
     public IReadOnlyList<EnemyType> Queued => _queue;
@@ -221,7 +231,7 @@ public partial class PocketDimensionEnemySpawner : Node2D
 
         ShuffleQueue();
         for (int i = 0; i < _queue.Count; i++)
-            lists[i % n].Add(_queue[i].Scaled(HpScale));
+            lists[i % n].Add(_queue[i].Scaled(HpScale, TurretDamageScale));
 
         int totalEnemies = _queue.Count;
         _queue.Clear();
@@ -285,7 +295,7 @@ public partial class PocketDimensionEnemySpawner : Node2D
                 Vector2 world = CoordHelper.TileToWorld(tile, CoordConfig)
                                 + new Vector2(CoordConfig.TilePixelSize, CoordConfig.TilePixelSize) * 0.5f;
 
-                if (IsTraversable(world) && IsFarEnough(world, picks))
+                if (IsTraversable(world) && IsFarEnough(world, picks) && !IsByCore(world))
                 {
                     picks.Add(world);
                     break;
@@ -311,6 +321,9 @@ public partial class PocketDimensionEnemySpawner : Node2D
 
         return true;
     }
+
+    private bool IsByCore(Vector2 world) =>
+        Core.ForViewport(GetViewport()) is { } core && core.GlobalPosition.DistanceTo(world) < MinFromCore;
 
     // Maps a 1D perimeter index to a 2D border tile. Walks the border clockwise:
     // top edge → right edge → bottom edge → left edge.
