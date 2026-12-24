@@ -37,6 +37,7 @@ public partial class LatticeBoard : Control
     [Export] public Color NoFlow { get; set; } = new("ff5a4c");
     [Export] public Color Plate { get; set; } = new("0e0d13");
     [Export] public Color PlateNew { get; set; } = new("0046a8");
+    [Export] public Color PlateToll { get; set; } = new("b3261a");
 
     /// <summary>A crystal went in.</summary>
     public event Action Changed;
@@ -215,7 +216,8 @@ public partial class LatticeBoard : Control
         }
         DrawStreams(shown, lattice);
         _tolls.Clear();
-        foreach (Cell cell in lattice.Cells) DrawToll(cell);
+        // Only the crystal pointed at shows its number, but all keep the place free, so names stay put.
+        foreach (Cell cell in lattice.Cells) _tolls.Add(TollPlate(cell));
 
         if (_hover is { } hovered)
         {
@@ -227,6 +229,8 @@ public partial class LatticeBoard : Control
         _names.Clear();
         foreach (EdgeOp op in shown.Ops.OrderBy(IsNew).ThenBy(op => CentreOf(op.Upstream.Coord).X + CentreOf(op.Downstream.Coord).X))
             DrawName(op);   // the new ones make room for the rest
+        if (_hover is { } pointed && lattice.At(pointed.Row, pointed.Col) is { } paying)
+            DrawPlate(TollPlate(paying), TollText(paying), PlateToll, Colors.White);
         if (_refusal != null && _hover is { } refused) DrawPlate(PlateFor(CentreOf(refused), _refusal), _refusal, Plate, NoFlow);
     }
 
@@ -269,7 +273,7 @@ public partial class LatticeBoard : Control
     /// <summary>
     /// Energy coming up from the core and on from crystal to crystal, as wide as its share of all the
     /// turret has. In every crystal a branch turns off into the tip and ends there: what the crystal
-    /// keeps. So what comes in is as wide as that and what goes on together.
+    /// keeps. So what comes in is as wide as that and what goes on together. It is red where the mouse points.
     /// </summary>
     private void DrawStreams(CompileResult shown, Lattice lattice)
     {
@@ -286,6 +290,7 @@ public partial class LatticeBoard : Control
         // The widest on top, and every edge under every stream, so they join without seams.
         streams.Sort((a, b) => a.Energy.CompareTo(b.Energy));
         // What crystals keep goes underneath, so it comes out of the stream.
+        Vector2? pointedAt = _hover is { } hovered ? TollEnd(hovered) : null;
         foreach (Cell cell in lattice.Cells)
         {
             CellEnergy energy = shown.Energy[cell.Id];
@@ -294,7 +299,7 @@ public partial class LatticeBoard : Control
         }
 
         foreach ((Vector2 from, Vector2 to, double energy) in streams) DrawStream(from, to, Colors.Black, StreamWidth(energy) + 4);
-        foreach ((Vector2 from, Vector2 to, double energy) in streams) DrawStream(from, to, energy > 0 ? Flow : NoFlow, StreamWidth(energy));
+        foreach ((Vector2 from, Vector2 to, double energy) in streams) DrawStream(from, to, energy > 0 && to != pointedAt ? Flow : NoFlow, StreamWidth(energy));
         foreach ((Vector2 from, Vector2 to, double energy) in streams)
         {
             if (energy <= 0) continue;
@@ -318,27 +323,16 @@ public partial class LatticeBoard : Control
         return centre.Lerp(tip, 0.47f);
     }
 
-    /// <summary>
-    /// What the crystal keeps, in its tip, where the branch leads. Only shown for the one pointed at, but
-    /// every crystal holds the place free, so names stay put as the mouse moves.
-    /// </summary>
-    private void DrawToll(Cell cell)
-    {
-        string text = $"-{CrystalStats.Default.Cost(cell.Kind):0}";
-        Font font = GetThemeDefaultFont();
-        int size = GetThemeDefaultFontSize();
-        Vector2 extents = font.GetStringSize(text, HorizontalAlignment.Left, -1, size);
-        Vector2 centre = CentreOf(cell.Coord), end = TollEnd(cell.Coord);
-        Vector2 middle = end + (end - centre).Normalized() * (extents.Y / 2 + 1);
-        Vector2 at = (middle - extents / 2 + new Vector2(0, font.GetAscent(size))).Round();
-        _tolls.Add(new Rect2(middle - extents / 2, extents));
-        if (cell.Coord != _hover) return;
+    private static string TollText(Cell cell) => $"-{CrystalStats.Default.Cost(cell.Kind):0}";
 
-        // The pixel font has no outline of its own.
-        for (int x = -1; x <= 1; x++)
-            for (int y = -1; y <= 1; y++)
-                DrawString(font, at + new Vector2(x, y), text, HorizontalAlignment.Left, -1, size, Colors.Black);
-        DrawString(font, at, text, HorizontalAlignment.Left, -1, size, Colors.White);
+    /// <summary>Where the number of what a crystal keeps goes: in its tip, at the end of the branch.</summary>
+    private Rect2 TollPlate(Cell cell)
+    {
+        Vector2 end = TollEnd(cell.Coord);
+        Rect2 plate = PlateFor(end, TollText(cell));
+        float outward = Mathf.Sign(end.Y - CentreOf(cell.Coord).Y);
+        plate.Position += new Vector2(0, outward * Mathf.Round(plate.Size.Y / 2 - 2));
+        return plate;
     }
 
     private void DrawStream(Vector2 from, Vector2 to, Color color, float width)
