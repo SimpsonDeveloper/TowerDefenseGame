@@ -193,7 +193,7 @@ public partial class EnemyStructureTargeter : EnemyTargeter
     }
 
     /// <summary>
-    /// Not under the route's spell yet. Touching it anywhere is enough, unless it noticed a turret first:
+    /// Not under the route's spell yet. Touching it anywhere is enough, and it walks in from there, unless it noticed a turret first:
     /// then it is deaf to the route until no turret is near, whatever wards stand in its way.
     /// </summary>
     private void Approach(double delta)
@@ -204,7 +204,7 @@ public partial class EnemyStructureTargeter : EnemyTargeter
             _untilLook = LookInterval;
             LookForTurrets();
         }
-        if (!_hunting && _route.Touches(_owner.GlobalPosition) && _cursor.TakeHold()) OnStageMoved();
+        if (!_hunting && _route.TakesHoldAt(_owner.GlobalPosition) is { } ward && _cursor.TakeHold(ward)) OnStageMoved();
     }
 
     private void LookForTurrets()

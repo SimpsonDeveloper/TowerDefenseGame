@@ -15,7 +15,7 @@ public class RouteCursorTests
     {
         RouteCursor<int> cursor = new();
         cursor.Sync(route);
-        cursor.TakeHold();
+        cursor.TakeHold(cursor.Index);
         return cursor;
     }
 
@@ -39,11 +39,33 @@ public class RouteCursorTests
         Assert.Equal(30, cursor.Target);
         Assert.False(cursor.OnRoute);   // it has not touched the route yet
 
-        Assert.True(cursor.TakeHold());
+        Assert.True(cursor.TakeHold(cursor.Index));
         Assert.Equal(RouteStage.Following, cursor.Stage);
         Assert.Equal(30, cursor.Target);
         Assert.True(cursor.OnRoute);
-        Assert.False(cursor.TakeHold());
+        Assert.False(cursor.TakeHold(cursor.Index));
+    }
+
+    [Fact]
+    public void JoinsWhereItTouchesAndWalksInward()
+    {
+        RouteCursor<int> cursor = new();
+        cursor.Sync(new[] { 10, 20, 30 });
+
+        Assert.True(cursor.TakeHold(0));
+        Assert.Equal(10, cursor.Target);
+        Assert.Equal(RouteStage.Following, cursor.Stage);
+    }
+
+    [Fact]
+    public void TouchingTheLegIntoTheCoreGoesStraightHome()
+    {
+        RouteCursor<int> cursor = new();
+        cursor.Sync(new[] { 10, 20 });
+
+        Assert.True(cursor.TakeHold(-1));
+        Assert.Equal(RouteStage.Home, cursor.Stage);
+        Assert.True(cursor.OnRoute);
     }
 
     [Fact]

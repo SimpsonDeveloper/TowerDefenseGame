@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace towerdefensegame.scripts.world.paths.core;
@@ -35,9 +36,9 @@ public enum RouteStage
 ///
 /// The route is listed <b>core-outward</b>, in placement order, and walked <b>backwards</b>:
 /// <list type="bullet">
-/// <item><b>Joining</b> is always at the far end, the last ward placed. That is the entrance;
-///   an enemy that joined at the nearest ward instead would skip whatever maze lay behind it.
-///   It believes in the route from the moment it touches any part of it (<see cref="TakeHold"/>).</item>
+/// <item><b>Joining</b>: an enemy makes for the far end, the last ward placed. That is the entrance. If
+///   it touches the route anywhere before that, it believes in it from there on and walks inward from
+///   that spot (<see cref="TakeHold"/>).</item>
 /// <item><b>Appending</b> a ward never moves anyone, because appending never shifts an index.</item>
 /// <item><b>Lifting</b> the ward an enemy is walking toward sends it on to the next surviving ward
 ///   inward. The route rejoins over the gap, so the enemy does too.</item>
@@ -102,11 +103,15 @@ public sealed class RouteCursor<T>
             || (HeadsForWard && !EqualityComparer<T>.Default.Equals(target, Target));
     }
 
-    /// <summary>The enemy touched the route: from here on it believes in it. True if it did not before.</summary>
-    public bool TakeHold()
+    /// <summary>
+    /// The enemy touched the route: from here on it believes in it, and walks inward from the ward at
+    /// <paramref name="index"/>, or straight home if that is -1. True if it did not believe before.
+    /// </summary>
+    public bool TakeHold(int index)
     {
         if (Stage != RouteStage.Approaching) return false;
-        Stage = RouteStage.Following;
+        Index = Math.Min(index, Index);
+        Stage = Index < 0 ? RouteStage.Home : RouteStage.Following;
         return true;
     }
 

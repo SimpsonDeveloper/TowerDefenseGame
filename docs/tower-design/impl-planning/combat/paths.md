@@ -260,9 +260,10 @@ covered by `RouteCursorTests`. It has five stages:
 
 The rules, each answering one of the questions this section used to leave open:
 
-- **Joining is at the far end**, wherever the enemy spawned. The last ward placed is the entrance;
-  joining at the *nearest* ward instead would let an enemy that spawns beside the middle of a maze
-  skip everything behind it, and the maze would be only as long as the nearest spawn allows.
+- **Enemies make for the far end**, wherever they spawned. The last ward placed is the entrance.
+- **One that touches the route on the way joins there** and walks inward from that spot
+  (`MiragePath.TakesHoldAt`), skipping whatever lies further out. The user's call: turning round to walk
+  back out looked wrong. So where a trail crosses the way enemies come matters, not only its length.
 - **The route takes hold where it is touched.** An enemy believes in it from the moment it comes within
   `MiragePath.Reach` (64px) of any ward or any of the thread, so a long stretch works like a fence.
   Until then a turret inside `AggroRadius` pulls it away, and while it hunts one no ward can take hold,

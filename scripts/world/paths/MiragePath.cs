@@ -199,18 +199,32 @@ public partial class MiragePath : Node2D
         return false;
     }
 
-    /// <summary>Is this point close enough to the trail, anywhere along it, for it to take hold?</summary>
-    public bool Touches(Vector2 point)
+    /// <summary>
+    /// Where the trail takes hold of something at this point: the index of the ward it goes to next on
+    /// its way in, -1 for the core, or null if no part of the trail is within <see cref="Reach"/>.
+    /// </summary>
+    public int? TakesHoldAt(Vector2 point)
     {
-        float reach = Reach * Reach;
-        foreach (Vector2I ward in _wards)
-            if (CentreOf(ward).DistanceSquaredTo(point) <= reach) return true;
+        int? ward = null;
+        float nearest = Reach * Reach;
+        for (int i = 0; i < _wards.Count; i++)
+        {
+            float away = CentreOf(_wards[i]).DistanceSquaredTo(point);
+            if (away > nearest) continue;
+            nearest = away;
+            ward = i;
+        }
 
-        foreach (Vector2[] leg in _legs)
-            for (int i = 0; i < leg.Length - 1; i++)
-                if (Geometry2D.GetClosestPointToSegment(point, leg[i], leg[i + 1]).DistanceSquaredTo(point) <= reach) return true;
-
-        return false;
+        // Leg i runs from ward i-1, or the core, out to ward i. Partway along it, inward is ward i-1.
+        for (int i = 0; i < _legs.Count; i++)
+            for (int k = 0; k < _legs[i].Length - 1; k++)
+            {
+                float away = Geometry2D.GetClosestPointToSegment(point, _legs[i][k], _legs[i][k + 1]).DistanceSquaredTo(point);
+                if (away >= nearest) continue;
+                nearest = away;
+                ward = HasCore ? i - 1 : i;
+            }
+        return ward;
     }
 
     public void Clear()
