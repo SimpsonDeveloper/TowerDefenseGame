@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/run/ui/RunMenu.cs" id="1"]
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="2"]
 
-[node name="RunMenu" type="CanvasLayer" node_paths=PackedStringArray("Title", "VersionList", "DifficultyList", "Tutorial", "Practice", "Sandbox", "Ended", "Headline", "Summary", "Continue", "Again")]
+[node name="RunMenu" type="CanvasLayer" node_paths=PackedStringArray("Title", "VersionList", "DifficultyList", "Tutorial", "Practice", "Sandbox", "Quit", "Ended", "Headline", "Summary", "Continue", "Again")]
 script = ExtResource("1")
 Title = NodePath("Title")
 VersionList = NodePath("Title/Center/Panel/Rows/Versions")
@@ -11,6 +11,7 @@ DifficultyList = NodePath("Title/Center/Panel/Rows/Difficulties")
 Tutorial = NodePath("Title/Center/Panel/Rows/Tutorial")
 Practice = NodePath("Title/Center/Panel/Rows/Practice")
 Sandbox = NodePath("Title/Center/Panel/Rows/Sandbox")
+Quit = NodePath("Title/Center/Panel/Rows/Quit")
 Ended = NodePath("Ended")
 Headline = NodePath("Ended/Center/Panel/Rows/Heading")
 Summary = NodePath("Ended/Center/Panel/Rows/Summary")
@@ -78,6 +79,10 @@ layout_mode = 2
 [node name="Sandbox" type="Button" parent="Title/Center/Panel/Rows"]
 layout_mode = 2
 text = "Sandbox"
+
+[node name="Quit" type="Button" parent="Title/Center/Panel/Rows"]
+layout_mode = 2
+text = "Quit game"
 
 [node name="Ended" type="Control" parent="."]
 layout_mode = 3
