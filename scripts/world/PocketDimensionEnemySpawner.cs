@@ -84,6 +84,7 @@ public partial class PocketDimensionEnemySpawner : Node2D
     public float HpScale { get; set; } = 1f;
 
     public int QueueSize => _queue.Count;
+    public IReadOnlyList<EnemyType> Queued => _queue;
     public bool IsTimerActive => _timerActive;
     public float SecondsRemaining => _timerActive ? Mathf.Max(0f, _timer) : 0f;
     public float WaveIntervalSeconds => WaveInterval;

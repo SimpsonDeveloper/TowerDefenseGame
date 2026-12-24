@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/ui/hud/IncomingEnemy.cs" id="IncomingEnemy_script"]
+
+[node name="IncomingEnemy" type="PanelContainer" node_paths=PackedStringArray("Picture", "Count")]
+theme = ExtResource("game_theme_theme")
+theme_type_variation = &"Well"
+script = ExtResource("IncomingEnemy_script")
+Picture = NodePath("Row/Picture")
+Count = NodePath("Row/Count")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Picture" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(56, 34)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Row"]
+layout_mode = 2
+text = ""
+size_flags_vertical = 4

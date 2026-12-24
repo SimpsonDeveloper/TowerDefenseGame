@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/run/ui/RunMenu.cs" id="1"]
-[ext_resource type="Theme" path="res://resources/ui/run_theme.tres" id="2"]
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="2"]
 
 [node name="RunMenu" type="CanvasLayer" node_paths=PackedStringArray("Title", "VersionList", "Sandbox", "Ended", "Headline", "Summary", "Continue", "Again")]
 script = ExtResource("1")

@@ -58,6 +58,8 @@ fix what is weak, then you play it. What you say sets the goal for the next roun
 | Round | Goal |
 |---|---|
 | 1 | Two Fronts, playable from title to win or loss |
+| 2 | Make the crystals clear: visible costs, a real crystal editor with a combo book, a hands-on tutorial, crystal patches and a minimap, enemies with weaknesses |
+| 3 | Terrain generation |
 
 ## Open to interpretation
 

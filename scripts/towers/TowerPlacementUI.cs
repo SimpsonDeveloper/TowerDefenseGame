@@ -6,19 +6,11 @@ using towerdefensegame.scripts.towers.crystal.ui;
 namespace towerdefensegame.scripts.towers;
 
 /// <summary>
-/// Build-mode keys and the hint that shows them. Number keys pick what the mouse does:
+/// Picks what the mouse does in the pocket dimension, by number key or from the HUD's build bar, and
+/// opens a turret's crystals when one is clicked. The modes themselves live on
+/// <see cref="TowerPlacementManager"/>.
 ///
-///   1  Pan      — left-drag pans
-///   2  Turrets  — left-click places, right-click destroys
-///   3  Edit     — left-click a turret to open its crystals
-///   4  Wards    — left-click lays, right-click lifts
-///
-/// Escape is back to Pan. Pressing 2 while already in turret mode steps to the next tower in
-/// <see cref="AvailableTowers"/>. The modes themselves live on <see cref="TowerPlacementManager"/>;
-/// this node maps keys to them and keeps the hint in step through its <c>ModeChanged</c> event.
-///
-/// The hint is plain labels, the active row marked with a caret — no colour or font set from
-/// code, so the look stays in the theme.
+/// Pressing 2 again while placing steps to the next tower in <see cref="AvailableTowers"/>.
 ///
 /// Visibility is tied to the pocket dimension being the main viewport via the
 /// WorldManager.DimensionSwapped signal, and keys are ignored while hidden.
@@ -36,15 +28,11 @@ public partial class TowerPlacementUI : CanvasLayer
 
     private TurretTower _editing;
 
-    /// <summary>One row per mode, in key order.</summary>
-    private readonly Label[] _rows = new Label[4];
-
     /// <summary>Which of <see cref="AvailableTowers"/> key 2 places.</summary>
     private int _towerIndex;
 
     public override void _Ready()
     {
-        BuildUI();
         Visible = false; // pocket starts as mini viewport; DimensionSwapped wired in scene
 
         if (LatticeEditor != null)
@@ -57,10 +45,7 @@ public partial class TowerPlacementUI : CanvasLayer
         if (PlacementManager != null)
         {
             PlacementManager.TowerEditRequested += OnTowerEditRequested;
-            PlacementManager.ModeChanged += RefreshHint;
         }
-
-        RefreshHint();
     }
 
     public override void _ExitTree()
@@ -68,7 +53,6 @@ public partial class TowerPlacementUI : CanvasLayer
         if (PlacementManager != null)
         {
             PlacementManager.TowerEditRequested -= OnTowerEditRequested;
-            PlacementManager.ModeChanged -= RefreshHint;
         }
     }
 
@@ -79,18 +63,33 @@ public partial class TowerPlacementUI : CanvasLayer
         if (!Visible || PlacementManager == null) return;
 
         if (@event.IsActionPressed("mode_pan") || @event.IsActionPressed("ui_cancel"))
-            PlacementManager.Cancel();
+            Select(TowerPlacementManager.BuildMode.Pan);
         else if (@event.IsActionPressed("mode_turrets"))
-            SelectTurrets();
+            Select(TowerPlacementManager.BuildMode.Turrets);
         else if (@event.IsActionPressed("mode_edit"))
-            PlacementManager.BeginEditing();
+            Select(TowerPlacementManager.BuildMode.Edit);
         else if (@event.IsActionPressed("mode_wards"))
-            PlacementManager.BeginWarding();
+            Select(TowerPlacementManager.BuildMode.Wards);
         else
             return;
 
         GetViewport().SetInputAsHandled();
     }
+
+    public void Select(TowerPlacementManager.BuildMode mode)
+    {
+        switch (mode)
+        {
+            case TowerPlacementManager.BuildMode.Turrets: SelectTurrets(); break;
+            case TowerPlacementManager.BuildMode.Edit: PlacementManager.BeginEditing(); break;
+            case TowerPlacementManager.BuildMode.Wards: PlacementManager.BeginWarding(); break;
+            default: PlacementManager.Cancel(); break;
+        }
+    }
+
+    /// <summary>What the turret key 2 would place costs right now.</summary>
+    public int NextTurretPrice => Towers() is { Count: > 0 } towers
+        ? PlacementManager.PriceOf(towers[Mathf.Clamp(_towerIndex, 0, towers.Count - 1)]) : 0;
 
     /// <summary>Turret mode; again while in it, the next tower.</summary>
     private void SelectTurrets()
@@ -112,51 +111,6 @@ public partial class TowerPlacementUI : CanvasLayer
             if (def != null) towers.Add(def);
         return towers;
     }
-
-    // ── Mode hint ────────────────────────────────────────────────────────────────
-
-    private void BuildUI()
-    {
-        // Top-right, sized to its text. Layout only; the look is the theme's.
-        PanelContainer panel = new()
-        {
-            AnchorLeft     = 1f,
-            AnchorRight    = 1f,
-            GrowHorizontal = Control.GrowDirection.Begin,
-            MouseFilter    = Control.MouseFilterEnum.Ignore,
-        };
-        AddChild(panel);
-
-        VBoxContainer rows = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-        panel.AddChild(rows);
-
-        for (int i = 0; i < _rows.Length; i++)
-        {
-            _rows[i] = new Label();
-            rows.AddChild(_rows[i]);
-        }
-    }
-
-    private void RefreshHint()
-    {
-        if (_rows[0] == null) return;
-
-        TowerPlacementManager.BuildMode mode =
-            PlacementManager?.Mode ?? TowerPlacementManager.BuildMode.Pan;
-
-        List<TowerDef> towers = Towers();
-        string turretName = towers.Count > 1
-            ? $"Turrets ({towers[Mathf.Clamp(_towerIndex, 0, towers.Count - 1)].DisplayName})"
-            : "Turrets";
-
-        SetRow(0, mode == TowerPlacementManager.BuildMode.Pan,     "1  Pan — drag to pan");
-        SetRow(1, mode == TowerPlacementManager.BuildMode.Turrets, $"2  {turretName} — LMB place · RMB destroy");
-        SetRow(2, mode == TowerPlacementManager.BuildMode.Edit,    "3  Edit — LMB open crystals");
-        SetRow(3, mode == TowerPlacementManager.BuildMode.Wards,   "4  Wards — LMB lay (1 crystal) · RMB lift");
-    }
-
-    private void SetRow(int index, bool active, string text) =>
-        _rows[index].Text = (active ? "> " : "   ") + text;
 
     // ── Crystal lattice editing ──────────────────────────────────────────────────
 

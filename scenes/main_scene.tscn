@@ -1,11 +1,13 @@
-[gd_scene load_steps=52 format=3 uid="uid://bvr6e1vs0egs7"]
+[gd_scene load_steps=61 format=3 uid="uid://bvr6e1vs0egs7"]
 
 [ext_resource type="Script" path="res://scripts/run/RunLog.cs" id="67_log"]
 [ext_resource type="Script" uid="uid://cx6tlfx7evd1b" path="res://scripts/towers/crystal/ui/CrystalLatticeEditor.cs" id="0_lattice_editor"]
 [ext_resource type="Script" uid="uid://dlf3scmu37ybh" path="res://scripts/world/WorldManager.cs" id="0_wm"]
 [ext_resource type="Script" uid="uid://dc1qoqdmljdl1" path="res://scripts/ui/SpawnFadeOverlay.cs" id="1_to7gp"]
-[ext_resource type="Script" uid="uid://b5nqdbgtipn07" path="res://scripts/ui/WaveTimerOverlay.cs" id="1_wto"]
-[ext_resource type="Script" uid="uid://elwkft26lg3n" path="res://scripts/inventory/InventoryUI.cs" id="2_u0fll"]
+[ext_resource type="Script" path="res://scripts/ui/hud/HudLayer.cs" id="71_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/run_status.tscn" id="72_status"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crystal_bar.tscn" id="73_crystals"]
+[ext_resource type="PackedScene" path="res://scenes/ui/build_bar.tscn" id="74_build"]
 [ext_resource type="Script" uid="uid://7o0j1gneru7r" path="res://scripts/ui/SimplexGenUI.cs" id="3_6p3nn"]
 [ext_resource type="Script" uid="uid://g5eae7qke6uf" path="res://scripts/camera/PlayerCameraConfig.cs" id="5_k3g67"]
 [ext_resource type="Script" uid="uid://dnb5iegcl3s5r" path="res://scripts/terrain/TerrainGen.cs" id="6_4bgka"]
@@ -53,7 +55,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemy_raycast.tscn" id="66_hunter"]
 [ext_resource type="Script" path="res://scripts/world/InsetMarkers.cs" id="68_marks"]
 [ext_resource type="Script" path="res://scripts/run/ui/RunAlerts.cs" id="69_alerts"]
-[ext_resource type="Theme" path="res://resources/ui/run_theme.tres" id="70_runtheme"]
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="70_runtheme"]
 
 [sub_resource type="Resource" id="Resource_ak604"]
 script = ExtResource("7_02d50")
@@ -184,9 +186,6 @@ handle_input_locally = false
 canvas_item_default_texture_filter = 0
 size = Vector2i(1920, 1080)
 render_target_update_mode = 4
-
-[node name="InventoryUI" type="CanvasLayer" parent="Pausable"]
-script = ExtResource("2_u0fll")
 
 [node name="GensUI" type="CanvasLayer" parent="Pausable/OverworldContainer/OverworldViewport"]
 layer = 10
@@ -411,16 +410,34 @@ mouse_filter = 2
 theme = ExtResource("70_runtheme")
 theme_type_variation = &"InsetFrame"
 
-[node name="WaveTimerOverlay" type="CanvasLayer" parent="Pausable" node_paths=PackedStringArray("Spawner")]
-script = ExtResource("1_wto")
-Spawner = NodePath("../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
+[node name="TabHint" type="Label" parent="Pausable/InsetFrame"]
+offset_left = 12.0
+offset_top = 12.0
+theme_type_variation = &"KeyCap"
+text = "Tab"
+
+[node name="Hud" type="CanvasLayer" parent="Pausable" node_paths=PackedStringArray("Run")]
+script = ExtResource("71_hud")
+Run = NodePath("../../Run")
+
+[node name="RunStatus" parent="Pausable/Hud" node_paths=PackedStringArray("Run", "Spawner") instance=ExtResource("72_status")]
+Run = NodePath("../../../Run")
+Spawner = NodePath("../../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
+
+[node name="CrystalBar" parent="Pausable/Hud" node_paths=PackedStringArray("Purse") instance=ExtResource("73_crystals")]
+Purse = NodePath("../../../Run/CrystalPurse")
+
+[node name="BuildBar" parent="Pausable/Hud" node_paths=PackedStringArray("Builder", "Tools", "Purse", "Worlds") instance=ExtResource("74_build")]
+Builder = NodePath("../../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager")
+Tools = NodePath("../../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementUI")
+Purse = NodePath("../../../Run/CrystalPurse")
+Worlds = NodePath("../../WorldManager")
 
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/InsetMarkers" method="OnDimensionSwapped"]
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager" method="OnDimensionSwapped"]
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementUI" method="OnDimensionSwapped"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/SpawnFadeOverlay" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/WorldManager" method="OnPlayerSpawned"]
-[connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/InventoryUI" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/OverworldContainer/OverworldViewport/PlayerCamera" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Run/CrystalPurse" method="OnPlayerSpawned"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Run/OverworldDirector" method="OnPlayerSpawned"]

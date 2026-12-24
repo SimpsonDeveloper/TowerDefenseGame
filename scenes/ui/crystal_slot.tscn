@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/ui/hud/CrystalSlot.cs" id="CrystalSlot_script"]
+
+[node name="CrystalSlot" type="PanelContainer" node_paths=PackedStringArray("Icon", "Count")]
+custom_minimum_size = Vector2(84, 56)
+theme = ExtResource("game_theme_theme")
+theme_type_variation = &"Well"
+script = ExtResource("CrystalSlot_script")
+Icon = NodePath("Row/Icon")
+Count = NodePath("Row/Count")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(26, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Row"]
+layout_mode = 2
+text = "0"
+size_flags_vertical = 4

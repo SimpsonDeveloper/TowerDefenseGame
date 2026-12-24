@@ -1,0 +1,55 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/ui/hud/CrystalBar.cs" id="CrystalBar_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crystal_slot.tscn" id="crystal_slot_packedscene"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/crystal.png" id="crystal_texture2d"]
+
+[node name="CrystalBar" type="Control" node_paths=PackedStringArray("Slots", "Total")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("game_theme_theme")
+script = ExtResource("CrystalBar_script")
+Slots = NodePath("Panel/Row/Slots")
+SlotScene = ExtResource("crystal_slot_packedscene")
+Total = NodePath("Panel/Row/Total")
+
+[node name="Panel" type="PanelContainer" parent="."]
+theme_type_variation = &"HudPanel"
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -92.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Row" type="HBoxContainer" parent="Panel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Slots" type="HBoxContainer" parent="Panel/Row"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Any" type="TextureRect" parent="Panel/Row"]
+custom_minimum_size = Vector2(33, 33)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("crystal_texture2d")
+tooltip_text = "All crystals"
+
+[node name="Total" type="Label" parent="Panel/Row"]
+layout_mode = 2
+theme_type_variation = &"Big"
+text = "0"
+size_flags_vertical = 4
+custom_minimum_size = Vector2(56, 0)

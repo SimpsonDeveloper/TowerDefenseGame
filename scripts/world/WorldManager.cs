@@ -44,6 +44,9 @@ public partial class WorldManager : Node2D
     /// inside either sub-viewport see a different GetViewport() than the root,
     /// so a per-viewport registry doesn't help. Set in <see cref="_EnterTree"/>.
     /// </summary>
+    /// <summary>Whether the pocket dimension fills the screen, rather than the overworld.</summary>
+    public bool PocketIsMain => !_overworldIsMain;
+
     public static WorldManager Instance { get; private set; }
 
     /// <summary>Fraction of window size used for the mini viewport (each axis).</summary>

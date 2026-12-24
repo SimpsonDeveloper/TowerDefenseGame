@@ -17,8 +17,8 @@ public static class UiLayer
 {
     // ── Pausable: 0–99 ───────────────────────────────────────────────────────────
 
-    /// <summary>Wave countdown and queue size.</summary>
-    public const int WaveTimer = 50;
+    /// <summary>Everything drawn over the game while it is played.</summary>
+    public const int Hud = 50;
 
     /// <summary>Fade-to-black while the player spawns. Over the HUD, as it always was.</summary>
     public const int SpawnFade = 60;

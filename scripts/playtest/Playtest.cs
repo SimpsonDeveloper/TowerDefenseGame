@@ -432,8 +432,10 @@ public partial class Playtest : Node
         Vector2 size = Screen.GetVisibleRect().Size;
         Rect2 usable = new Rect2(Vector2.Zero, size).Grow(-ScreenMargin);
         Rect2 mini = new(0, size.Y * 0.64f, size.X * 0.22f, size.Y * 0.36f);   // the other world's inset
+        Rect2 tools = new(0, size.Y - 200, size.X, 200), status = new(0, 0, 420, 260);   // the HUD
         Vector2 screen = ToScreen(world);
-        if (!usable.HasPoint(screen) || mini.HasPoint(screen)) await LookAt(world);
+        if (!usable.HasPoint(screen) || mini.HasPoint(screen) || tools.HasPoint(screen) || status.HasPoint(screen))
+            await LookAt(world);
     }
 
     // ── Setup shortcuts ──────────────────────────────────────────────────────────

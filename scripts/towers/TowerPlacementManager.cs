@@ -61,6 +61,12 @@ public partial class TowerPlacementManager : Node2D
     /// <summary>What the mouse does. Numbered as the keys that select them.</summary>
     public enum BuildMode { Pan, Turrets, Edit, Wards }
 
+    /// <summary>Why a click right now would place nothing.</summary>
+    public enum PlacementProblem { None, TooExpensive, Blocked }
+
+    /// <summary>What is wrong with the spot under the mouse, while placing.</summary>
+    public PlacementProblem Problem { get; private set; }
+
     private BuildMode _mode;
     private TowerDef _pending;
     private Node2D   _ghost;
@@ -179,7 +185,8 @@ public partial class TowerPlacementManager : Node2D
             // The ghost for a ward is drawn by the path itself, not by a Node2D here: it has to
             // show the routed thread as well as the ring, and only the path can route.
             Vector2I hover = CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords);
-            Path?.SetPreview(hover, Path.CanWard(hover) && (Purse?.CanTakeAny(WardPrice) ?? true));
+            Problem = ProblemWith(Path?.CanWard(hover) ?? false, WardPrice);
+            Path?.SetPreview(hover, Problem == PlacementProblem.None);
             return;
         }
 
@@ -191,12 +198,16 @@ public partial class TowerPlacementManager : Node2D
         _ghost.GlobalPosition = snapped;
 
         List<Vector2I> footprint = new(TowerSnapHelper.FootprintTiles(snapped, _pending.SizePixels, Coords));
-        bool valid = FootprintTracker.CanPlace(footprint)
-                     && !AnyEnemyInFootprint(snapped, _pending.SizePixels)
-                     && !AnyWardInFootprint(footprint)
-                     && (Purse?.CanTakeAny(PriceOf(_pending)) ?? true);
-        _ghost.Modulate = valid ? ValidColor : InvalidColor;
+        bool fits = FootprintTracker.CanPlace(footprint)
+                    && !AnyEnemyInFootprint(snapped, _pending.SizePixels)
+                    && !AnyWardInFootprint(footprint);
+        Problem = ProblemWith(fits, PriceOf(_pending));
+        _ghost.Modulate = Problem == PlacementProblem.None ? ValidColor : InvalidColor;
     }
+
+    private PlacementProblem ProblemWith(bool fits, int price) =>
+        !(Purse?.CanTakeAny(price) ?? true) ? PlacementProblem.TooExpensive
+        : fits ? PlacementProblem.None : PlacementProblem.Blocked;
 
     public override void _UnhandledInput(InputEvent @event)
     {
