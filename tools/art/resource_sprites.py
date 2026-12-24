@@ -154,20 +154,29 @@ def stacked(size, parts):
     return img
 
 
-def pebbles(cx, floor, spread, count, seed, size):
-    """Loose stones of uneven height, all standing on one level."""
+def pebbles(cx, cy, spread, count, seed, size, floor):
+    """A heap of stones with an uneven top and a level foot. One part, so the line goes round the heap."""
     rng = random.Random(seed)
     stones = []
     for i in range(count):
-        x = cx + spread * (2 * i / (count - 1) - 1) + rng.uniform(-1, 1)
-        height = rng.uniform(2.7, 4.6) * size
-        stones.append(rock(x, floor - .76 * height, rng.uniform(3.8, 5.4) * size, height, seed + i, STONE, planes=10))
-    return stones
+        u = 2 * i / (count - 1) - 1
+        stones.append(rock(cx + spread * u + rng.uniform(-1, 1), cy + rng.uniform(-1.2, 1.2) + abs(u),
+                           rng.uniform(3.6, 5.4) * size, rng.uniform(2.8, 3.8) * size, seed + i, STONE, planes=10))
+
+    def draw(img):
+        for stone in stones: stone(img)
+        left, _, right, _ = img.getbbox()
+        for x in range(left, right):
+            foot = max(y for y in range(img.height) if img.getpixel((x, y))[3])
+            ground = floor - (x in (left, right - 1))   # the corners are rounded
+            for y in range(foot + 1, ground + 1): img.putpixel((x, y), shade(STONE, .26, x, y))
+            for y in range(ground + 1, img.height): img.putpixel((x, y), (0, 0, 0, 0))
+    return draw
 
 
 def crystal(colours):
     return stacked((38, 46), [shard(23, 40, 32, 8, 9, colours, 4), shard(16, 41, 14, 2, 12, colours, 1),
-                              shard(12, 41, 3, 24, 7, colours, 7), *pebbles(18, 44, 11, 5, 46, .95)])
+                              shard(12, 41, 3, 24, 7, colours, 7), pebbles(18, 41, 11, 5, 40, .85, floor=42)])
 
 
 def hull(img):
