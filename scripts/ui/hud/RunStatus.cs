@@ -53,6 +53,7 @@ public partial class RunStatus : Control
         CountdownText.Text = counting ? $"{Mathf.CeilToInt(Spawner.SecondsRemaining)}s" : "";
         WaveText.Text = Run.Phase switch
         {
+            RunDirector.RunPhase.Tutorial => "No wave yet",
             RunDirector.RunPhase.Sandbox => "Sandbox",
             RunDirector.RunPhase.Endless => $"Wave {Run.Wave}  endless",
             _ => $"Wave {Run.Wave} / {Run.Config.FinalWave}",

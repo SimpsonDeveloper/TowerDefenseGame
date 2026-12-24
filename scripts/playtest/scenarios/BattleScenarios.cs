@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Godot;
 using towerdefensegame.scripts.combat;
 using towerdefensegame.scripts.combat.core;
+using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.world.enemies;
 using towerdefensegame.scripts.world.enemies.targeting;
@@ -22,6 +23,7 @@ public sealed class TurretsKillEnemy : IScenario
         await play.Press(Key.Key2);
         foreach (int x in new[] { 850, 1024, 1200 }) await play.ClickWorld(new Vector2(x, 1024));
         play.Check(play.Turrets.Count == 3, "three clicks place three turrets");
+        foreach (TurretTower armed in play.Turrets) play.Arm(armed, "Wildfire");
 
         EnemyNavController enemy = play.SpawnEnemy(new Vector2(1500, 1500));
         HealthComponent health = play.Part<HealthComponent>(enemy);
@@ -46,7 +48,7 @@ public sealed class TurretsKillEnemy : IScenario
         play.Note($"turrets left: {play.Turrets.Count} of 3");
         play.Note($"states seen: {string.Join(", ", seen)}");
         play.Check(play.Enemies.Count == 0, "the turrets killed the enemy");
-        play.Check(seen.Contains(StateId.Burn), "the starter lattice set it burning");
+        play.Check(seen.Contains(StateId.Burn), "Wildfire set it burning");
     }
 }
 

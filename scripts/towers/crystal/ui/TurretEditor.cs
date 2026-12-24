@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using towerdefensegame.scripts.run;
+using towerdefensegame.scripts.towers.crystal.core;
+using towerdefensegame.scripts.ui;
+using towerdefensegame.scripts.world;
+
+namespace towerdefensegame.scripts.towers.crystal.ui;
+
+/// <summary>
+/// The crystal screen: pick a crystal on the left, put it in the turret in the middle, read what the
+/// shot does on the right. The right side has three pages: this turret, every combo the picked crystal
+/// makes, and builds to start from.
+///
+/// Layout is in <c>turret_editor.tscn</c>. The game is paused behind it, so it hangs off the scene's
+/// <c>WhenPaused</c> branch; <see cref="TowerPlacementUI"/> opens it.
+/// </summary>
+public partial class TurretEditor : Control
+{
+    [ExportGroup("Crystals")]
+    [Export] public Container Palette { get; set; }
+    [Export] public PackedScene CrystalButtonScene { get; set; }
+
+    [ExportGroup("Turret")]
+    [Export] public Label Title { get; set; }
+    [Export] public SubViewportContainer BoardFrame { get; set; }
+    [Export] public LatticeBoard Board { get; set; }
+    [Export] public ProgressBar EnergyBar { get; set; }
+    [Export] public Label EnergyText { get; set; }
+    [Export] public Button Charge { get; set; }
+    [Export] public Label ChargeGain { get; set; }
+    [Export] public Button Empty { get; set; }
+    [Export] public Button Done { get; set; }
+
+    [ExportGroup("Pages")]
+    [Export] public Button ShotTab { get; set; }
+    [Export] public Button BookTab { get; set; }
+    [Export] public Button BuildsTab { get; set; }
+    [Export] public Label PageHint { get; set; }
+    [Export] public Container Rows { get; set; }
+    [Export] public PackedScene ComboRowScene { get; set; }
+    [Export] public PackedScene BuildRowScene { get; set; }
+
+    public event Action Closed;
+
+    /// <summary>The turret's shot changed.</summary>
+    public event Action Edited;
+
+    private readonly Dictionary<CrystalKind, CrystalButton> _buttons = new();
+    private readonly Dictionary<CrystalKind, Texture2D> _icons = new();
+    private readonly HashSet<OpId> _elsewhere = new();
+    private IReadOnlyList<PlacedCrystal> _lastBuild = [];
+    private TurretTower _turret;
+    private CrystalPurse _purse;
+
+    public override void _Ready()
+    {
+        if (GetParent() is CanvasLayer host) host.Layer = UiLayer.TurretEditor;
+
+        ButtonGroup pages = new();
+        foreach (Button tab in new[] { ShotTab, BookTab, BuildsTab })
+        {
+            tab.ButtonGroup = pages;
+            tab.Toggled += on => { if (on) ShowPage(); };
+        }
+        Board.Changed += OnBoardChanged;
+        Board.HoverChanged += () => { if (_turret != null && ShotTab.ButtonPressed) ShowPage(); };
+        Charge.Pressed += OnCharge;
+        Empty.Pressed += () => Board.Refill([]);
+        Done.Pressed += Close;
+    }
+
+    /// <param name="others">The player's other turrets, whose combos can set up this one's.</param>
+    public void Open(TurretTower turret, CrystalPurse purse, IEnumerable<TurretTower> others)
+    {
+        if (_purse != purse)
+        {
+            if (_purse != null) _purse.Changed -= Refresh;
+            _purse = purse;
+            BuildPalette();
+            _purse.Changed += Refresh;
+        }
+        _turret = turret;   // after the palette: nothing draws until there is a turret
+        _elsewhere.Clear();
+        foreach (TurretTower other in others)
+            if (other != turret && other.Shot != null) _elsewhere.UnionWith(other.Shot.Shot.Select(op => op.Op));
+
+        Title.Text = turret.DisplayName;
+        Visible = true;
+        Board.Setup(turret.Lattice, turret.CoreEnergy, purse);
+        // Someone with an empty turret needs ideas; anyone else came to see what theirs does.
+        (turret.Lattice.Cells.Count == 0 ? BuildsTab : ShotTab).ButtonPressed = true;
+        Refresh();
+        ShowPage();
+    }
+
+    public void Close()
+    {
+        if (_turret.Lattice.Cells.Count > 0) _lastBuild = LatticeSnapshot.Of(_turret.Lattice).Crystals.ToList();
+        Visible = false;
+        _turret = null;
+        Closed?.Invoke();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (!Visible) return;
+
+        if (@event.IsActionPressed("ui_cancel") || @event.IsActionPressed("swap_dimensions"))
+        {
+            GetViewport().SetInputAsHandled();
+            Close();
+        }
+        else if (@event is InputEventKey { Pressed: true } key && key.PhysicalKeycode - Key.Key1 is >= 0 and < 6 and { } index)
+        {
+            _buttons[(CrystalKind)(int)index].ButtonPressed = true;
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // ── Crystals ─────────────────────────────────────────────────────────────────
+
+    private void BuildPalette()
+    {
+        foreach (Node old in Palette.GetChildren()) old.QueueFree();
+        foreach (ResourceData data in _purse.Crystals) _icons[data.Crystal] = data.DropTexture;
+
+        ButtonGroup group = new();
+        foreach (CrystalKind kind in Enum.GetValues<CrystalKind>())
+        {
+            CrystalKind captured = kind;
+            CrystalButton button = CrystalButtonScene.Instantiate<CrystalButton>();
+            Palette.AddChild(button);
+            button.ButtonGroup = group;
+            button.Picture.Texture = _icons[kind];
+            button.KeyLabel.Text = $"{(int)kind + 1}";
+            button.NameLabel.Text = kind.ToString();
+            button.Energy.Text = $"uses {CrystalStats.Default.Cost(kind):0}";
+            button.Toggled += on => { if (on) Pick(captured); };
+            _buttons[kind] = button;
+        }
+        _buttons[Board.Selected].ButtonPressed = true;
+    }
+
+    private void Pick(CrystalKind kind)
+    {
+        Board.Selected = kind;
+        if (BookTab.ButtonPressed) ShowPage();
+    }
+
+    // ── The turret ───────────────────────────────────────────────────────────────
+
+    private void OnBoardChanged()
+    {
+        _turret.Recompile();
+        Refresh();
+        // The first crystal is in: from here on, what the shot does is the thing to read.
+        if (BuildsTab.ButtonPressed && _turret.Lattice.Cells.Count > 0) ShotTab.ButtonPressed = true;
+        else if (!BookTab.ButtonPressed) ShowPage();
+        Edited?.Invoke();
+    }
+
+    private void OnCharge()
+    {
+        if (_turret.ChargePrice is not { } price || !_purse.TryTakeAny(price)) return;
+        _turret.ChargeUp();
+        Board.Setup(_turret.Lattice, _turret.CoreEnergy, _purse);
+        Refresh();
+        ShowPage();
+        Edited?.Invoke();
+    }
+
+    private void Refresh()
+    {
+        if (_turret == null) return;
+
+        foreach ((CrystalKind kind, CrystalButton button) in _buttons)
+        {
+            button.Count.Text = _purse.Free ? "" : $"\u00d7{_purse.Count(kind)}";
+            button.Count.ThemeTypeVariation = _purse.CanTake(kind) ? "Price" : "PriceShort";
+        }
+
+        CompileResult result = Board.Result;
+        double left = Math.Max(0, result.CoreEnergy - result.UsedCost);
+        EnergyBar.Value = left / result.CoreEnergy;
+        EnergyText.Text = result.Over ? "Not enough energy for every crystal" : $"{left:0} of {result.CoreEnergy:0} energy left";
+        EnergyText.ThemeTypeVariation = result.Over ? "PriceShort" : "Label";
+
+        int? price = _turret.ChargePrice;
+        Charge.Text = price is { } cost ? (_purse.Free ? "Charge up" : $"Charge up  {cost} crystals") : "Fully charged";
+        Charge.Disabled = price is not { } needed || !_purse.CanTakeAny(needed);
+        ChargeGain.Visible = price != null;
+        Empty.Disabled = _turret.Lattice.Cells.Count == 0;
+    }
+
+    // ── Pages ────────────────────────────────────────────────────────────────────
+
+    private void ShowPage()
+    {
+        if (_turret == null) return;
+        foreach (Node old in Rows.GetChildren()) { Rows.RemoveChild(old); old.QueueFree(); }
+
+        if (ShotTab.ButtonPressed) ShowShot();
+        else if (BookTab.ButtonPressed) ShowBook();
+        else ShowBuilds();
+    }
+
+    private void ShowShot()
+    {
+        CompileResult shown = Board.Preview ?? Board.Result;
+        HashSet<OpId> now = Board.Result.Shot.Select(op => op.Op).ToHashSet();
+        HashSet<OpId> ready = shown.Shot.Select(op => op.Op).Concat(_elsewhere).ToHashSet();
+
+        PageHint.Text = shown.Shot.Count > 0 ? "Every shot does this:"
+            : "Two crystals that touch make a combo.\nThis turret has none yet, so its shots are weak.";
+        foreach (IGrouping<OpId, ShotOp> op in shown.Shot.GroupBy(op => op.Op))
+            AddCombo(ComboGuide.Of(op.Key), op.Sum(o => o.Quantity), !now.Contains(op.Key), ready);
+    }
+
+    private void ShowBook()
+    {
+        PageHint.Text = $"What {Board.Selected} makes beside another crystal:";
+        HashSet<OpId> ready = Board.Result.Shot.Select(op => op.Op).Concat(_elsewhere).ToHashSet();
+        foreach (CrystalKind other in Enum.GetValues<CrystalKind>())
+        {
+            ComboInfo info = ComboGuide.Of(Board.Selected, other);
+            AddCombo(info, null, ready.Contains(info.Op), ready);
+        }
+    }
+
+    private void AddCombo(ComboInfo info, double? power, bool lit, ISet<OpId> ready)
+    {
+        ComboRow row = ComboRowScene.Instantiate<ComboRow>();
+        Rows.AddChild(row);
+        row.Show(info, _icons, power, lit, ready);
+    }
+
+    private void ShowBuilds()
+    {
+        PageHint.Text = "Good places to start:";
+        if (_lastBuild.Count > 0) AddBuild(new ReadyBuild("Your last build", "What you built last", _lastBuild));
+        foreach (ReadyBuild build in ReadyBuild.All) AddBuild(build);
+    }
+
+    private void AddBuild(ReadyBuild build)
+    {
+        BuildRow row = BuildRowScene.Instantiate<BuildRow>();
+        Rows.AddChild(row);
+        row.Show(build.Name, build.GoodFor, build.Crystals.Select(c => c.Kind), _icons);
+        row.Use.Disabled = !CanBuild(build);
+        row.Picked += () => Build(build);
+    }
+
+    /// <summary>What is already in the turret comes back first, so it counts toward the price.</summary>
+    private bool CanBuild(ReadyBuild build) =>
+        build.Crystals.All(c => _turret.Lattice.Mask.IsUsable(c.Row, c.Col))
+        && (_purse.Free || build.Crystals.GroupBy(c => c.Kind).All(
+            kind => _purse.Count(kind.Key) + _turret.Lattice.Cells.Count(c => c.Kind == kind.Key) >= kind.Count()));
+
+    private void Build(ReadyBuild build)
+    {
+        Board.Refill(build.Crystals);
+        ShotTab.ButtonPressed = true;
+    }
+
+    /// <summary>Where the middle of a slot is on screen.</summary>
+    public Vector2 ScreenOf(CellCoord slot) =>
+        BoardFrame.GlobalPosition + (Board.GlobalPosition + Board.CentreOf(slot)) * BoardFrame.StretchShrink;
+}

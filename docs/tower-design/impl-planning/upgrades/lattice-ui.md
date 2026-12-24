@@ -116,6 +116,8 @@ Everything the builder does, plus **authoring the mask itself**:
 
 - Compiler: `../upgrades/compiler-core.md` (unchanged — UI feeds it a `Lattice`).
 - Placement/footprint patterns from `TowerPlacementManager` for the in-world side.
-- ✅ Template as a `[GlobalClass]` Resource, edited in the tool. **Loading at tower spawn is not
-  wired** — `CrystalLatticeEditor` is a standalone scene holding its own lattice, and no tower
-  owns one yet. That is `compiler-core.md` §5.
+- ✅ Template as a `[GlobalClass]` Resource, edited in the tool. A tower loads the one
+  its `TowerDef` names.
+- ✅ **Two screens, one compiler.** `CrystalLatticeEditor` is the development tool: standalone, paints
+  masks, saves templates, prints the trace. `TurretEditor` is what the player opens: `LatticeBoard`
+  draws the crystals, `ComboGuide` explains the combos in plain words, `ReadyBuild` offers builds.

@@ -1,7 +1,10 @@
 [gd_scene load_steps=61 format=3 uid="uid://bvr6e1vs0egs7"]
 
 [ext_resource type="Script" path="res://scripts/run/RunLog.cs" id="67_log"]
-[ext_resource type="Script" uid="uid://cx6tlfx7evd1b" path="res://scripts/towers/crystal/ui/CrystalLatticeEditor.cs" id="0_lattice_editor"]
+[ext_resource type="PackedScene" path="res://scenes/ui/turret_editor.tscn" id="75_editor"]
+[ext_resource type="PackedScene" path="res://scenes/ui/tutorial.tscn" id="76_tutorial"]
+[ext_resource type="Script" path="res://scripts/world/PocketEdge.cs" id="77_edge"]
+[ext_resource type="Shader" path="res://shaders/pocket_edge.gdshader" id="78_edgeshader"]
 [ext_resource type="Script" uid="uid://dlf3scmu37ybh" path="res://scripts/world/WorldManager.cs" id="0_wm"]
 [ext_resource type="Script" uid="uid://dc1qoqdmljdl1" path="res://scripts/ui/SpawnFadeOverlay.cs" id="1_to7gp"]
 [ext_resource type="Script" path="res://scripts/ui/hud/HudLayer.cs" id="71_hud"]
@@ -87,6 +90,9 @@ FirstIndex = -1
 LastIndex = 1
 metadata/_custom_type_script = "uid://bn66bgttlo0pn"
 
+[sub_resource type="ShaderMaterial" id="PocketEdgeMaterial"]
+shader = ExtResource("78_edgeshader")
+
 [node name="Node2D" type="Node2D"]
 
 [node name="Run" type="Node" parent="." node_paths=PackedStringArray("Spawner", "Core", "Purse")]
@@ -138,6 +144,14 @@ theme_type_variation = &"Alert"
 text = "The core is under attack"
 horizontal_alignment = 1
 
+[node name="Tutorial" parent="Run" node_paths=PackedStringArray("Run", "Worlds", "Overworld", "Towers", "Tools", "Editor") instance=ExtResource("76_tutorial")]
+Run = NodePath("..")
+Worlds = NodePath("../../Pausable/WorldManager")
+Overworld = NodePath("../OverworldDirector")
+Towers = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager")
+Tools = NodePath("../../Pausable/Hud/BuildBar")
+Editor = NodePath("../../WhenPaused/EditorLayer/TurretEditor")
+
 [node name="DebugToggle" type="Node" parent="Run" node_paths=PackedStringArray("Sliders")]
 script = ExtResource("64_debug")
 Sliders = NodePath("../../Pausable/OverworldContainer/OverworldViewport/GensUI")
@@ -145,17 +159,10 @@ Sliders = NodePath("../../Pausable/OverworldContainer/OverworldViewport/GensUI")
 [node name="WhenPaused" type="Node" parent="."]
 process_mode = 2
 
-[node name="LatticeEditorLayer" type="CanvasLayer" parent="WhenPaused"]
+[node name="EditorLayer" type="CanvasLayer" parent="WhenPaused"]
 
-[node name="CrystalLatticeEditor" type="Control" parent="WhenPaused/LatticeEditorLayer"]
+[node name="TurretEditor" parent="WhenPaused/EditorLayer" instance=ExtResource("75_editor")]
 visible = false
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("0_lattice_editor")
 
 [node name="Pausable" type="Node" parent="."]
 process_mode = 1
@@ -306,6 +313,13 @@ render_target_update_mode = 4
 
 [node name="PocketDimension" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport"]
 
+[node name="Edge" type="ColorRect" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("Chunks")]
+z_index = -100
+material = SubResource("PocketEdgeMaterial")
+mouse_filter = 2
+script = ExtResource("77_edge")
+Chunks = NodePath("../TerrainGen/ChunkManager")
+
 [node name="TerrainGen" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("SimplexGens", "ChunkManager")]
 script = ExtResource("6_4bgka")
 Config = ExtResource("29_terrain")
@@ -384,12 +398,12 @@ NavGrid = NodePath("../PocketNavGridManager")
 Reach = NodePath("../PocketReachabilityIndex")
 TowerPlacement = NodePath("../TowerPlacementManager")
 
-[node name="TowerPlacementUI" type="CanvasLayer" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("PlacementManager", "LatticeEditor")]
+[node name="TowerPlacementUI" type="CanvasLayer" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("PlacementManager", "Editor")]
 visible = false
 script = ExtResource("36_i6tc2")
 PlacementManager = NodePath("../TowerPlacementManager")
 AvailableTowers = Array[ExtResource("37_y8rda")]([ExtResource("38_ntlrf")])
-LatticeEditor = NodePath("../../../../../WhenPaused/LatticeEditorLayer/CrystalLatticeEditor")
+Editor = NodePath("../../../../../WhenPaused/EditorLayer/TurretEditor")
 
 [node name="SpawnedEnemies" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension"]
 

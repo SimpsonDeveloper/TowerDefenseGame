@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers.crystal.core;
 using towerdefensegame.scripts.towers.crystal;
 using towerdefensegame.scripts.ui;
@@ -15,12 +14,8 @@ namespace towerdefensegame.scripts.towers.crystal.ui;
 /// the middle, and the live compile readout on the right.
 ///
 /// Both surfaces the doc describes live here behind one toggle: **build** places crystals on a
-/// fixed mask, **paint mask** sculpts the contour itself (§4). The in-game builder is the same
-/// <see cref="LatticeView"/> with painting off.
-///
-/// Two entry points, one editor. Standing alone (`scenes/crystal_lattice_editor.tscn`) it makes
-/// its own scratch lattice; <see cref="Edit"/> points it at one that already exists — a tower's,
-/// opened from the world.
+/// fixed mask, **paint mask** sculpts the contour itself (§4). It opens on its own, from
+/// <c>scenes/crystal_lattice_editor.tscn</c>; players get <see cref="TurretEditor"/>.
 /// </summary>
 public partial class CrystalLatticeEditor : Control
 {
@@ -42,104 +37,15 @@ public partial class CrystalLatticeEditor : Control
     private Label _status;
     private Label _hint;
     private FileDialog _dialog;
-    private Button _close;
-    private Button _charge;
-    private int? _chargePrice;
     private SpinBox _coreSpin;
-    private bool _editingExisting;
-    private CrystalPurse _purse;
-    private Control _authoring;
-    private CheckBox _paint;
-    private readonly Dictionary<CrystalKind, Button> _swatches = new();
-
-    /// <summary>The lattice changed. A host editing a tower's lattice recompiles on this.</summary>
-    public event Action LatticeEdited;
-
-    /// <summary>The user asked to leave. Only reachable when hosted — see <see cref="Edit"/>.</summary>
-    public event Action CloseRequested;
-
-    /// <summary>The player asked to charge the turret whose lattice is open.</summary>
-    public event Action ChargeRequested;
 
     public override void _Ready()
     {
         SetAnchorsPreset(LayoutPreset.FullRect);
 
-        // Hosted over the world, this Control is wrapped in a CanvasLayer whose number decides
-        // both what it covers and what gets the mouse first. It is claimed here rather than in the
-        // scene so every layer in the game reads from UiLayer and only from there. Standing alone
-        // in the dev scene there is no wrapper, hence the type test.
-        if (GetParent() is CanvasLayer host) host.Layer = UiLayer.LatticeEditor;
-
         BuildUI();
         ShowHint();
         NewLattice();
-    }
-
-    public override void _Input(InputEvent @event)
-    {
-        // Only when hosted: the standalone dev scene has nothing to escape to.
-        if (!_editingExisting || !Visible) return;
-        if (!@event.IsActionPressed("ui_cancel")) return;
-
-        GetViewport().SetInputAsHandled();
-        CloseRequested?.Invoke();
-    }
-
-    /// <summary>
-    /// Point the editor at a lattice that already exists — a placed tower's — instead of the
-    /// scratch one it builds for itself. Call after adding to the tree.
-    /// </summary>
-    public void Edit(Lattice lattice, string title, double coreEnergy, CrystalPurse purse = null)
-    {
-        _editingExisting = true;
-        SetPurse(purse);
-        CoreEnergy = coreEnergy;
-
-        _coreSpin.Value = coreEnergy;      // fires ValueChanged → view.CoreEnergy + Rebuild
-        _templateName.Text = title;
-        _view.Setup(lattice);
-        _close.Visible = true;
-        Refresh();
-    }
-
-    /// <summary>
-    /// In a run the player spends what they harvested, so the authoring tools go away: a turret's
-    /// energy and contour are the game's to decide, and templates would be free crystals.
-    /// </summary>
-    /// <summary>Offer to charge the open turret at this price, or say it is full.</summary>
-    public void OfferCharge(int? price)
-    {
-        _chargePrice = price;
-        _charge.Visible = true;
-        _charge.Text = price is { } cost ? $"Charge up  (any {cost})" : "Fully charged";
-        _charge.Disabled = price is not { } needed || !(_purse?.CanTakeAny(needed) ?? true);
-    }
-
-    private void SetPurse(CrystalPurse purse)
-    {
-        if (_purse != null) _purse.Changed -= RefreshCounts;
-        _purse = purse;
-        if (_purse != null) _purse.Changed += RefreshCounts;
-
-        _view.Purse = purse;
-        _authoring.Visible = purse == null || purse.Free;
-        _paint.Visible = _authoring.Visible;
-        _paint.ButtonPressed = false;
-        RefreshCounts();
-    }
-
-    private void RefreshCounts()
-    {
-        bool counted = _purse is { Free: false };
-        foreach ((CrystalKind kind, Button swatch) in _swatches)
-        {
-            swatch.Text = counted
-                ? $"{kind}  ×{_purse.Count(kind)}"
-                : $"{kind}  ({CrystalStats.Default.Cost(kind):0})";
-            swatch.TooltipText = $"Draws {CrystalStats.Default.Cost(kind):0} energy";
-        }
-        if (_charge.Visible) OfferCharge(_chargePrice);
     }
 
     // ── UI construction ──────────────────────────────────────────────────────────
@@ -166,7 +72,7 @@ public partial class CrystalLatticeEditor : Control
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
-        _view.LatticeChanged += () => { Refresh(); LatticeEdited?.Invoke(); };
+        _view.LatticeChanged += Refresh;
         columns.AddChild(_view);
 
         columns.AddChild(BuildReadout());
@@ -209,7 +115,6 @@ public partial class CrystalLatticeEditor : Control
                 ThemeTypeVariation = UiTheme.Swatch(kind),
             };
             button.Toggled += on => { if (on) _view.SelectedKind = captured; };
-            _swatches[kind] = button;
             panel.AddChild(button);
         }
 
@@ -232,7 +137,6 @@ public partial class CrystalLatticeEditor : Control
             Refresh();
         };
         panel.AddChild(paint);
-        _paint = paint;
 
         CheckBox ops = new CheckBox { Text = "Show ops", ButtonPressed = true };
         ops.Toggled += on => { _view.ShowOps = on; _view.QueueRedraw(); };
@@ -242,46 +146,33 @@ public partial class CrystalLatticeEditor : Control
         energy.Toggled += on => { _view.ShowEnergy = on; _view.QueueRedraw(); };
         panel.AddChild(energy);
 
-        VBoxContainer authoring = new VBoxContainer();
-        _authoring = authoring;
-
-        authoring.AddChild(new HSeparator());
-        authoring.AddChild(new Label { Text = "Core energy" });
+        panel.AddChild(new HSeparator());
+        panel.AddChild(new Label { Text = "Core energy" });
 
         _coreSpin = new SpinBox { MinValue = 0, MaxValue = 5000, Step = 25, Value = CoreEnergy };
         _coreSpin.ValueChanged += value => { _view.CoreEnergy = value; _view.Rebuild(); Refresh(); };
-        authoring.AddChild(_coreSpin);
+        panel.AddChild(_coreSpin);
 
         Button reset = new Button { Text = "Clear" };
         reset.Pressed += NewLattice;
         panel.AddChild(reset);
 
-        _charge = new Button { Visible = false, TooltipText = "More energy, more health, one more row" };
-        _charge.Pressed += () => ChargeRequested?.Invoke();
-        panel.AddChild(_charge);
-
-        // Only meaningful when hosted over the world; the standalone dev scene has nowhere to go.
-        _close = new Button { Text = "Done", Visible = false };
-        _close.Pressed += () => CloseRequested?.Invoke();
-        panel.AddChild(_close);
-
-        panel.AddChild(authoring);
-        authoring.AddChild(new HSeparator());
-        authoring.AddChild(new Label { Text = "Template" });
+        panel.AddChild(new HSeparator());
+        panel.AddChild(new Label { Text = "Template" });
 
         _templateName = new LineEdit { Text = "Untitled", PlaceholderText = "name" };
-        authoring.AddChild(_templateName);
+        panel.AddChild(_templateName);
 
         Button save = new Button { Text = "Save…" };
         save.Pressed += () => ShowFileDialog(FileDialog.FileModeEnum.SaveFile);
-        authoring.AddChild(save);
+        panel.AddChild(save);
 
         Button load = new Button { Text = "Load…" };
         load.Pressed += () => ShowFileDialog(FileDialog.FileModeEnum.OpenFile);
-        authoring.AddChild(load);
+        panel.AddChild(load);
 
         _status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        authoring.AddChild(_status);
+        panel.AddChild(_status);
 
         return outer;
     }
@@ -358,22 +249,6 @@ public partial class CrystalLatticeEditor : Control
 
     private void NewLattice()
     {
-        // Editing a tower's lattice, "Clear" must empty the SAME Lattice object — the tower holds
-        // a reference to it, so swapping in a fresh one would quietly disconnect the two.
-        if (_editingExisting && _view?.Lattice != null)
-        {
-            foreach (Cell cell in _view.Lattice.Cells.ToList())
-            {
-                _view.Lattice.Remove(cell.Row, cell.Col);
-                _purse?.Give(cell.Kind);
-            }
-
-            _view.Rebuild();
-            Refresh();
-            LatticeEdited?.Invoke();
-            return;
-        }
-
         LatticeMask mask = LatticeMask.Filled(MaskRows, MaskCols);
         _view.Setup(new Lattice(mask));
         Refresh();

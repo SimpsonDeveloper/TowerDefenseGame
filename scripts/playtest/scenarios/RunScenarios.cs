@@ -85,14 +85,16 @@ public sealed class CrystalsCostWhatYouHarvest : IScenario
         play.Check(play.Builder.PriceOf(play.Builder.PendingTower) > price, "the next one costs more");
 
         TurretTower turret = play.Turrets[0];
-        int inside = turret.Lattice.Cells.Count;
         int before = play.Purse.Total;
         await play.Press(Key.Key3);
         await play.ClickWorld(new Vector2(1024, 1024));
         await play.Shot("editor");
-        await play.ClickButton(play.LatticeEditor, "Clear");
-        play.Check(play.Purse.Total == before + inside, "clearing the lattice hands its crystals back");
-        await play.ClickButton(play.LatticeEditor, "Done");
+        await play.ClickButton(play.Editor, "Use");
+        int inside = turret.Lattice.Cells.Count;
+        play.Check(inside > 0 && play.Purse.Total == before - inside, "filling it uses crystals");
+        await play.ClickButton(play.Editor, "Take all out");
+        play.Check(play.Purse.Total == before, "taking them out hands them back");
+        await play.ClickButton(play.Editor, "Done");
 
         play.Purse.TryTakeAny(play.Purse.Total);
         await play.Press(Key.Key2);

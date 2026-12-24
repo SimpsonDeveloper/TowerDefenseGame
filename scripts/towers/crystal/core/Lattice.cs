@@ -143,6 +143,43 @@ public sealed class Lattice
         return found;
     }
 
+    // ---- one piece ------------------------------------------------------------------------
+    //
+    // A turret's crystals must all hang together. Place and Remove do not insist, because a saved
+    // lattice is rebuilt in whatever order it was written; whoever edits one asks these first.
+
+    /// <summary>Whether a crystal may be added here: the first anywhere, the rest touching another.</summary>
+    public bool CanJoin(int row, int col)
+    {
+        CellCoord coord = new CellCoord(row, col);
+        return CanPlace(row, col) && (_cells.Count == 0 || Placed(Touching(coord)).Count > 0);
+    }
+
+    /// <summary>Whether the rest would still be in one piece without this crystal.</summary>
+    public bool CanTakeOut(int row, int col) => At(row, col) is { } cell && Pieces(without: cell) <= 1;
+
+    public bool IsOnePiece => Pieces(without: null) <= 1;
+
+    private int Pieces(Cell without)
+    {
+        HashSet<Cell> left = new(_cells);
+        if (without != null) left.Remove(without);
+
+        int pieces = 0;
+        while (left.Count > 0)
+        {
+            pieces++;
+            Stack<Cell> next = new();
+            next.Push(left.First());
+            while (next.TryPop(out Cell cell))
+                if (left.Remove(cell))
+                    foreach (Cell neighbor in Placed(Touching(cell.Coord))) next.Push(neighbor);
+        }
+        return pieces;
+    }
+
+    private static IEnumerable<CellCoord> Touching(CellCoord coord) => InSlots(coord).Concat(OutSlots(coord));
+
     // ---- terminals (derived, never set) ---------------------------------------------------
 
     /// <summary>

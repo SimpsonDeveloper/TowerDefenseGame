@@ -31,6 +31,10 @@ type (`effect-vocab/vocab-overview/delivery.md`), a separate axis.
 
 - **Cell** = one triangle, holds at most one crystal. **▲ up = split** (1 in → 2 out,
   divides each stat). **▽ down = merge** (2 in → 1 out, sums each stat).
+- The crystals form **one connected piece**: the first goes anywhere, each later one shares an edge
+  with another, and one that holds others on cannot be taken out (it can be swapped). A loose
+  crystal would make no combo and still take a source's share of the core. `Lattice.CanJoin` and
+  `CanTakeOut` hold the rule; the editors ask them.
 - The lattice is **bipartite**: ▲ only ever shares an edge with ▽. No two
   same-orientation cells are adjacent.
 - Flow runs strictly **upward** ⇒ the build is a **DAG** (no cycles).

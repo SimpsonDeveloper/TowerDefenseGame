@@ -118,4 +118,34 @@ public class LatticeTests
 
         Assert.Throws<InvalidOperationException>(() => lat.Place(0, 0, CrystalKind.Quartz));
     }
+
+    // ---- one piece ----
+
+    [Fact]
+    public void TheFirstCrystalGoesAnywhere_TheRestMustTouchOne()
+    {
+        Lattice lattice = new(LatticeMask.Filled(rows: 3, cols: 5));
+        Assert.True(lattice.CanJoin(1, 3));
+
+        lattice.Place(0, 0, CrystalKind.Ruby);
+        Assert.True(lattice.CanJoin(0, 1));
+        Assert.False(lattice.CanJoin(0, 2));   // meets it only through an empty slot
+        Assert.False(lattice.CanJoin(1, 1));   // meets it only at a corner
+        Assert.False(lattice.CanJoin(0, 0));   // taken
+    }
+
+    [Fact]
+    public void ACrystalThatHoldsOthersOnCannotComeOut()
+    {
+        Lattice lattice = new(LatticeMask.Filled(rows: 2, cols: 5));
+        for (int col = 0; col < 3; col++) lattice.Place(0, col, CrystalKind.Ruby);
+
+        Assert.False(lattice.CanTakeOut(0, 1));
+        Assert.True(lattice.CanTakeOut(0, 0));
+        Assert.True(lattice.CanTakeOut(0, 2));
+        Assert.True(lattice.IsOnePiece);
+
+        lattice.Remove(0, 1);
+        Assert.False(lattice.IsOnePiece);
+    }
 }

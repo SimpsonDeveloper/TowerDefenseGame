@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers.crystal.core;
 
 namespace towerdefensegame.scripts.towers.crystal.ui;
@@ -52,9 +51,6 @@ public partial class LatticeView : Control
     public LatticeMask Mask => Lattice.Mask;
     public CompileResult Result { get; private set; }
     public CrystalKind SelectedKind { get; set; } = CrystalKind.Ruby;
-
-    /// <summary>Where placed crystals come from. Null in the standalone template editor.</summary>
-    public CrystalPurse Purse { get; set; }
 
     private readonly LatticeCamera _camera = new LatticeCamera(new LatticeGeometry(side: 1));
     private readonly List<CellCoord> _slots = new();
@@ -120,9 +116,6 @@ public partial class LatticeView : Control
     private static Vector2 Px(ViewPoint point) => new((float)point.X, (float)point.Y);
 
     private Vector2 Centre(CellCoord coord) => Px(_camera.CenterOf(coord));
-
-    /// <summary>Where the middle of a slot is on screen.</summary>
-    public Vector2 ScreenOf(CellCoord coord) => GetGlobalTransformWithCanvas() * Centre(coord);
 
     private Vector2[] Triangle(CellCoord coord) => _camera.CornersOf(coord).Select(Px).ToArray();
 
@@ -249,7 +242,7 @@ public partial class LatticeView : Control
         bool changed = click.ButtonIndex switch
         {
             MouseButton.Left => PaintMask ? Paint(coord, usable: true) : PlaceCrystal(coord),
-            MouseButton.Right => PaintMask ? Paint(coord, usable: false) : RemoveCrystal(coord),
+            MouseButton.Right => PaintMask ? Paint(coord, usable: false) : Lattice.CanTakeOut(coord.Row, coord.Col) && Lattice.Remove(coord.Row, coord.Col),
             _ => false,
         };
 
@@ -262,21 +255,8 @@ public partial class LatticeView : Control
     /// <summary>Place the selected crystal, if the slot is on the mask and empty.</summary>
     private bool PlaceCrystal(CellCoord coord)
     {
-        if (!Lattice.CanPlace(coord.Row, coord.Col)) return false;
-        if (Purse != null && !Purse.TryTake(SelectedKind)) return false;
+        if (!Lattice.CanJoin(coord.Row, coord.Col)) return false;
         Lattice.Place(coord.Row, coord.Col, SelectedKind);
-        return true;
-    }
-
-    /// <summary>Take a crystal out and hand it back to the player.</summary>
-    private bool RemoveCrystal(CellCoord coord)
-    {
-        Cell cell = Lattice.At(coord.Row, coord.Col);
-        if (cell == null) return false;
-
-        CrystalKind kind = cell.Kind;
-        if (!Lattice.Remove(coord.Row, coord.Col)) return false;
-        Purse?.Give(kind);
         return true;
     }
 

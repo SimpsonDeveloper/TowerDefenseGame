@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://2xgnso3nt742"]
+[gd_scene load_steps=13 format=3 uid="uid://2xgnso3nt742"]
 
 [ext_resource type="Script" uid="uid://c5o7bnj2ah8mx" path="res://scripts/towers/TurretTower.cs" id="1_jostb"]
 [ext_resource type="Texture2D" uid="uid://b617im1fwulau" path="res://assets/towers/tower64_top_down_base.png" id="2_4d1c7"]
@@ -10,13 +10,15 @@
 [ext_resource type="Script" uid="uid://c4ivmmmnav7xt" path="res://scripts/components/HealthBarComponent.cs" id="8_3pfxq"]
 [ext_resource type="PackedScene" uid="uid://diyscatn43fah" path="res://scenes/laser.tscn" id="9_12pgx"]
 
+[ext_resource type="Texture2D" path="res://assets/ui/icons/lattice.png" id="10_lattice"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(128, 128)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_detect"]
 radius = 512.0
 
-[node name="TurretTower" type="StaticBody2D" node_paths=PackedStringArray("TurretSprite", "TargetingZone", "TargetingZoneCollisionShape", "Health", "Laser", "LaserLine", "ShootParticles", "HitParticles")]
+[node name="TurretTower" type="StaticBody2D" node_paths=PackedStringArray("TurretSprite", "TargetingZone", "TargetingZoneCollisionShape", "Health", "Laser", "LaserLine", "ShootParticles", "HitParticles", "EmptyBadge")]
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("1_jostb")
@@ -28,6 +30,7 @@ Laser = NodePath("TurretSprite/Laser")
 LaserLine = NodePath("TurretSprite/Laser/Line2D")
 ShootParticles = NodePath("TurretSprite/Laser/ShootParticles")
 HitParticles = NodePath("TurretSprite/Laser/HitParticles")
+EmptyBadge = NodePath("EmptyBadge")
 LaserVisibleDuration = 0.12
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
@@ -70,4 +73,11 @@ script = ExtResource("8_3pfxq")
 Health = NodePath("../HealthComponent")
 Size = Vector2(96, 8)
 Offset = Vector2(0, -80)
-HideUntilTouched = true
+FillColor = Color(0.227, 0.47, 1, 1)
+
+[node name="EmptyBadge" type="Sprite2D" parent="."]
+z_index = 40
+texture_filter = 1
+position = Vector2(0, -8)
+scale = Vector2(4, 4)
+texture = ExtResource("10_lattice")

@@ -198,9 +198,9 @@ lattice"). A tower fires a compiled shot; a tower with no lattice fires as it al
 - ✅ Reaching the lattice: `TowerPlacementManager` gained **Editing** beside Placing and
   Destroying — same state machine, same tower-under-cursor lookup as destroy. It raises
   `TowerEditRequested` and stops there, so the manager keeps no dependency on the editor; the UI
-  decides what opening one looks like. Today that is `CrystalLatticeEditor` full-screen with the
-  tree **paused**, because reading a compile trace while a wave advances would make the tool a
-  liability and the tower would fire a stale shot meanwhile.
+  decides what opening one looks like. Today that is `TurretEditor` full-screen with the
+  tree **paused**, because choosing combos while a wave advances is no fun and the tower would fire
+  a stale shot meanwhile.
 - ⚠️ **The editor is not under `TowerPlacementUI`, and cannot be.** That UI lives inside the pocket
   dimension's `SubViewport`, and a `SubViewport` gets input only because the `SubViewportContainer`
   above it forwards it — which that container can only do while it is processing input. Pausing the
@@ -214,11 +214,11 @@ lattice"). A tower fires a compiled shot; a tower with no lattice fires as it al
   ```
   Node2D
   ├─ WhenPaused    process_mode = 2   ← runs only while paused
-  │   └─ LatticeEditorLayer  CanvasLayer
-  │       └─ CrystalLatticeEditor
+  │   └─ EditorLayer  CanvasLayer
+  │       └─ TurretEditor
   └─ Pausable      process_mode = 1   ← the game and its HUD
       ├─ WorldManager · OverworldContainer · PocketDimensionContainer
-      └─ SpawnFadeOverlay · WaveTimerOverlay
+      └─ SpawnFadeOverlay · Hud
   ```
 
   Anything else that must survive a pause parents under `WhenPaused` and inherits the behaviour

@@ -7,7 +7,6 @@ using towerdefensegame.scripts.components;
 using towerdefensegame.scripts.run;
 using towerdefensegame.scripts.towers;
 using towerdefensegame.scripts.towers.crystal.core;
-using towerdefensegame.scripts.towers.crystal.ui;
 using towerdefensegame.scripts.world.enemies;
 using towerdefensegame.scripts.world.resources;
 
@@ -186,7 +185,7 @@ public sealed class Bot
     private async Task<bool> Build()
     {
         await _play.Press(Key.Key2);
-        foreach (Vector2 spot in Spots().Where(s => !_noRoom.Contains(s)))
+        foreach (Vector2 spot in Spots().Where(s => !_noRoom.Contains(s) && !Taken(s)))
         {
             int before = _play.Turrets.Count;
             await _play.ClickWorld(spot);
@@ -196,6 +195,9 @@ public sealed class Bot
         _noRoom.Clear();   // an enemy may have been in the way; look again next time
         return false;
     }
+
+    /// <summary>A click there would open the turret instead of building one.</summary>
+    private bool Taken(Vector2 spot) => _play.Turrets.Any(t => t.GlobalPosition.DistanceTo(spot) < 100f);
 
     /// <summary>Two rings round the core, opposite sides first.</summary>
     private IEnumerable<Vector2> Spots()
@@ -218,19 +220,19 @@ public sealed class Bot
 
         await _play.Press(Key.Key3);
         await _play.ClickWorld(turret.GlobalPosition);
-        if (!_play.LatticeEditor.Visible) return;
+        if (!_play.Editor.Visible) return;
 
-        if (charge) await _play.ClickButton(_play.LatticeEditor, "Charge up");
+        if (charge) await _play.ClickButton(_play.Editor, "Charge up");
 
-        LatticeView view = _play.LatticeEditor.FindChildren("*", "", true, false).OfType<LatticeView>().First();
         foreach ((TurretTower owner, CellCoord cell, CrystalKind kind) in Gaps())
         {
             if (owner != turret || _play.Purse.Count(kind) == 0) continue;
-            if (turret.Lattice.At(cell.Row, cell.Col) != null) await _play.ClickScreen(view.ScreenOf(cell), MouseButton.Right);
-            await _play.ClickButton(_play.LatticeEditor, kind.ToString());
-            await _play.ClickScreen(view.ScreenOf(cell));
+            // Out of the crystal that would have linked it: leave this one for the next visit.
+            if (turret.Lattice.At(cell.Row, cell.Col) == null && !turret.Lattice.CanJoin(cell.Row, cell.Col)) continue;
+            await _play.ClickButton(_play.Editor, kind.ToString());
+            await _play.ClickScreen(_play.Editor.ScreenOf(cell));
         }
-        await _play.ClickButton(_play.LatticeEditor, "Done");
+        await _play.ClickButton(_play.Editor, "Done");
     }
 
     /// <summary>A loop of wards between the two rings, so what comes walks past every turret.</summary>

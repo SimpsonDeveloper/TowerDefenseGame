@@ -58,7 +58,7 @@ With wards laid, they join at the far end, walk inward and ignore turrets.
 | Area | Path |
 |---|---|
 | Compiler, lattice, geometry (engine-free) | `scripts/towers/crystal/core/` |
-| Lattice editor and drawing | `scripts/towers/crystal/ui/` |
+| Player's crystal screen (`TurretEditor`), development editor | `scripts/towers/crystal/ui/` |
 | Ops and resolution (engine-free) | `scripts/combat/core/` |
 | Enemy meters and bars | `scripts/combat/`, `scripts/components/` |
 | Wards and route cursor | `scripts/world/paths/` |
@@ -74,15 +74,18 @@ on PATH. **Tab** swaps between the overworld and the pocket dimension. In the po
 |---|---|---|---|
 | 1 or Escape | Pan | drag to pan | – |
 | 2 | Turrets (again for the next type) | place | destroy |
-| 3 | Edit crystals | open a tower's lattice | – |
+| 3 | Crystals | open a turret's crystals (1 and 2 do too) | – |
 | 4 | Wards | lay | lift |
 
 You asked for wards on 3. They ended up on 4 because Edit took 3.
 
-New turrets load `resources/crystal_templates/turret_starter.tres` (Ruby, Ruby, Citrine). To test
-an op, change that template. Tests run with `dotnet test tests/CrystalCore.Tests`.
+New turrets start empty (`resources/crystal_templates/turret_empty.tres`); a lattice icon sits over
+one that has no combo. To test an op, play the sandbox, where crystals are free. Tests run with `dotnet test tests/CrystalCore.Tests`.
 
 To build, run and play the game unattended, use the harness in [playtest.md](playtest.md).
+
+**The tutorial.** `Tutorial` runs inside a real run whose waves have not been called. Each step in
+`Tutorial.Steps()` has its text, the condition that ends it, and what the arrow points at.
 
 **A run.** `Run` in the main scene owns it: `RunDirector` (title, playing, won, lost), `CrystalPurse`
 (what things cost), `OverworldDirector` (crystals to gather, hunters), `RunLog`. A turret costs
@@ -104,6 +107,7 @@ boss. Its tests fail if a lattice kills things of any size or a combo falls far 
   truth for which pair makes which op.
 - Delivery (nova, beam, field) belongs to tower types, not crystals.
 - Direction within a pair does not matter.
+- A turret's crystals are one connected piece. No loose crystals.
 - Stacks have no cap. Each op's own decay or spend curve limits it.
 - The one enemy buff is huddle regen. Purify suppresses it for a time.
 - Scramble is meant to be wasted on enemies with no shield. That tradeoff is why it survived.

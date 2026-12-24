@@ -3,10 +3,11 @@
 [ext_resource type="Script" path="res://scripts/run/ui/RunMenu.cs" id="1"]
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="2"]
 
-[node name="RunMenu" type="CanvasLayer" node_paths=PackedStringArray("Title", "VersionList", "Sandbox", "Ended", "Headline", "Summary", "Continue", "Again")]
+[node name="RunMenu" type="CanvasLayer" node_paths=PackedStringArray("Title", "VersionList", "Tutorial", "Sandbox", "Ended", "Headline", "Summary", "Continue", "Again")]
 script = ExtResource("1")
 Title = NodePath("Title")
 VersionList = NodePath("Title/Center/Panel/Rows/Versions")
+Tutorial = NodePath("Title/Center/Panel/Rows/Tutorial")
 Sandbox = NodePath("Title/Center/Panel/Rows/Sandbox")
 Ended = NodePath("Ended")
 Headline = NodePath("Ended/Center/Panel/Rows/Heading")
@@ -47,23 +48,21 @@ theme_type_variation = &"Heading"
 text = "Choose a run"
 horizontal_alignment = 1
 
+[node name="Tutorial" type="Button" parent="Title/Center/Panel/Rows"]
+layout_mode = 2
+text = "Tutorial"
+
+[node name="TutorialNote" type="Label" parent="Title/Center/Panel/Rows"]
+layout_mode = 2
+text = "New here? Learn it by playing."
+horizontal_alignment = 1
+
 [node name="Versions" type="VBoxContainer" parent="Title/Center/Panel/Rows"]
 layout_mode = 2
 
 [node name="Sandbox" type="Button" parent="Title/Center/Panel/Rows"]
 layout_mode = 2
 text = "Sandbox"
-
-[node name="HowTo" type="Label" parent="Title/Center/Panel/Rows"]
-layout_mode = 2
-text = "WASD to move, Space to dash, Tab to switch worlds.
-
-Stand by a crystal to harvest it. A hunter that catches you
-joins the enemies in the pocket dimension.
-
-In the pocket: 2 builds turrets, 3 opens a turret's crystals,
-4 lays wards for enemies to follow. Lose the core and the run ends."
-horizontal_alignment = 1
 
 [node name="Ended" type="Control" parent="."]
 layout_mode = 3

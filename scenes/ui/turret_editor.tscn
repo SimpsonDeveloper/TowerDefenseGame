@@ -1,0 +1,236 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/towers/crystal/ui/TurretEditor.cs" id="TurretEditor_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crystal_button.tscn" id="crystal_button_packedscene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/combo_row.tscn" id="combo_row_packedscene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/build_row.tscn" id="build_row_packedscene"]
+[ext_resource type="Texture2D" path="res://assets/towers/tower64_top_down_full.png" id="tower64_top_down_full_texture2d"]
+[ext_resource type="Theme" path="res://resources/ui/game_theme_small.tres" id="game_theme_small_theme"]
+[ext_resource type="Script" path="res://scripts/towers/crystal/ui/LatticeBoard.cs" id="LatticeBoard_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/core.png" id="core_texture2d"]
+
+[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Empty", "Done", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Rows")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("game_theme_theme")
+script = ExtResource("TurretEditor_script")
+Palette = NodePath("Margin/Columns/Left/Palette")
+CrystalButtonScene = ExtResource("crystal_button_packedscene")
+Title = NodePath("Margin/Columns/Middle/Header/Title")
+BoardFrame = NodePath("Margin/Columns/Middle/Panel/Frame")
+Board = NodePath("Margin/Columns/Middle/Panel/Frame/View/Board")
+EnergyBar = NodePath("Margin/Columns/Middle/Energy/Bar")
+EnergyText = NodePath("Margin/Columns/Middle/Energy/Text")
+Charge = NodePath("Margin/Columns/Middle/Charge/Button")
+ChargeGain = NodePath("Margin/Columns/Middle/Charge/Gain")
+Empty = NodePath("Margin/Columns/Middle/Header/Empty")
+Done = NodePath("Margin/Columns/Right/Done")
+ShotTab = NodePath("Margin/Columns/Right/Tabs/Shot")
+BookTab = NodePath("Margin/Columns/Right/Tabs/Book")
+BuildsTab = NodePath("Margin/Columns/Right/Tabs/Builds")
+PageHint = NodePath("Margin/Columns/Right/Hint")
+Rows = NodePath("Margin/Columns/Right/Scroll/Rows")
+ComboRowScene = ExtResource("combo_row_packedscene")
+BuildRowScene = ExtResource("build_row_packedscene")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.035, 0.032, 0.05, 0.97)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 28.0
+offset_right = -32.0
+offset_bottom = -28.0
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_type_variation = &"Columns"
+
+[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(300, 0)
+
+[node name="Heading" type="Label" parent="Margin/Columns/Left"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Crystals"
+
+[node name="Palette" type="VBoxContainer" parent="Margin/Columns/Left"]
+layout_mode = 2
+theme_type_variation = &"Tight"
+
+[node name="Gap" type="Control" parent="Margin/Columns/Left"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 8)
+
+[node name="PutIn" type="Label" parent="Margin/Columns/Left"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Left click puts it in"
+
+[node name="TakeOut" type="Label" parent="Margin/Columns/Left"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Right click takes it out"
+
+[node name="Middle" type="VBoxContainer" parent="Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Header" type="HBoxContainer" parent="Margin/Columns/Middle"]
+layout_mode = 2
+
+[node name="Picture" type="TextureRect" parent="Margin/Columns/Middle/Header"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("tower64_top_down_full_texture2d")
+
+[node name="Title" type="Label" parent="Margin/Columns/Middle/Header"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Turret"
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Empty" type="Button" parent="Margin/Columns/Middle/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SmallButton"
+focus_mode = 0
+text = "Take all out"
+
+[node name="Panel" type="PanelContainer" parent="Margin/Columns/Middle"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"Well"
+
+[node name="Frame" type="SubViewportContainer" parent="Margin/Columns/Middle/Panel"]
+layout_mode = 2
+texture_filter = 1
+stretch = true
+stretch_shrink = 2
+
+[node name="View" type="SubViewport" parent="Margin/Columns/Middle/Panel/Frame"]
+disable_3d = true
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+render_target_update_mode = 4
+
+[node name="Board" type="Control" parent="Margin/Columns/Middle/Panel/Frame/View"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("game_theme_small_theme")
+script = ExtResource("LatticeBoard_script")
+
+[node name="Energy" type="HBoxContainer" parent="Margin/Columns/Middle"]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Margin/Columns/Middle/Energy"]
+custom_minimum_size = Vector2(33, 33)
+layout_mode = 2
+mouse_filter = 0
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("core_texture2d")
+tooltip_text = "Energy enters at the bottom and flows up. Every crystal uses some; the more that reaches a combo, the stronger it is."
+
+[node name="Bar" type="ProgressBar" parent="Margin/Columns/Middle/Energy"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 28)
+size_flags_vertical = 4
+theme_type_variation = &"CoreBar"
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="Text" type="Label" parent="Margin/Columns/Middle/Energy"]
+layout_mode = 2
+text = ""
+
+[node name="Charge" type="HBoxContainer" parent="Margin/Columns/Middle"]
+layout_mode = 2
+
+[node name="Button" type="Button" parent="Margin/Columns/Middle/Charge"]
+layout_mode = 2
+focus_mode = 0
+text = "Charge up"
+
+[node name="Gain" type="Label" parent="Margin/Columns/Middle/Charge"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "More energy, more health,
+and one more row of slots"
+
+[node name="Right" type="VBoxContainer" parent="Margin/Columns"]
+layout_mode = 2
+custom_minimum_size = Vector2(560, 0)
+
+[node name="Tabs" type="HBoxContainer" parent="Margin/Columns/Right"]
+layout_mode = 2
+
+[node name="Shot" type="Button" parent="Margin/Columns/Right/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+focus_mode = 0
+toggle_mode = true
+button_pressed = true
+text = "This turret"
+
+[node name="Book" type="Button" parent="Margin/Columns/Right/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+focus_mode = 0
+toggle_mode = true
+button_pressed = false
+text = "Combos"
+
+[node name="Builds" type="Button" parent="Margin/Columns/Right/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+focus_mode = 0
+toggle_mode = true
+button_pressed = false
+text = "Builds"
+
+[node name="Hint" type="Label" parent="Margin/Columns/Right"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = ""
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Columns/Right"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Columns/Right/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Tight"
+
+[node name="Done" type="Button" parent="Margin/Columns/Right"]
+layout_mode = 2
+focus_mode = 0
+text = "Done"

@@ -1,0 +1,46 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/towers/crystal/ui/BuildRow.cs" id="BuildRow_script"]
+
+[node name="BuildRow" type="PanelContainer" node_paths=PackedStringArray("Title", "GoodFor", "Crystals", "Use")]
+theme = ExtResource("game_theme_theme")
+theme_type_variation = &"Well"
+script = ExtResource("BuildRow_script")
+Title = NodePath("Row/Words/Title")
+GoodFor = NodePath("Row/Words/GoodFor")
+Crystals = NodePath("Row/Crystals")
+Use = NodePath("Row/Use")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Words" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Tight"
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Row/Words"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Wildfire"
+
+[node name="GoodFor" type="Label" parent="Row/Words"]
+layout_mode = 2
+theme_type_variation = &"Dim"
+text = "Crowds"
+autowrap_mode = 3
+
+[node name="Crystals" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+theme_type_variation = &"Tight"
+mouse_filter = 2
+
+[node name="Use" type="Button" parent="Row"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SmallButton"
+focus_mode = 0
+text = "Use"

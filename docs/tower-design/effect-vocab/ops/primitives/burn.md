@@ -36,8 +36,8 @@ is the copy.
 
 Per tick: `damage = stacks × DamagePerStack`, then `spend = DecayBase + floor(stacks × DecayFraction)`.
 
-`StacksPerEnergy` is calibrated against the **shipped starter turret**
-(`assets/towers/turret_tower_def.tres` → `resources/crystal_templates/turret_starter.tres`):
+`StacksPerEnergy` is calibrated against the **first turret most people build**
+(`resources/crystal_templates/turret_starter.tres`, the ready build "Wildfire"):
 core 150, Ruby·Ruby paying one Ruby's toll of 28, so **122 crosses the edge → 7 stacks**. That
 burns for 5 ticks and 18 total HP per shot, before any stacking between shots.
 

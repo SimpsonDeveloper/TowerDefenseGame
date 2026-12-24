@@ -17,8 +17,11 @@ namespace towerdefensegame.scripts.run;
 /// </summary>
 public partial class RunDirector : Node
 {
-    /// <summary><c>Sandbox</c> is the game with no waves and no crystal costs, for trying things.</summary>
-    public enum RunPhase { Title, Sandbox, Playing, Won, Endless, Lost }
+    /// <summary>
+    /// <c>Sandbox</c> is the game with no waves and no crystal costs, for trying things.
+    /// <c>Tutorial</c> is a run whose waves have not been called yet.
+    /// </summary>
+    public enum RunPhase { Title, Tutorial, Sandbox, Playing, Won, Endless, Lost }
 
     [Signal] public delegate void PhaseChangedEventHandler();
 
@@ -72,12 +75,29 @@ public partial class RunDirector : Node
 
     public void Start(RunVersion version)
     {
+        Prepare(version);
+        BeginWaves();
+    }
+
+    /// <summary>The same run, but no wave comes until <see cref="BeginWaves"/>.</summary>
+    public void StartTutorial(RunVersion version)
+    {
+        Prepare(version);
+        SetPhase(RunPhase.Tutorial);
+    }
+
+    public void BeginWaves()
+    {
+        SetPhase(RunPhase.Playing);
+        QueueWave(1);
+    }
+
+    private void Prepare(RunVersion version)
+    {
         Version = version;
         Spawner.WaveInterval = Config.WaveInterval;
         Purse.Free = false;
         foreach (CrystalKind kind in System.Enum.GetValues<CrystalKind>()) Purse.Give(kind, Config.StartingCrystals);
-        SetPhase(RunPhase.Playing);
-        QueueWave(1);
     }
 
     public void StartSandbox() => SetPhase(RunPhase.Sandbox);

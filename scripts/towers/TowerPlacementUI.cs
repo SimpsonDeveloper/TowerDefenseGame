@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Godot.Collections;
 using towerdefensegame.scripts.towers.crystal.ui;
@@ -21,12 +22,10 @@ public partial class TowerPlacementUI : CanvasLayer
     [Export] public Array<TowerDef> AvailableTowers { get; set; } = new();
 
     /// <summary>
-    /// The lattice editor, over in the scene's <c>WhenPaused</c> branch. See
+    /// The crystal screen, over in the scene's <c>WhenPaused</c> branch. See
     /// <see cref="OnTowerEditRequested"/> for why it has to live out there rather than under here.
     /// </summary>
-    [Export] public CrystalLatticeEditor LatticeEditor { get; set; }
-
-    private TurretTower _editing;
+    [Export] public TurretEditor Editor { get; set; }
 
     /// <summary>Which of <see cref="AvailableTowers"/> key 2 places.</summary>
     private int _towerIndex;
@@ -35,12 +34,7 @@ public partial class TowerPlacementUI : CanvasLayer
     {
         Visible = false; // pocket starts as mini viewport; DimensionSwapped wired in scene
 
-        if (LatticeEditor != null)
-        {
-            LatticeEditor.LatticeEdited += () => _editing?.Recompile();
-            LatticeEditor.CloseRequested += CloseLatticeEditor;
-            LatticeEditor.ChargeRequested += OnChargeRequested;
-        }
+        if (Editor != null) Editor.Closed += () => GetTree().Paused = false;
 
         if (PlacementManager != null)
         {
@@ -129,56 +123,16 @@ public partial class TowerPlacementUI : CanvasLayer
     /// </summary>
     private void OnTowerEditRequested(Node2D tower)
     {
-        if (LatticeEditor == null)
-        {
-            GD.PushWarning("[lattice] TowerPlacementUI has no LatticeEditor assigned");
-            return;
-        }
+        if (tower is not TurretTower { Lattice: not null } turret) return;
 
-        if (tower is not TurretTower turret) return;
-        if (turret.Lattice == null)
-        {
-            GD.Print("[lattice] that tower has no crystal lattice");
-            return;
-        }
-
-        _editing = turret;
-
-        LatticeEditor.Visible = true;
-        ShowEditing();
         GetTree().Paused = true;
+        Editor.Open(turret, PlacementManager.Purse, PlacementManager.PlacedTowersContainer.GetChildren().OfType<TurretTower>());
     }
-
-    private void ShowEditing()
-    {
-        LatticeEditor.Edit(_editing.Lattice, _editing.DisplayName, _editing.CoreEnergy, PlacementManager.Purse);
-        LatticeEditor.OfferCharge(_editing.ChargePrice);
-    }
-
-    private void OnChargeRequested()
-    {
-        if (_editing?.ChargePrice is not { } price || !PlacementManager.Purse.TryTakeAny(price)) return;
-        _editing.ChargeUp();
-        ShowEditing();
-    }
-
-    private void CloseLatticeEditor()
-    {
-        GetTree().Paused = false;
-        if (LatticeEditor != null) LatticeEditor.Visible = false;
-
-        // the lattice was edited in place, so the tower already holds the new shot
-        _editing?.Recompile();
-        _editing = null;
-        // stays in edit mode: the next turret is one click away
-    }
-
-    // ── Signal handler ───────────────────────────────────────────────────────────
 
     private void OnDimensionSwapped(bool pocketIsMain)
     {
         Visible = pocketIsMain;
         // the editor is not below this node, so it does not hide with it — close it explicitly
-        if (!pocketIsMain && LatticeEditor is { Visible: true }) CloseLatticeEditor();
+        if (!pocketIsMain && Editor is { Visible: true }) Editor.Close();
     }
 }

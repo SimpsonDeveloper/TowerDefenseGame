@@ -33,6 +33,8 @@ The crystal upgrade system is what makes the game unique. It gets the most depth
 | Run shape | Survive the final wave to win, then carry on into endless | Yours |
 | Versions | Up to three drastically different versions to play and mix, listed below | Yours |
 | Player | A dark swirling orb, but chaotic and finished-looking | Yours |
+| Wards | A run cannot be won without them | Yours |
+| Crystals in a turret | One connected piece, no loose ones | Yours |
 | Crystal cost | Placing one uses one you harvested; removing it returns it | Claude's, easy to change |
 
 Questions to you are kept to a minimum: playable builds first.
@@ -59,7 +61,7 @@ fix what is weak, then you play it. What you say sets the goal for the next roun
 |---|---|
 | 1 | Two Fronts, playable from title to win or loss |
 | 2 | Make the crystals clear: visible costs, a real crystal editor with a combo book, a hands-on tutorial, crystal patches and a minimap, enemies with weaknesses |
-| 3 | Terrain generation |
+| 3 | Terrain generation, with a proper edge to the pocket dimension (a placeholder for now) |
 
 ## Open to interpretation
 

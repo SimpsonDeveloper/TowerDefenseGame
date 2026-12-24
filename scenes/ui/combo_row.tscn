@@ -1,0 +1,66 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
+[ext_resource type="Script" path="res://scripts/towers/crystal/ui/ComboRow.cs" id="ComboRow_script"]
+
+[node name="ComboRow" type="PanelContainer" node_paths=PackedStringArray("First", "Second", "Title", "Power", "Does", "WorksWith")]
+theme = ExtResource("game_theme_theme")
+theme_type_variation = &"Well"
+script = ExtResource("ComboRow_script")
+First = NodePath("Row/First")
+Second = NodePath("Row/Second")
+Title = NodePath("Row/Words/Top/Title")
+Power = NodePath("Row/Words/Top/Power")
+Does = NodePath("Row/Words/Does")
+WorksWith = NodePath("Row/Words/WorksWith")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="First" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(26, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Second" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(26, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Words" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Tight"
+mouse_filter = 2
+
+[node name="Top" type="HBoxContainer" parent="Row/Words"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Row/Words/Top"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Burn"
+size_flags_horizontal = 3
+
+[node name="Power" type="Label" parent="Row/Words/Top"]
+layout_mode = 2
+theme_type_variation = &"Price"
+text = "122"
+tooltip_text = "How much energy is behind it"
+
+[node name="Does" type="Label" parent="Row/Words"]
+layout_mode = 2
+text = ""
+autowrap_mode = 3
+
+[node name="WorksWith" type="Label" parent="Row/Words"]
+layout_mode = 2
+theme_type_variation = &"Good"
+text = ""
+autowrap_mode = 3

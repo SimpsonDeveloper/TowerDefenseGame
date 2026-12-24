@@ -14,6 +14,7 @@ public partial class RunMenu : CanvasLayer
     [ExportGroup("Parts")]
     [Export] public Control Title { get; set; }
     [Export] public Container VersionList { get; set; }
+    [Export] public Button Tutorial { get; set; }
     [Export] public Button Sandbox { get; set; }
     [Export] public Control Ended { get; set; }
     [Export] public Label Headline { get; set; }
@@ -39,6 +40,7 @@ public partial class RunMenu : CanvasLayer
             });
         }
 
+        Tutorial.Pressed += () => Director.StartTutorial(Director.Config.Versions[0]);
         Sandbox.Pressed += Director.StartSandbox;
         Continue.Pressed += Director.ContinueEndless;
         Again.Pressed += Director.Restart;

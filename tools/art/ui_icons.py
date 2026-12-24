@@ -23,6 +23,9 @@ ICONS = {
                 "#p#..#..#p#", "#pp#...#pp#", ".#pp###pp#.", "..#ppppp#..", "...#####..."],
     'core':    ["...#####...", "..#bbwcc#..", ".#bbbwccc#.", "#bbb###ccc#", "#bb#www#cc#", "#ww#www#ww#",
                 "#rr#www#yy#", "#rrr###yyy#", ".#rrrwyyy#.", "..#rrwyy#..", "...#####..."],
+    # points down; the tutorial turns it
+    'arrow':   ["...#####...", "...#yyy#...", "...#yyy#...", "...#yyy#...", "####yyy####", "#yyyyyyyyy#",
+                ".#yyyyyyy#.", "..#yyyyy#..", "...#yyy#...", "....#y#....", ".....#....."],
     'lock':    ["...#####...", "..#sssss#..", "..#s###s#..", "..#s#.#s#..", ".#########.", ".#yyyyyyy#.",
                 ".#yyy#yyy#.", ".#yyy#yyy#.", ".#yyyyyyy#.", ".#########.", "..........."],
 }

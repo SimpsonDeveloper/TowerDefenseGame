@@ -28,6 +28,8 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	[Export] public Line2D LaserLine;
 	[Export] public GpuParticles2D ShootParticles;
 	[Export] public GpuParticles2D HitParticles;
+	/// <summary>Shown over a turret that has no combo in it yet.</summary>
+	[Export] public CanvasItem EmptyBadge;
 	[Export] public float RotationSpeed = 8;
 	[Export] public float AimToleranceDeg = 5f;
 	[Export] public float LaserVisibleDuration = 0.08f;
@@ -192,6 +194,8 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	{
 		float dt = (float)delta;
 		_fireCooldown -= dt;
+		if (EmptyBadge != null)
+			EmptyBadge.Visible = Shot is { Shot.Count: 0 };
 
 		if (_laserVisibleTimer > 0f)
 		{

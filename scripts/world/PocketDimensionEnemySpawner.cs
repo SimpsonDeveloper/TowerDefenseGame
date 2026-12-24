@@ -120,7 +120,21 @@ public partial class PocketDimensionEnemySpawner : Node2D
         EnsurePortals();
     }
 
-    /// <summary>Portals wanted right now: ceil(queueSize / MinEnemiesPerPortal), clamped to [1, MaxCheckpointsPerWave].</summary>
+    /// <summary>Send one enemy in at once, through a portal of its own, without touching the wave.</summary>
+    public void SendOne(EnemyType type)
+    {
+        foreach (Vector2 at in PickBorderCheckpoints(1))
+        {
+            SpawnerPortal portal = PortalScene?.Instantiate<SpawnerPortal>();
+            if (portal != null)
+            {
+                EnemiesContainer.AddChild(portal);
+                portal.GlobalPosition = at;
+            }
+            SpawnSubSpawner(new ActiveCheckpoint(at, portal), new List<EnemyType> { type });
+        }
+    }
+
     /// <summary>Nothing alive in this world and nothing still coming out of a portal.</summary>
     public bool FieldIsClear()
     {
@@ -133,6 +147,7 @@ public partial class PocketDimensionEnemySpawner : Node2D
         return true;
     }
 
+    /// <summary>Portals wanted right now: ceil(queueSize / MinEnemiesPerPortal), clamped to [1, MaxCheckpointsPerWave].</summary>
     private int DesiredPortalCount()
     {
         if (_queue.Count == 0) return 0;

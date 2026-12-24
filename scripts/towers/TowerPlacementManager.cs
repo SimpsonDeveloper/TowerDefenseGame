@@ -17,7 +17,8 @@ namespace towerdefensegame.scripts.towers;
 /// Modes (<see cref="BuildMode"/>):
 ///   Pan      [1] — the mouse belongs to the camera: left-drag pans. Nothing here handles a click.
 ///   Turrets  [2] — ghost follows the snapped mouse. Left-click places (and stays, for chaining);
-///                  right-click destroys the tower under the cursor.
+///                  right-click destroys the tower under the cursor. Left-clicking a tower opens
+///                  its crystals, here and in Pan.
 ///   Edit     [3] — left-click on a tower asks to open its crystal lattice
 ///                  (<see cref="TowerEditRequested"/>); the UI decides what that looks like.
 ///   Wards    [4] — left-click lays a ward on the snapped tile; right-click lifts the one there.
@@ -62,10 +63,14 @@ public partial class TowerPlacementManager : Node2D
     public enum BuildMode { Pan, Turrets, Edit, Wards }
 
     /// <summary>Why a click right now would place nothing.</summary>
-    public enum PlacementProblem { None, TooExpensive, Blocked }
+    public enum PlacementProblem { None, TooExpensive, Blocked, OnTurret }
 
     /// <summary>What is wrong with the spot under the mouse, while placing.</summary>
     public PlacementProblem Problem { get; private set; }
+
+    /// <summary>Screen pixels the mouse may move before a click counts as a drag.</summary>
+    private const float DragStart = 6f;
+    private Vector2 _pressedAt;
 
     private BuildMode _mode;
     private TowerDef _pending;
@@ -201,7 +206,10 @@ public partial class TowerPlacementManager : Node2D
         bool fits = FootprintTracker.CanPlace(footprint)
                     && !AnyEnemyInFootprint(snapped, _pending.SizePixels)
                     && !AnyWardInFootprint(footprint);
-        Problem = ProblemWith(fits, PriceOf(_pending));
+        Problem = FootprintTracker.TryGetTowerAt(CoordHelper.WorldToTile(mouseWorld, Coords), out Node2D under)
+                  && under is ITowerPlaceable
+            ? PlacementProblem.OnTurret : ProblemWith(fits, PriceOf(_pending));
+        _ghost.Visible = Problem != PlacementProblem.OnTurret;
         _ghost.Modulate = Problem == PlacementProblem.None ? ValidColor : InvalidColor;
     }
 
@@ -211,15 +219,28 @@ public partial class TowerPlacementManager : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        // Pan leaves every click to the camera, which pans on a left-drag.
-        if (!_inputEnabled || _mode == BuildMode.Pan) return;
+        if (!_inputEnabled) return;
+
+        // Pan leaves the mouse to the camera, which pans on a left-drag. A click that does not drag
+        // is free to open the turret under it.
+        if (_mode == BuildMode.Pan)
+        {
+            if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+            {
+                if (click.Pressed) _pressedAt = click.Position;
+                else if (click.Position.DistanceTo(_pressedAt) < DragStart)
+                    // Later, so the camera sees the button come up before the game pauses.
+                    Callable.From(() => { TryEditAtMouse(); }).CallDeferred();
+            }
+            return;
+        }
 
         if (@event is InputEventMouseButton mb && mb.Pressed)
         {
             switch (mb.ButtonIndex)
             {
                 case MouseButton.Left:
-                    if (_mode == BuildMode.Turrets)    TryCommitPlacement();
+                    if (_mode == BuildMode.Turrets)    PlaceOrEditAtMouse();
                     else if (_mode == BuildMode.Edit)  TryEditAtMouse();
                     else if (_mode == BuildMode.Wards) LayWardAtMouse();
                     GetViewport().SetInputAsHandled();
@@ -275,6 +296,12 @@ public partial class TowerPlacementManager : Node2D
             if (Path.Crosses(footprint[i])) return true;
 
         return false;
+    }
+
+    /// <summary>Nothing can be built on a turret, so clicking one while building opens it instead.</summary>
+    private void PlaceOrEditAtMouse()
+    {
+        if (!TryEditAtMouse()) TryCommitPlacement();
     }
 
     private void TryCommitPlacement()
@@ -336,12 +363,13 @@ public partial class TowerPlacementManager : Node2D
     }
 
     /// <summary>Same lookup as destroy, different verb.</summary>
-    private void TryEditAtMouse()
+    private bool TryEditAtMouse()
     {
         Vector2 worldPos = GetGlobalMousePosition();
         Vector2I tile    = CoordHelper.WorldToTile(worldPos, Coords);
-        if (FootprintTracker.TryGetTowerAt(tile, out Node2D tower))
-            TowerEditRequested?.Invoke(tower);
+        if (!FootprintTracker.TryGetTowerAt(tile, out Node2D tower) || tower is not ITowerPlaceable) return false;
+        TowerEditRequested?.Invoke(tower);
+        return true;
     }
 
     /// <summary>

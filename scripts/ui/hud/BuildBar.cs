@@ -69,11 +69,14 @@ public partial class BuildBar : Control
     {
         bool placing = Builder.Mode is BuildMode.Turrets or BuildMode.Wards;
         bool overUi = GetViewport().GuiGetHoveredControl() is { } under && IsAncestorOf(under);
-        TagPrice.Visible = !Purse.Free;
+        bool onTurret = Builder.Mode == BuildMode.Turrets && Builder.Problem == PlacementProblem.OnTurret;
+        TagPrice.Visible = !Purse.Free && !onTurret;
+        TagProblem.ThemeTypeVariation = onTurret ? "Label" : "PriceShort";
         TagProblem.Text = Builder.Problem switch
         {
             PlacementProblem.TooExpensive => "Not enough crystals",
             PlacementProblem.Blocked => "Blocked",
+            PlacementProblem.OnTurret => "Click to open its crystals",
             _ => "",
         };
         TagProblem.Visible = TagProblem.Text != "";

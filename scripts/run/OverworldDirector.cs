@@ -63,6 +63,7 @@ public partial class OverworldDirector : Node
     private GroundMap _ground;
 
     public int HunterCount => _hunters.Count;
+    public PlayerController Player => _player;
 
     /// <summary>Crystals standing, nearest first.</summary>
     public IReadOnlyList<Node2D> CrystalsByDistance =>

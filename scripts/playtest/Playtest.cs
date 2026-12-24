@@ -7,8 +7,10 @@ using Godot;
 using towerdefensegame.scripts.camera;
 using towerdefensegame.scripts.player;
 using towerdefensegame.scripts.run;
+using towerdefensegame.scripts.run.ui;
 using towerdefensegame.scripts.run.core;
 using towerdefensegame.scripts.towers;
+using towerdefensegame.scripts.towers.crystal.core;
 using towerdefensegame.scripts.towers.crystal.ui;
 using towerdefensegame.scripts.world;
 using towerdefensegame.scripts.world.enemies;
@@ -56,8 +58,9 @@ public partial class Playtest : Node
     public MiragePath Wards { get; private set; }
     public Core Core { get; private set; }
     public PocketDimensionEnemySpawner WaveSpawner { get; private set; }
-    public CrystalLatticeEditor LatticeEditor { get; private set; }
+    public TurretEditor Editor { get; private set; }
     public RunDirector Run { get; private set; }
+    public Tutorial Tutorial => Run.GetNode<Tutorial>("Tutorial");
     public CrystalPurse Purse => Run.Purse;
     public double GameTime => _gameTime;
 
@@ -195,7 +198,7 @@ public partial class Playtest : Node
         Wards = Pocket.GetNode<MiragePath>("MiragePath");
         Core = Pocket.GetNode<Core>("Core");
         WaveSpawner = Pocket.GetNode<PocketDimensionEnemySpawner>("PocketDimensionEnemySpawner");
-        LatticeEditor = Game.GetNode<CrystalLatticeEditor>("WhenPaused/LatticeEditorLayer/CrystalLatticeEditor");
+        Editor = Game.GetNode<TurretEditor>("WhenPaused/EditorLayer/TurretEditor");
         TowerDef = Pocket.GetNode<TowerPlacementUI>("TowerPlacementUI").AvailableTowers[0];
 
         // A playtest's run log belongs with its other output, not among the player's own runs.
@@ -345,11 +348,12 @@ public partial class Playtest : Node
         }
     }
 
-    /// <summary>Click a visible button by its text, or the first words of it, anywhere under <paramref name="under"/>.</summary>
+    /// <summary>Click a visible button by its text, the first words of it, or a label on it, anywhere under <paramref name="under"/>.</summary>
     public async Task ClickButton(Node under, string text)
     {
         Button button = under.FindChildren("*", nameof(Button), true, false).OfType<Button>()
-                             .FirstOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.Text.StartsWith(text + " ")))
+                             .FirstOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.Text.StartsWith(text + " ")
+                                 || b.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(l => l.Text == text)))
                         ?? throw new PlaytestFailure($"no visible button '{text}'");
         await ClickScreen(button.GetGlobalRect().GetCenter());
     }
@@ -439,6 +443,14 @@ public partial class Playtest : Node
     }
 
     // ── Setup shortcuts ──────────────────────────────────────────────────────────
+
+    /// <summary>Fill a turret with a ready-made build, free, without opening it.</summary>
+    public void Arm(TurretTower turret, string build)
+    {
+        foreach (PlacedCrystal c in ReadyBuild.All.First(b => b.Name == build).Crystals)
+            turret.Lattice.Place(c.Row, c.Col, c.Kind);
+        turret.Recompile();
+    }
 
     /// <summary>Spawn one enemy in the pocket through the same factory the waves use.</summary>
     public EnemyNavController SpawnEnemy(Vector2 world, EnemyType type = null) =>
