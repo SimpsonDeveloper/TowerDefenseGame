@@ -167,3 +167,33 @@ public sealed class DifficultyGivesMoreTime : IScenario
         await play.Shot("title");
     }
 }
+
+/// <summary>A player who is ready does not have to wait: by key or by click, the wave comes now.</summary>
+public sealed class WaveIsSentEarly : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        play.Run.Config.FinalWave = 3;
+        await play.Press(Key.N);
+        play.Check(play.Run.Phase == RunDirector.RunPhase.Title, "the key does nothing on the title");
+        await play.StartRun("Easy");
+        await play.Seconds(1);
+        await play.Shot("waiting");
+
+        await play.Press(Key.N);
+        play.Check(play.Run.Wave == 2, $"the first wave is sent and the second is next ({play.Run.Wave})");
+        play.Check(play.WaveSpawner.SecondsRemaining > 55, $"which gets its full countdown ({play.WaveSpawner.SecondsRemaining:0}s)");
+        await play.Until(() => play.Enemies.Count > 0, 10, "the enemies to come out");
+
+        await play.ClickScreen(play.Run.GetTree().Root.FindChild("Send", true, false) is Button send
+            ? send.GetGlobalRect().GetCenter() : throw new PlaytestFailure("no send button"));
+        play.Check(play.Run.Wave == 3, $"a click sends one too ({play.Run.Wave})");
+
+        await play.Press(Key.N);
+        await play.Press(Key.N);
+        play.Check(play.Run.Wave == 3 && play.Run.Phase == RunDirector.RunPhase.Playing, "nothing is left to send after the last");
+        await play.Shot("last_wave");
+    }
+}

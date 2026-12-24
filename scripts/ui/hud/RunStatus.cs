@@ -20,6 +20,7 @@ public partial class RunStatus : Control
     [Export] public Label WaveText { get; set; }
     [Export] public ProgressBar Countdown { get; set; }
     [Export] public Label CountdownText { get; set; }
+    [Export] public Button Send { get; set; }
     [Export] public Container Incoming { get; set; }
     [Export] public PackedScene IncomingScene { get; set; }
 
@@ -35,6 +36,7 @@ public partial class RunStatus : Control
         _core.Changed += OnCoreChanged;
         Spawner.QueueChanged += OnQueueChanged;
         Run.PhaseChanged += OnPhaseChanged;
+        Send.Pressed += Run.SendWave;
         OnCoreChanged(_core.Hp);
         OnQueueChanged(0);
     }
@@ -46,11 +48,19 @@ public partial class RunStatus : Control
         Run.PhaseChanged -= OnPhaseChanged;
     }
 
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!@event.IsActionPressed("send_wave")) return;
+        Run.SendWave();
+        GetViewport().SetInputAsHandled();
+    }
+
     public override void _Process(double delta)
     {
         bool counting = Spawner.IsTimerActive;
         Countdown.Value = counting ? 1 - Spawner.SecondsRemaining / Spawner.WaveIntervalSeconds : 0;
         CountdownText.Text = counting ? $"{Mathf.CeilToInt(Spawner.SecondsRemaining)}s" : "";
+        Send.Visible = Run.CanSendWave;
         WaveText.Text = Run.Phase switch
         {
             RunDirector.RunPhase.Tutorial => "No wave yet",

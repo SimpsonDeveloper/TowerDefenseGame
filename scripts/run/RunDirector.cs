@@ -111,6 +111,15 @@ public partial class RunDirector : Node
         foreach (CrystalKind kind in System.Enum.GetValues<CrystalKind>()) Purse.Give(kind, Config.StartingCrystals);
     }
 
+    /// <summary>Whether there is a countdown to cut short.</summary>
+    public bool CanSendWave => IsRunning && Spawner.IsTimerActive;
+
+    /// <summary>Do not wait for the next wave. The one after it gets its full countdown.</summary>
+    public void SendWave()
+    {
+        if (CanSendWave) Spawner.SendNow();
+    }
+
     public void StartSandbox() => SetPhase(RunPhase.Sandbox);
 
     /// <summary>Carry on after winning, with waves that never stop growing.</summary>

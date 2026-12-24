@@ -207,6 +207,12 @@ public partial class PocketDimensionEnemySpawner : Node2D
         _checkpoints.Clear();
     }
 
+    /// <summary>End the countdown now and let the wave in. Nothing if none is running.</summary>
+    public void SendNow()
+    {
+        if (_timerActive) FireWave();
+    }
+
     private void FireWave()
     {
         if (_queue.Count == 0)

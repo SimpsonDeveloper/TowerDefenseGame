@@ -80,7 +80,7 @@ turrets, unless one sees through the route. Kinds, weaknesses and waves: [enemie
 | Tests | `tests/CrystalCore.Tests/` |
 
 **Running it.** The main scene is `scenes/main_scene.tscn`. Godot 4.5.1 .NET is in `C:\Godot\`, not
-on PATH. **Tab** swaps between the overworld and the pocket dimension. In the pocket:
+on PATH. **Tab** swaps between the overworld and the pocket dimension, and **N** sends the next wave early. In the pocket:
 
 | Key | Mode | Left click | Right click |
 |---|---|---|---|

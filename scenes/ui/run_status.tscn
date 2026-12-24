@@ -1,11 +1,12 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Theme" path="res://resources/ui/game_theme.tres" id="game_theme_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hud/RunStatus.cs" id="RunStatus_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/incoming_enemy.tscn" id="incoming_enemy_packedscene"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/core.png" id="core_texture2d"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/send.png" id="send_texture2d"]
 
-[node name="RunStatus" type="Control" node_paths=PackedStringArray("CoreBar", "CoreText", "WaveText", "Countdown", "CountdownText", "Incoming")]
+[node name="RunStatus" type="Control" node_paths=PackedStringArray("CoreBar", "CoreText", "WaveText", "Countdown", "CountdownText", "Send", "Incoming")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,6 +19,7 @@ CoreText = NodePath("Panel/Rows/Core/Text")
 WaveText = NodePath("Panel/Rows/Wave/Text")
 Countdown = NodePath("Panel/Rows/Countdown")
 CountdownText = NodePath("Panel/Rows/Wave/Time")
+Send = NodePath("Panel/Rows/Wave/Send")
 Incoming = NodePath("Panel/Rows/Incoming")
 IncomingScene = ExtResource("incoming_enemy_packedscene")
 
@@ -74,6 +76,35 @@ size_flags_horizontal = 3
 [node name="Time" type="Label" parent="Panel/Rows/Wave"]
 layout_mode = 2
 text = "30s"
+
+[node name="Send" type="Button" parent="Panel/Rows/Wave"]
+custom_minimum_size = Vector2(84, 36)
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+focus_mode = 0
+tooltip_text = "Send the wave now"
+
+[node name="Row" type="HBoxContainer" parent="Panel/Rows/Wave/Send"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+alignment = 1
+mouse_filter = 2
+
+[node name="Key" type="Label" parent="Panel/Rows/Wave/Send/Row"]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+text = "N"
+size_flags_vertical = 4
+
+[node name="Icon" type="TextureRect" parent="Panel/Rows/Wave/Send/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("send_texture2d")
 
 [node name="Countdown" type="ProgressBar" parent="Panel/Rows"]
 custom_minimum_size = Vector2(0, 16)
