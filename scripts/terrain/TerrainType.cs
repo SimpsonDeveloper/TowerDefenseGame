@@ -12,7 +12,11 @@ public enum TerrainType
     Water = 0,
     Grass = 1,
     Sand = 2,
-    Rock = 3
+    Rock = 3,
+    /// <summary>Stony ground that can be walked on. Ore is found here.</summary>
+    Stone = 4,
+    /// <summary>Lush grass near water.</summary>
+    Meadow = 5,
 }
 
 public class TerrainTypeData(Color[] colors, bool hasCollision)
@@ -56,8 +60,24 @@ public static class TerrainTypeExtensions
             TerrainType.Rock,
             new TerrainTypeData
             (
-                [ new Color("#916800"), new Color("#896200"), new Color("#825d00"), new Color("#7a5700") ],
+                [ new Color("#5b514d"), new Color("#554b48"), new Color("#4f4643"), new Color("#48403e") ],
                 true
+            )
+        },
+        {
+            TerrainType.Stone,
+            new TerrainTypeData
+            (
+                [ new Color("#918679"), new Color("#8a7f73"), new Color("#83796d"), new Color("#7c7268") ],
+                false
+            )
+        },
+        {
+            TerrainType.Meadow,
+            new TerrainTypeData
+            (
+                [ new Color("#009648"), new Color("#009046"), new Color("#008943"), new Color("#00823f") ],
+                false
             )
         }
     };

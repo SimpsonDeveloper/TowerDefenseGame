@@ -3,47 +3,29 @@ using Godot;
 namespace towerdefensegame.scripts.terrain;
 
 /// <summary>
-/// Holds the generated tile data for a chunk.
-/// This data is generated on a background thread and then applied on the main thread.
+/// The ground of one chunk. Generated on a background thread and then applied on the main thread.
 /// </summary>
 public class ChunkData
 {
-    /// <summary>
-    /// The chunk coordinate (not tile coordinate).
-    /// </summary>
-    public Vector2I ChunkCoord { get; set; }
+    /// <summary>The chunk coordinate (not tile coordinate).</summary>
+    public Vector2I ChunkCoord { get; }
 
-    /// <summary>
-    /// Starting tile X coordinate.
-    /// </summary>
-    public int StartX { get; set; }
+    /// <summary>World tile of the top left corner.</summary>
+    public int StartX { get; }
+    public int StartY { get; }
 
-    /// <summary>
-    /// Starting tile Y coordinate.
-    /// </summary>
-    public int StartY { get; set; }
+    /// <summary>Size in tiles.</summary>
+    public int Width { get; }
+    public int Height { get; }
 
-    /// <summary>
-    /// Width of the chunk in tiles.
-    /// </summary>
-    public int Width { get; set; }
-
-    /// <summary>
-    /// Height of the chunk in tiles.
-    /// </summary>
-    public int Height { get; set; }
-
-    /// <summary>
-    /// Tile data array. Each entry contains the SimplexGen index
-    /// used to look up terrain type and color in ChunkRenderer.
-    /// </summary>
-    public TileInfo[,] Tiles { get; set; }
-
-    /// <summary>The chunk's picture, RGBA. Painted by <see cref="ChunkRenderer.Paint"/>.</summary>
+    /// <summary>The chunk's picture, RGBA. Painted by <see cref="TerrainPainter.Paint"/>.</summary>
     public byte[] Pixels { get; set; }
 
     /// <summary>Which map this belongs to; see <c>ChunkManager.ClearAllChunks</c>.</summary>
     public int Map { get; set; }
+
+    // One tile more on every side, so the edge tiles can be drawn knowing what they border on.
+    private readonly TerrainType[,] _types;
 
     public ChunkData(Vector2I chunkCoord, int startX, int startY, int width, int height)
     {
@@ -52,22 +34,13 @@ public class ChunkData
         StartY = startY;
         Width = width;
         Height = height;
-        Tiles = new TileInfo[width, height];
+        _types = new TerrainType[width + 2, height + 2];
     }
-}
 
-/// <summary>
-/// Information about a single tile to be rendered.
-/// </summary>
-public struct TileInfo
-{
-    /// <summary>
-    /// The terrain type at this tile position.
-    /// </summary>
-    public TerrainType TerrainType;
-
-    public TileInfo(TerrainType terrainType)
+    /// <summary>By tile within the chunk, from -1 up to and including the width or height.</summary>
+    public TerrainType this[int x, int y]
     {
-        TerrainType = terrainType;
+        get => _types[x + 1, y + 1];
+        set => _types[x + 1, y + 1] = value;
     }
 }

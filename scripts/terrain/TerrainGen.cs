@@ -10,18 +10,17 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
     [Export] public SimplexGenData Config { get; set; }
     [Export] public SimplexGen[] SimplexGens;
 
-    /// <summary>Remap the indices from SimplexGens to custom indices so you can specify which gen to use at a certain noise range.</summary>
-    [Export] public Godot.Collections.Dictionary<GenRange, int> GenRanges;
-    
+    /// <summary>What goes where. Without one it is all the first of <see cref="SimplexGens"/>.</summary>
+    [Export] public TerrainMix Mix { get; set; }
+
     [Export] public ChunkManager ChunkManager;
 
     public System.Collections.Generic.Dictionary<TerrainType, SimplexGen> SimplexGensMapped { get; private set; }
         
+    /// <summary>How high the ground lies. The debug sliders turn this one.</summary>
     private FastNoiseLite _noise;
-    
-    private Godot.Collections.Dictionary<int, SimplexGen> _simplexGenIndices;
-
-    private int _maxGenIndex;
+    private FastNoiseLite _rugged;
+    private FastNoiseLite _crags;
 
     /// <summary>
     /// Whether the TerrainGen has been initialized and is ready for chunk generation.
@@ -31,11 +30,10 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
     public override void _ExitTree()
     {
         // Proper cleanup when node is removed from the scene tree
-        if (_noise != null)
-        {
-            _noise.Dispose();
-            _noise = null;
-        }
+        _noise?.Dispose();
+        _rugged?.Dispose();
+        _crags?.Dispose();
+        _noise = _rugged = _crags = null;
     }
     
     [Export] public bool AllowRegenerate { get; set; } = true;
@@ -45,7 +43,8 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
         // Only with the debug view on: Space is ui_accept, and Space is also dash.
         if (AllowRegenerate && DebugView.On && @event.IsActionPressed("ui_accept"))
         {
-            _noise.Seed = (int)GD.Randi();
+            foreach (FastNoiseLite noise in new[] { _noise, _rugged, _crags })
+                if (noise != null) noise.Seed = (int)GD.Randi();
             GD.Print($"Seed: {_noise.Seed}");
             ChunkManager.ClearAllChunks();
         }
@@ -72,66 +71,6 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
                 throw new Exception("SimplexGens contents must not be null!");
             }
         }
-
-        if (GenRanges == null || GenRanges.Count == 0)
-        {
-            throw new Exception("GenRanges must not be null or empty!");
-        }
-        
-        // Validate index ranges are sorted, don't overlap, and min and max are equidistant from 0
-        KeyValuePair<GenRange, int>? previous = null;
-        int min = 0;
-        int max = 0;
-        foreach (KeyValuePair<GenRange, int> entry in GenRanges)
-        {
-            if (entry.Key == null)
-            {
-                throw new Exception("GenRanges contents must not be null or empty!");
-            }
-            if (entry.Value < 0)
-            {
-                throw new Exception("GenRanges contents must be greater than or equal to zero!");
-            }
-            if (entry.Value >= SimplexGens.Length)
-            {
-                throw new Exception("GenRanges indices must be less than or equal to SimplexGens.Length!");
-            }
-            
-            int firstIndex = entry.Key.FirstIndex;
-            int lastIndex = entry.Key.LastIndex;
-            if (firstIndex < min)
-            {
-                min = firstIndex;
-            }
-            if (lastIndex > max)
-            {
-                max = lastIndex;
-            }
-            
-            if (!previous.HasValue)
-            {
-                previous = entry;
-                continue;
-            }
-            
-            if (firstIndex > lastIndex)
-            {
-                throw new Exception("SimplexGen FirstIndex must be less than or equal to LastIndex!");
-            }
-            if (previous.Value.Key.LastIndex >= firstIndex)
-            {
-                throw new Exception("SimplexGen IndexRanges must not overlap!");
-            }
-        }
-
-        if (min == 0 || max == 0)
-        {
-            throw new Exception("SimplexGen IndexRanges min/max must not be zero!");
-        }
-        if (min != -max)
-        {
-            throw new Exception("SimplexGen IndexRanges min must be -max!");
-        }
     }
 
     /// <summary>
@@ -147,28 +86,17 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
     {
         ChunkData chunkData = new ChunkData(chunkCoord, startX, startY, width, height);
 
-        for (int x = 0; x < width; x++)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                int worldX = startX + x;
-                int worldY = startY + y;
-
-                // Get tile info from SimplexGen (thread-safe, no SetCell)
-                TileInfo tileInfo = GenAt(worldX, worldY).GenerateTileInfo(worldX, worldY);
-
-                chunkData.Tiles[x, y] = tileInfo;
-            }
-        }
+        for (int x = -1; x <= width; x++)
+            for (int y = -1; y <= height; y++)
+                chunkData[x, y] = TypeAt(startX + x, startY + y);
 
         return chunkData;
     }
 
     /// <summary>What a tile is or will be, whether or not its chunk has been built.</summary>
-    public TerrainType TypeAt(int tileX, int tileY) => GenAt(tileX, tileY).TerrainType;
-
-    private SimplexGen GenAt(int tileX, int tileY) =>
-        _simplexGenIndices[(int)Math.Round(_noise.GetNoise2D(tileX, tileY) * _maxGenIndex)];
+    public TerrainType TypeAt(int tileX, int tileY) => Mix == null
+        ? SimplexGens[0].TerrainType
+        : Mix.TypeFor(_noise.GetNoise2D(tileX, tileY), _rugged.GetNoise2D(tileX, tileY), _crags.GetNoise2D(tileX, tileY));
 
     public void InitNoiseConfig(double frequency, double lacunarity, double octaves, double gain)
     {
@@ -179,33 +107,12 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
         }
         
         ValidateConfig();
-        _noise = new FastNoiseLite();
-        _noise.Seed = (int)GD.Randi(); // trying to debug the polygons issue north with this seed
-        GD.Print("Init called");
+        _noise = NewNoise(frequency, lacunarity, octaves, gain);
         GD.Print($"Seed: {_noise.Seed}");
-        _noise.NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex;
-        
-        // Enable fractal noise (required for octaves, lacunarity, gain)
-        _noise.FractalType = FastNoiseLite.FractalTypeEnum.Fbm;
-        
-        _noise.Frequency = (float)frequency;
-        _noise.FractalLacunarity = (float)lacunarity;
-        _noise.FractalOctaves = (int)octaves;
-        _noise.FractalGain = (float)gain;
-        
-        // set up Gen index ranges
-        _simplexGenIndices = new Godot.Collections.Dictionary<int, SimplexGen>();
-        foreach (KeyValuePair<GenRange, int> entry in GenRanges)
+        if (Mix != null)
         {
-            // assume validation passed. Validated index ranges are sorted, don't overlap, and min and max are equidistant from 0
-            int firstIndex = entry.Key.FirstIndex;
-            int lastIndex = entry.Key.LastIndex;
-            // last range should have the largest index
-            _maxGenIndex = lastIndex;
-            for (int i = firstIndex; i <= lastIndex; i++)
-            {
-                _simplexGenIndices.Add(i, SimplexGens[entry.Value]);
-            }
+            _rugged = NewNoise(Mix.Rugged.Frequency, Mix.Rugged.Lacunarity, Mix.Rugged.Octaves, Mix.Rugged.Gain);
+            _crags = NewNoise(Mix.Crags.Frequency, Mix.Crags.Lacunarity, Mix.Crags.Octaves, Mix.Crags.Gain);
         }
 
         SimplexGensMapped = BuildSimplexGenLookup();
@@ -214,6 +121,17 @@ public partial class TerrainGen : Node2D, ISimplexGenConfigurable
         IsInitialized = true;
     }
     
+    private static FastNoiseLite NewNoise(double frequency, double lacunarity, double octaves, double gain) => new()
+    {
+        Seed = (int)GD.Randi(),
+        NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex,
+        FractalType = FastNoiseLite.FractalTypeEnum.Fbm,   // or octaves, lacunarity and gain do nothing
+        Frequency = (float)frequency,
+        FractalLacunarity = (float)lacunarity,
+        FractalOctaves = (int)octaves,
+        FractalGain = (float)gain,
+    };
+
     public void OnFrequencyChanged(double value)
     {
         _noise.Frequency = (float)value;

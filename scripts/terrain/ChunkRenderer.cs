@@ -62,7 +62,7 @@ public partial class ChunkRenderer : Node2D
         _chunkData = chunkData;
 
         // One image pixel per sub-tile; the sprite scales it up.
-        chunkData.Pixels ??= Paint(chunkData, _simplexGens, CoordConfig);
+        chunkData.Pixels ??= TerrainPainter.Paint(chunkData, _simplexGens, CoordConfig);
         _image = Image.CreateFromData(chunkData.Width * VariationsPerAxis, chunkData.Height * VariationsPerAxis,
                                       false, Image.Format.Rgba8, chunkData.Pixels);
         _texture = ImageTexture.CreateFromImage(_image);
@@ -74,48 +74,6 @@ public partial class ChunkRenderer : Node2D
     }
 
     /// <summary>
-    /// The chunk's picture as RGBA bytes, one pixel per sub-tile. Touches no nodes, so chunks are
-    /// painted on the worker thread that generates them: on the main thread it cost 10-20 ms each
-    /// and the game stuttered whenever the player walked into new ground.
-    /// </summary>
-    public static byte[] Paint(ChunkData chunk, IReadOnlyDictionary<TerrainType, SimplexGen> gens, CoordConfig coords)
-    {
-        int per = coords.SubTileVariationsPerAxis;
-        byte[] pixels = new byte[chunk.Width * per * chunk.Height * per * 4];
-        for (int x = 0; x < chunk.Width; x++)
-            for (int y = 0; y < chunk.Height; y++)
-                PaintTile(pixels, chunk, x, y, gens, coords);
-        return pixels;
-    }
-
-    /// <summary>One tile: a square of sub-tiles, each coloured by noise.</summary>
-    private static void PaintTile(byte[] pixels, ChunkData chunk, int tileX, int tileY,
-                                  IReadOnlyDictionary<TerrainType, SimplexGen> gens, CoordConfig coords)
-    {
-        TerrainType terrain = chunk.Tiles[tileX, tileY].TerrainType;
-        if (!gens.TryGetValue(terrain, out SimplexGen gen)) throw new Exception("Simplex gen not found");
-
-        int variants = terrain.GetVariantCount();
-        int per = coords.SubTileVariationsPerAxis;
-        Vector2I worldTile = new(chunk.StartX + tileX, chunk.StartY + tileY);
-
-        for (int subX = 0; subX < per; subX++)
-        {
-            for (int subY = 0; subY < per; subY++)
-            {
-                Vector2 at = CoordHelper.TileToSubTile(worldTile, new Vector2I(subX, subY), coords);
-                Color color = terrain.GetColor(gen.GetVariantIndex(at.X, at.Y, variants));
-
-                int i = ((tileY * per + subY) * chunk.Width * per + tileX * per + subX) * 4;
-                pixels[i] = (byte)color.R8;
-                pixels[i + 1] = (byte)color.G8;
-                pixels[i + 2] = (byte)color.B8;
-                pixels[i + 3] = (byte)color.A8;
-            }
-        }
-    }
-
-    /// <summary>
     /// Modifies a tile at the given local tile coordinates.
     /// Updates both the texture and collision.
     /// </summary>
@@ -124,11 +82,12 @@ public partial class ChunkRenderer : Node2D
     /// <param name="newTerrainType">The new terrain type</param>
     public void ModifyTile(int localTileX, int localTileY, TerrainType newTerrainType)
     {
-        // Update chunk data
-        _chunkData.Tiles[localTileX, localTileY] = new TileInfo(newTerrainType);
+        _chunkData[localTileX, localTileY] = newTerrainType;
 
-        // Update texture for this tile
-        PaintTile(_chunkData.Pixels, _chunkData, localTileX, localTileY, _simplexGens, CoordConfig);
+        // Its neighbours are drawn with an edge toward it, so they change too.
+        for (int x = Math.Max(0, localTileX - 1); x <= Math.Min(_chunkData.Width - 1, localTileX + 1); x++)
+            for (int y = Math.Max(0, localTileY - 1); y <= Math.Min(_chunkData.Height - 1, localTileY + 1); y++)
+                TerrainPainter.PaintTile(_chunkData.Pixels, _chunkData, x, y, _simplexGens, CoordConfig);
         _image.SetData(_image.GetWidth(), _image.GetHeight(), false, Image.Format.Rgba8, _chunkData.Pixels);
         _texture.Update(_image);
     }

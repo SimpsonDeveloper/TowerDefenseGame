@@ -69,17 +69,6 @@ public partial class SimplexGen : Node2D, ISimplexGenConfigurable
     }
     
     /// <summary>
-    /// Generates tile information without calling SetCell. Thread-safe for background generation.
-    /// </summary>
-    /// <param name="x">World tile X coordinate</param>
-    /// <param name="y">World tile Y coordinate</param>
-    /// <returns>TileInfo containing all data needed to place the tile</returns>
-    public TileInfo GenerateTileInfo(int x, int y)
-    {
-        return new TileInfo(TerrainType);
-    }
-
-    /// <summary>
     /// Gets a variant index for a given position based on noise.
     /// Used by ChunkRenderer for sub-tile color variation.
     /// </summary>

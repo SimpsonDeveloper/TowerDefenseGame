@@ -1,4 +1,4 @@
-[gd_scene load_steps=61 format=3 uid="uid://bvr6e1vs0egs7"]
+[gd_scene load_steps=56 format=3 uid="uid://bvr6e1vs0egs7"]
 
 [ext_resource type="Script" path="res://scripts/towers/NoticeRings.cs" id="70_rings"]
 [ext_resource type="Shader" path="res://shaders/notice_ring.gdshader" id="70_ringshader"]
@@ -17,7 +17,6 @@
 [ext_resource type="Script" uid="uid://7o0j1gneru7r" path="res://scripts/ui/SimplexGenUI.cs" id="3_6p3nn"]
 [ext_resource type="Script" uid="uid://g5eae7qke6uf" path="res://scripts/camera/PlayerCameraConfig.cs" id="5_k3g67"]
 [ext_resource type="Script" uid="uid://dnb5iegcl3s5r" path="res://scripts/terrain/TerrainGen.cs" id="6_4bgka"]
-[ext_resource type="Script" uid="uid://bn66bgttlo0pn" path="res://scripts/terrain/GenRange.cs" id="7_02d50"]
 [ext_resource type="Script" uid="uid://d33brm7vp1jgy" path="res://scripts/terrain/SimplexGen.cs" id="8_pgk25"]
 [ext_resource type="Script" uid="uid://1njs0cvgv6a0" path="res://scripts/terrain/ChunkManager.cs" id="9_kkokr"]
 [ext_resource type="Script" uid="uid://d1rb4n55le2cp" path="res://scripts/camera/PlayerCameraController.cs" id="10_lhwp2"]
@@ -34,6 +33,7 @@
 [ext_resource type="Resource" uid="uid://cs0ux6r0q7jwv" path="res://assets/terrain_configs/sand_config.tres" id="27_sand"]
 [ext_resource type="Resource" uid="uid://cxr1s1s660n54" path="res://assets/terrain_configs/water_config.tres" id="28_water"]
 [ext_resource type="Resource" path="res://assets/terrain_configs/terrain_config.tres" id="29_terrain"]
+[ext_resource type="Resource" path="res://assets/terrain_configs/overworld_mix.tres" id="29_mix"]
 [ext_resource type="Script" uid="uid://dl4mma1ufub27" path="res://scripts/camera/PocketCameraController.cs" id="30_gnlsw"]
 [ext_resource type="Script" uid="uid://c7qj3sbk5vasn" path="res://scripts/towers/TowerFootprintTracker.cs" id="31_t2o3n"]
 [ext_resource type="Script" uid="uid://dqe7kydia2ros" path="res://scripts/towers/TowerPlacementManager.cs" id="32_p8dcq"]
@@ -65,36 +65,6 @@
 
 [sub_resource type="ShaderMaterial" id="NoticeRing"]
 shader = ExtResource("70_ringshader")
-
-[sub_resource type="Resource" id="Resource_ak604"]
-script = ExtResource("7_02d50")
-FirstIndex = -6
-LastIndex = -4
-metadata/_custom_type_script = "uid://bn66bgttlo0pn"
-
-[sub_resource type="Resource" id="Resource_meb7l"]
-script = ExtResource("7_02d50")
-FirstIndex = -3
-LastIndex = 1
-metadata/_custom_type_script = "uid://bn66bgttlo0pn"
-
-[sub_resource type="Resource" id="Resource_u0ygc"]
-script = ExtResource("7_02d50")
-FirstIndex = 2
-LastIndex = 3
-metadata/_custom_type_script = "uid://bn66bgttlo0pn"
-
-[sub_resource type="Resource" id="Resource_7th4q"]
-script = ExtResource("7_02d50")
-FirstIndex = 4
-LastIndex = 6
-metadata/_custom_type_script = "uid://bn66bgttlo0pn"
-
-[sub_resource type="Resource" id="Resource_pdgenrange"]
-script = ExtResource("7_02d50")
-FirstIndex = -1
-LastIndex = 1
-metadata/_custom_type_script = "uid://bn66bgttlo0pn"
 
 [sub_resource type="ShaderMaterial" id="PocketEdgeMaterial"]
 shader = ExtResource("78_edgeshader")
@@ -248,13 +218,8 @@ Camera = NodePath("../../PlayerCamera")
 [node name="TerrainGen" type="Node2D" parent="Pausable/OverworldContainer/OverworldViewport" node_paths=PackedStringArray("SimplexGens", "ChunkManager")]
 script = ExtResource("6_4bgka")
 Config = ExtResource("29_terrain")
-SimplexGens = [NodePath("GensLayer/WaterGen"), NodePath("GensLayer/GrassGen"), NodePath("GensLayer/SandGen"), NodePath("GensLayer/RockGen")]
-GenRanges = {
-SubResource("Resource_ak604"): 0,
-SubResource("Resource_meb7l"): 1,
-SubResource("Resource_u0ygc"): 2,
-SubResource("Resource_7th4q"): 3
-}
+SimplexGens = [NodePath("GensLayer/WaterGen"), NodePath("GensLayer/GrassGen"), NodePath("GensLayer/SandGen"), NodePath("GensLayer/RockGen"), NodePath("GensLayer/StoneGen"), NodePath("GensLayer/MeadowGen")]
+Mix = ExtResource("29_mix")
 ChunkManager = NodePath("ChunkManager")
 
 [node name="GensLayer" type="Node2D" parent="Pausable/OverworldContainer/OverworldViewport/TerrainGen"]
@@ -281,6 +246,18 @@ TerrainType = 2
 script = ExtResource("8_pgk25")
 Config = ExtResource("28_water")
 ChunkManager = NodePath("../../ChunkManager")
+
+[node name="StoneGen" type="Node2D" parent="Pausable/OverworldContainer/OverworldViewport/TerrainGen/GensLayer" node_paths=PackedStringArray("ChunkManager")]
+script = ExtResource("8_pgk25")
+Config = ExtResource("26_rock")
+ChunkManager = NodePath("../../ChunkManager")
+TerrainType = 4
+
+[node name="MeadowGen" type="Node2D" parent="Pausable/OverworldContainer/OverworldViewport/TerrainGen/GensLayer" node_paths=PackedStringArray("ChunkManager")]
+script = ExtResource("8_pgk25")
+Config = ExtResource("25_grass")
+ChunkManager = NodePath("../../ChunkManager")
+TerrainType = 5
 
 [node name="ChunkManager" type="Node2D" parent="Pausable/OverworldContainer/OverworldViewport/TerrainGen" node_paths=PackedStringArray("TerrainGen", "Camera")]
 script = ExtResource("9_kkokr")
@@ -330,9 +307,6 @@ Chunks = NodePath("../TerrainGen/ChunkManager")
 script = ExtResource("6_4bgka")
 Config = ExtResource("29_terrain")
 SimplexGens = [NodePath("GensLayer/GrassGen")]
-GenRanges = {
-SubResource("Resource_pdgenrange"): 0
-}
 ChunkManager = NodePath("ChunkManager")
 AllowRegenerate = false
 

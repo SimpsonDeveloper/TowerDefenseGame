@@ -278,7 +278,7 @@ public partial class ChunkManager : Node2D
                 // Generate chunk data on background thread (no Godot calls)
                 ChunkData chunkData = terrainGen.GenerateChunkData(
                     chunkCoord, startTileX, startTileY, chunkSize, chunkSize);
-                chunkData.Pixels = ChunkRenderer.Paint(chunkData, terrainGen.SimplexGensMapped, coords);
+                chunkData.Pixels = TerrainPainter.Paint(chunkData, terrainGen.SimplexGensMapped, coords);
 
                 // Queue the completed data for main thread application
                 chunkData.Map = map;
@@ -475,7 +475,7 @@ public partial class ChunkManager : Node2D
             localTileY < 0 || localTileY >= renderer.ChunkData.Height)
             return null;
 
-        return renderer.ChunkData.Tiles[localTileX, localTileY].TerrainType;
+        return renderer.ChunkData[localTileX, localTileY];
     }
 
     /// <summary>
