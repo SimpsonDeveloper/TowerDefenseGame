@@ -41,8 +41,11 @@ The current direction is in [vision.md](vision.md). Nothing is left over from ro
   wards in among the turrets won 1, no wards 0, and the bots skipping exploring or crystals 0. The dial is
   `WaveTuning.MostTurretDamage`: at 2.5 those were 7, 0 and 3 for the ward bots.
 - **The best place for a trail** is the band where turrets shoot (512px from their middle) but do not pull
-  enemies in yet (about 365px). Arcs there won 23 of 32, against 18 of 32 for a loop inside or an arc
-  further out. That is a lead, not proof. `Plans.Well` uses the arc.
+  enemies in yet (about 365px). `Plans.Well`, an arc there, won 26 of 32, against 18 of 32 for a loop inside
+  or an arc further out.
+- **What loses a good run.** Waves are the same every game, so it comes down to having the right colours in
+  time. The 2 losses in 16 had 8 crystals in turrets by wave 4, the wins 12. Falling turrets take their
+  crystals along, so a run that slips seldom recovers. Whether that is too harsh is open.
 - **Ward upkeep.** Wards cost crystals by distance. Whether they should also cost something per wave waits on
   playing it.
 
