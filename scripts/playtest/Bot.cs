@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Godot;
+using towerdefensegame.scripts.components;
+using towerdefensegame.scripts.run;
+using towerdefensegame.scripts.towers;
+using towerdefensegame.scripts.towers.crystal.core;
+using towerdefensegame.scripts.towers.crystal.ui;
+using towerdefensegame.scripts.world.enemies;
+using towerdefensegame.scripts.world.resources;
+
+namespace towerdefensegame.scripts.playtest;
+
+/// <summary>What a bot puts in its turrets: one lattice per turret in turn, cells in the order to fill.</summary>
+public sealed record BotPlan(string Name, int Wards, params string[] Lattices)
+{
+    /// <summary>Slots in filling order, matching the letters of a lattice. A row opens with each charge.</summary>
+    public static readonly (int Row, int Col)[] Order =
+        { (0, 0), (0, 1), (1, 1), (0, 2), (1, 2), (2, 2), (2, 1), (3, 1), (3, 2), (4, 2) };
+
+    public string For(int turret) => Lattices[turret % Lattices.Length];
+}
+
+/// <summary>
+/// Plays a run the way a person does, with keys and mouse: gathers crystals, runs from hunters,
+/// and goes back to the pocket to spend. Not clever, but it tries, and it is the same every time.
+/// </summary>
+public sealed class Bot
+{
+    private const float Afraid = 230f;       // px at which a hunter starts to push it away
+    private const float Panic = 120f;        // px at which it dashes
+    private const double Patience = 1.5;     // s without getting anywhere before trying another crystal, longer beside one
+
+    private readonly Playtest _play;
+    private readonly BotPlan _plan;
+    private readonly HashSet<Vector2> _noRoom = new();
+
+    public Bot(Playtest play, BotPlan plan)
+    {
+        _play = play;
+        _plan = plan;
+    }
+
+    public int Trips { get; private set; }
+
+    public async Task PlayUntil(Func<bool> done)
+    {
+        while (!done() && _play.Run.IsRunning)
+        {
+            await Gather(done);
+            if (done() || !_play.Run.IsRunning) break;
+            await Spend();
+        }
+        _play.Steer(Vector2.Zero);
+    }
+
+    // ── Overworld ────────────────────────────────────────────────────────────────
+
+    /// <summary>Gather until there is something worth going back for.</summary>
+    private async Task Gather(Func<bool> done)
+    {
+        double giveUp = _play.GameTime + 40;
+        Node2D goal = null;
+        HashSet<ulong> avoid = new();
+        Vector2 last = _play.Player.GlobalPosition;
+        double movedAt = _play.GameTime;
+
+        while (!done() && _play.Run.IsRunning && _play.GameTime < giveUp && !CanAffordNext())
+        {
+            if (!Alive(goal) || avoid.Contains(goal.GetInstanceId())) goal = BestCrystal(avoid);
+
+            Vector2 here = _play.Player.GlobalPosition;
+            if (here.DistanceTo(last) > 24f) { last = here; movedAt = _play.GameTime; }
+            else if (_play.GameTime - movedAt > (Alive(goal) && goal.GlobalPosition.DistanceTo(here) < 130f ? 4 * Patience : Patience))
+            {
+                if (goal != null) avoid.Add(goal.GetInstanceId());
+                movedAt = _play.GameTime;
+            }
+
+            Vector2 way = goal == null ? Vector2.Zero : (_play.NextStep(goal.GlobalPosition) - here).Normalized();
+            float nearest = float.MaxValue;
+            foreach (Node2D hunter in Hunters())
+            {
+                Vector2 off = here - hunter.GlobalPosition;
+                nearest = Mathf.Min(nearest, off.Length());
+                if (off.Length() < Afraid) way += off.Normalized() * (Afraid - off.Length()) / Afraid * 2.2f;
+            }
+
+            _play.Steer(way.Normalized() * 100f);
+            bool dash = nearest < Panic;
+            if (dash) await _play.Press(Key.Space);
+            else await _play.Frames(2);
+        }
+        _play.Steer(Vector2.Zero);
+    }
+
+    private Node2D BestCrystal(HashSet<ulong> avoid)
+    {
+        HashSet<CrystalKind> wanted = Wanted();
+        Vector2 here = _play.Player.GlobalPosition;
+        return _play.Overworld.CrystalsByDistance
+            .Where(c => !avoid.Contains(c.GetInstanceId()))
+            .OrderBy(c => c.GlobalPosition.DistanceTo(here) * (KindOf(c) is { } kind && wanted.Contains(kind) ? 0.5f : 1f)
+                          + (Hunters().Any(h => h.GlobalPosition.DistanceTo(c.GlobalPosition) < Afraid) ? 800f : 0f))
+            .FirstOrDefault();
+    }
+
+    private CrystalKind? KindOf(Node2D crystal) =>
+        crystal.GetChildren().OfType<DropSpawner>().FirstOrDefault() is { } drops
+            ? _play.Purse.Crystals.FirstOrDefault(d => d.ResourceId == drops.ResourceId)?.Crystal : null;
+
+    private IEnumerable<Node2D> Hunters() =>
+        _play.GetTree().GetNodesInGroup("enemies").OfType<EnemyRaycastController>().Where(Alive);
+
+    private static bool Alive(Node2D node) => GodotObject.IsInstanceValid(node) && !node.IsQueuedForDeletion();
+
+    // ── What to buy ──────────────────────────────────────────────────────────────
+
+    private int TurretsWanted() => Math.Min(10, 2 + _play.Run.Wave / 2);
+
+    private TurretTower NextToCharge() =>
+        _play.Turrets.Where(t => t.ChargePrice != null).OrderBy(t => t.Charge).ThenBy(t => t.GetIndex()).FirstOrDefault();
+
+    /// <summary>The next big thing: another turret, or a charge for the weakest one.</summary>
+    private int NextPrice()
+    {
+        if (_play.Turrets.Count < TurretsWanted()) return TurretPrice();
+        return NextToCharge()?.ChargePrice ?? 12;
+    }
+
+    private int TurretPrice() => _play.Builder.PriceOf(Def());
+
+    private TowerDef Def() => _play.TowerDef;
+
+    // A few over the price, so there is something left to put in it.
+    private bool CanAffordNext() => _play.Purse.Total >= NextPrice() + 3;
+
+    private List<(TurretTower Turret, CellCoord Cell, CrystalKind Kind)> Gaps()
+    {
+        List<(TurretTower, CellCoord, CrystalKind)> gaps = new();
+        for (int i = 0; i < _play.Turrets.Count; i++)
+        {
+            TurretTower turret = _play.Turrets[i];
+            string plan = _plan.For(i);
+            double cost = 0;
+            for (int c = 0; c < plan.Length; c++)
+            {
+                (int row, int col) = BotPlan.Order[c];
+                CrystalKind kind = KindFor(plan[c]);
+                cost += CrystalStats.Default.Cost(kind);
+                if (!turret.Lattice.Mask.IsUsable(row, col) || cost > turret.CoreEnergy * 0.75) break;
+                if (turret.Lattice.At(row, col)?.Kind != kind) gaps.Add((turret, new CellCoord(row, col), kind));
+            }
+        }
+        return gaps;
+    }
+
+    private HashSet<CrystalKind> Wanted() => Gaps().Select(g => g.Kind).ToHashSet();
+
+    private static CrystalKind KindFor(char initial) =>
+        Enum.GetValues<CrystalKind>().First(k => k.ToString()[0] == initial);
+
+    // ── Pocket ───────────────────────────────────────────────────────────────────
+
+    private async Task Spend()
+    {
+        Trips++;
+        await _play.EnterPocket();
+
+        if (_play.Turrets.Count >= 2) await LayWards();
+
+        while (_play.Turrets.Count < TurretsWanted() && _play.Purse.Total >= TurretPrice())
+            if (!await Build()) break;
+
+        foreach (TurretTower turret in _play.Turrets)
+            await Work(turret);
+
+        await _play.Press(Key.Tab);
+        await _play.Until(() => _play.PocketContainer.Position != Vector2.Zero, 2, "the overworld to become the main view");
+    }
+
+    private async Task<bool> Build()
+    {
+        await _play.Press(Key.Key2);
+        foreach (Vector2 spot in Spots().Where(s => !_noRoom.Contains(s)))
+        {
+            int before = _play.Turrets.Count;
+            await _play.ClickWorld(spot);
+            if (_play.Turrets.Count > before) return true;
+            _noRoom.Add(spot);
+        }
+        _noRoom.Clear();   // an enemy may have been in the way; look again next time
+        return false;
+    }
+
+    /// <summary>Two rings round the core, opposite sides first.</summary>
+    private IEnumerable<Vector2> Spots()
+    {
+        Vector2 core = _play.Core.GlobalPosition;
+        foreach ((float radius, int count) in new[] { (260f, 6), (430f, 9) })
+            for (int i = 0; i < count; i++)
+            {
+                int turned = i % 2 == 0 ? i / 2 : (count + 1) / 2 + i / 2;
+                yield return core + Vector2.FromAngle(Mathf.Tau * turned / count + 0.4f) * radius;
+            }
+    }
+
+    private async Task Work(TurretTower turret)
+    {
+        bool charge = _play.Turrets.Count >= TurretsWanted() && turret == NextToCharge()
+                      && turret.ChargePrice is { } price && _play.Purse.Total >= price;
+        bool fill = Gaps().Any(g => g.Turret == turret && _play.Purse.Count(g.Kind) > 0);
+        if (!charge && !fill) return;
+
+        await _play.Press(Key.Key3);
+        await _play.ClickWorld(turret.GlobalPosition);
+        if (!_play.LatticeEditor.Visible) return;
+
+        if (charge) await _play.ClickButton(_play.LatticeEditor, "Charge up");
+
+        LatticeView view = _play.LatticeEditor.FindChildren("*", "", true, false).OfType<LatticeView>().First();
+        foreach ((TurretTower owner, CellCoord cell, CrystalKind kind) in Gaps())
+        {
+            if (owner != turret || _play.Purse.Count(kind) == 0) continue;
+            if (turret.Lattice.At(cell.Row, cell.Col) != null) await _play.ClickScreen(view.ScreenOf(cell), MouseButton.Right);
+            await _play.ClickButton(_play.LatticeEditor, kind.ToString());
+            await _play.ClickScreen(view.ScreenOf(cell));
+        }
+        await _play.ClickButton(_play.LatticeEditor, "Done");
+    }
+
+    /// <summary>A loop of wards between the two rings, so what comes walks past every turret.</summary>
+    private async Task LayWards()
+    {
+        if (_play.Wards.Wards.Count >= _plan.Wards) return;
+        await _play.Press(Key.Key4);
+        while (_play.Wards.Wards.Count < _plan.Wards && _play.Purse.Total > 6)
+        {
+            int before = _play.Wards.Wards.Count;
+            for (int tries = 0; tries < 4 && _play.Wards.Wards.Count == before; tries++)
+            {
+                float turn = Mathf.Tau * (before / (float)Math.Max(1, _plan.Wards)) + tries * 0.12f;
+                await _play.ClickWorld(_play.Core.GlobalPosition + Vector2.FromAngle(turn) * (345f + before * 6f));
+            }
+            if (_play.Wards.Wards.Count == before) break;
+        }
+    }
+}

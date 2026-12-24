@@ -1,5 +1,6 @@
 [gd_scene load_steps=52 format=3 uid="uid://bvr6e1vs0egs7"]
 
+[ext_resource type="Script" path="res://scripts/run/RunLog.cs" id="67_log"]
 [ext_resource type="Script" uid="uid://cx6tlfx7evd1b" path="res://scripts/towers/crystal/ui/CrystalLatticeEditor.cs" id="0_lattice_editor"]
 [ext_resource type="Script" uid="uid://dlf3scmu37ybh" path="res://scripts/world/WorldManager.cs" id="0_wm"]
 [ext_resource type="Script" uid="uid://dc1qoqdmljdl1" path="res://scripts/ui/SpawnFadeOverlay.cs" id="1_to7gp"]
@@ -106,6 +107,12 @@ World = NodePath("../../Pausable/OverworldContainer/OverworldViewport")
 CrystalScene = ExtResource("12_iav3h")
 Variants = [ExtResource("13_womr8"), ExtResource("14_onjth"), ExtResource("15_xa0eo"), ExtResource("16_3mjum"), ExtResource("17_p27gv"), ExtResource("18_cn4eu")]
 EnemyScene = ExtResource("66_hunter")
+
+[node name="RunLog" type="Node" parent="Run" node_paths=PackedStringArray("Run", "Overworld", "Wards")]
+script = ExtResource("67_log")
+Run = NodePath("..")
+Overworld = NodePath("../OverworldDirector")
+Wards = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/MiragePath")
 
 [node name="DebugToggle" type="Node" parent="Run" node_paths=PackedStringArray("Sliders")]
 script = ExtResource("64_debug")

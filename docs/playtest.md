@@ -32,6 +32,18 @@ ignores. Each run of a scenario clears its previous screenshots.
 
 The game steps a fixed 1/60 s per frame and runs as fast as the machine allows.
 
+## The bot
+
+`scripts/playtest/Bot.cs` plays whole runs with real keys and clicks: gathers, dodges, builds, charges
+and fills lattices. Each `Bot…` scenario is one plan. They are long, so they run only by name:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotFire,BotFrost,BotMixed,BotLazy
+```
+
+The result line says how far each got, and the run's log (`.jsonl`, one line per wave) is beside its
+other output. The target: a decent plan wins around wave 20, `BotLazy` does not.
+
 ## Writing a scenario
 
 Any class implementing `IScenario` is picked up by its class name.

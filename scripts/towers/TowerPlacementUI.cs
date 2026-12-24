@@ -51,6 +51,7 @@ public partial class TowerPlacementUI : CanvasLayer
         {
             LatticeEditor.LatticeEdited += () => _editing?.Recompile();
             LatticeEditor.CloseRequested += CloseLatticeEditor;
+            LatticeEditor.ChargeRequested += OnChargeRequested;
         }
 
         if (PlacementManager != null)
@@ -151,7 +152,7 @@ public partial class TowerPlacementUI : CanvasLayer
         SetRow(0, mode == TowerPlacementManager.BuildMode.Pan,     "1  Pan — drag to pan");
         SetRow(1, mode == TowerPlacementManager.BuildMode.Turrets, $"2  {turretName} — LMB place · RMB destroy");
         SetRow(2, mode == TowerPlacementManager.BuildMode.Edit,    "3  Edit — LMB open crystals");
-        SetRow(3, mode == TowerPlacementManager.BuildMode.Wards,   "4  Wards — LMB lay · RMB lift");
+        SetRow(3, mode == TowerPlacementManager.BuildMode.Wards,   "4  Wards — LMB lay (1 crystal) · RMB lift");
     }
 
     private void SetRow(int index, bool active, string text) =>
@@ -190,8 +191,21 @@ public partial class TowerPlacementUI : CanvasLayer
         _editing = turret;
 
         LatticeEditor.Visible = true;
-        LatticeEditor.Edit(turret.Lattice, turret.DisplayName, turret.CoreEnergy, PlacementManager.Purse);
+        ShowEditing();
         GetTree().Paused = true;
+    }
+
+    private void ShowEditing()
+    {
+        LatticeEditor.Edit(_editing.Lattice, _editing.DisplayName, _editing.CoreEnergy, PlacementManager.Purse);
+        LatticeEditor.OfferCharge(_editing.ChargePrice);
+    }
+
+    private void OnChargeRequested()
+    {
+        if (_editing?.ChargePrice is not { } price || !PlacementManager.Purse.TryTakeAny(price)) return;
+        _editing.ChargeUp();
+        ShowEditing();
     }
 
     private void CloseLatticeEditor()

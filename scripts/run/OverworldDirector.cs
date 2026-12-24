@@ -26,10 +26,10 @@ public partial class OverworldDirector : Node
     [ExportGroup("Crystals")]
     [Export] public PackedScene CrystalScene { get; set; }
     [Export] public ResourceData[] Variants { get; set; } = [];
-    [Export] public int CrystalCount { get; set; } = 16;
+    [Export] public int CrystalCount { get; set; } = 26;
 
     /// <summary>Closest two crystals may stand to each other.</summary>
-    [Export] public float CrystalSpacing { get; set; } = 220f;
+    [Export] public float CrystalSpacing { get; set; } = 170f;
 
     [ExportGroup("Hunters")]
     [Export] public PackedScene EnemyScene { get; set; }
@@ -37,12 +37,18 @@ public partial class OverworldDirector : Node
     [Export] public float HuntersPerWave { get; set; } = 0.35f;
     [Export] public int MaxHunters { get; set; } = 10;
 
+    /// <summary>
+    /// Seconds before the first hunter, and between one appearing and the next. Without it each catch
+    /// was replaced at once, and standing still for a minute lost the run.
+    /// </summary>
+    [Export] public double HunterRest { get; set; } = 8.0;
+
     /// <summary>Overworld speed against the enemy's own, which is set for the pocket.</summary>
     [Export] public float HunterSpeedScale { get; set; } = 0.85f;
 
     [ExportGroup("Distances")]
     /// <summary>Just past the corner of the screen at the usual zoom.</summary>
-    [Export] public float NearestSpawn { get; set; } = 620f;
+    [Export] public float NearestSpawn { get; set; } = 560f;
     [Export] public float FarthestSpawn { get; set; } = 1300f;
     [Export] public float Forget { get; set; } = 1900f;
 
@@ -53,6 +59,7 @@ public partial class OverworldDirector : Node
     private readonly RandomNumberGenerator _rng = new();
     private PlayerController _player;
     private double _timer;
+    private double _untilHunter;
     private GroundMap _ground;
 
     public int HunterCount => _hunters.Count;
@@ -66,6 +73,7 @@ public partial class OverworldDirector : Node
     {
         _player = player;
         _rng.Seed = GD.Randi();
+        _untilHunter = HunterRest;
 
         // The first few stand in view, so the first thing seen is something to do.
         SurveyGround();
@@ -80,12 +88,15 @@ public partial class OverworldDirector : Node
         if (_timer > 0) return;
         _timer = RestockInterval;
 
+        if (_untilHunter > 0 && Run.IsRunning) _untilHunter -= RestockInterval;
+
         SurveyGround();
         Prune(_crystals);
         Prune(_hunters);
 
         if (_crystals.Count < CrystalCount) AddCrystal(NearestSpawn, FarthestSpawn);
-        if (Run.IsRunning && Run.Version.Threat == OverworldThreat.Hunters && _hunters.Count < HuntersWanted())
+        if (Run.IsRunning && Run.Version.Threat == OverworldThreat.Hunters && _untilHunter <= 0
+            && _hunters.Count < HuntersWanted())
             AddHunter();
     }
 
@@ -118,6 +129,7 @@ public partial class OverworldDirector : Node
         hunter.Position = position;
         World.AddChild(hunter);
         _hunters.Add(hunter);
+        _untilHunter = HunterRest;
     }
 
     /// <summary>

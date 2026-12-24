@@ -1,7 +1,8 @@
 <#
 Build the game, run the unit tests, then play every scenario. See docs/playtest.md.
 
-  tools/playtest.ps1                         everything, headless (fast, nothing on screen)
+  tools/playtest.ps1                         everything short, headless (fast, nothing on screen)
+  tools/playtest.ps1 -Scenario BotFire       a whole run played by a bot; these run only by name
   tools/playtest.ps1 -Scenario WaveArrives   one or more scenarios, comma separated
   tools/playtest.ps1 -Shots                  also render on a hidden desktop and save screenshots
   tools/playtest.ps1 -Watch -Scenario X      play X in a visible window at normal speed
@@ -78,11 +79,13 @@ $scene = 'res://scenes/playtest.tscn'
 $p = Start-Godot "--headless --path . $scene -- --list" "$out\list"
 $p.WaitForExit()
 $all = @(Select-String -Path "$out\list.log" -Pattern '^\[playtest\] scenario (\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+$long = @(Select-String -Path "$out\list.log" -Pattern '^\[playtest\] scenario (\S+) long' | ForEach-Object { $_.Matches[0].Groups[1].Value })
 if ($all.Count -eq 0) { Write-Output 'No scenarios found.'; Get-Content "$out\list.log", "$out\list.err.log"; exit 1 }
 if ($List) { $all; exit 0 }
 
 $names = @($Scenario | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($names.Count -eq 0) { $names = $all }
+if ($names.Count -eq 0) { $names = @($all | Where-Object { $long -notcontains $_ }) }
+if (@($names | Where-Object { $long -contains $_ }).Count -and -not $PSBoundParameters.ContainsKey('TimeoutSeconds')) { $TimeoutSeconds = 240 }
 $unknown = @($names | Where-Object { $all -notcontains $_ })
 if ($unknown.Count) { Write-Output "Unknown scenario: $($unknown -join ', '). Known: $($all -join ', ')"; exit 1 }
 

@@ -45,6 +45,7 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	private TowerFootprintTracker _footprints;
 
 	private double _coreEnergy;
+	private TowerDef _def;
 	private bool _hasFocus;
 
 	public event Action<Node2D> Destroyed;
@@ -74,6 +75,7 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	// Stores stats before entering the tree; nodes resolve in _Ready.
 	public void Configure(TowerDef def)
 	{
+		_def = def;
 		DisplayName = def.DisplayName;
 		_targetRadius = def.TargetRadius;
 		_damage = def.Damage;
@@ -92,13 +94,33 @@ public partial class TurretTower : StaticBody2D, ITowerPlaceable
 	/// Recompile after a lattice edit. Cheap — a finite DAG of a few dozen cells — so the editor
 	/// can call it on every click.
 	/// </summary>
-	public void Recompile() =>
-		Compile();
-
-	private void Compile()
+	public void Recompile()
 	{
 		Shot = Lattice == null ? null : Compiler.Compile(Lattice, _coreEnergy);
 		_hasFocus = Shot?.Shot.Any(op => op.Op == OpId.Focus) ?? false;
+	}
+
+	/// <summary>How many times it has been charged up.</summary>
+	public int Charge { get; private set; }
+
+	/// <summary>What the next charge costs, or null when it is full.</summary>
+	public int? ChargePrice =>
+		_def == null || Charge >= _def.MaxCharge ? null : _def.ChargePrice + Charge * _def.ChargePriceStep;
+
+	/// <summary>More energy, more health, and one more row of lattice above the last.</summary>
+	public void ChargeUp()
+	{
+		if (ChargePrice == null) return;
+		Charge++;
+		_coreEnergy += _def.ChargeEnergy;
+		if (Health != null)
+		{
+			Health.MaxHp += _def.ChargeHp;
+			Health.Heal(Health.MaxHp);
+		}
+		if (Lattice?.Mask?.Bounds is { } bounds)
+			for (int col = bounds.MinCol; col <= bounds.MaxCol; col++) Lattice.Allow(bounds.MaxRow + 1, col);
+		Recompile();
 	}
 
 	private static bool IsMarked(Node2D enemy)

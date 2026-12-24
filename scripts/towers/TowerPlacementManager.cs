@@ -52,6 +52,12 @@ public partial class TowerPlacementManager : Node2D
     /// around them for game feel.</summary>
     [Export] public float EnemyClearancePx { get; set; } = 20f;
 
+    /// <summary>
+    /// Crystals a ward costs, of any kind. Not given back when it is lifted. It is what keeps a maze
+    /// from growing without end (<c>impl-planning/combat/paths.md</c> §6).
+    /// </summary>
+    [Export] public int WardPrice { get; set; } = 1;
+
     /// <summary>What the mouse does. Numbered as the keys that select them.</summary>
     public enum BuildMode { Pan, Turrets, Edit, Wards }
 
@@ -170,7 +176,7 @@ public partial class TowerPlacementManager : Node2D
             // The ghost for a ward is drawn by the path itself, not by a Node2D here: it has to
             // show the routed thread as well as the ring, and only the path can route.
             Vector2I hover = CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords);
-            Path?.SetPreview(hover, Path.CanWard(hover));
+            Path?.SetPreview(hover, Path.CanWard(hover) && (Purse?.CanTakeAny(WardPrice) ?? true));
             return;
         }
 
@@ -230,8 +236,12 @@ public partial class TowerPlacementManager : Node2D
     /// unwalkable or already-warded tile itself, so a click on one is simply ignored — the preview
     /// has already been showing it red.
     /// </summary>
-    private void LayWardAtMouse() =>
-        Path?.Add(CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords));
+    private void LayWardAtMouse()
+    {
+        Vector2I tile = CoordHelper.WorldToTile(GetGlobalMousePosition(), Coords);
+        if (Path == null || !Path.CanWard(tile)) return;
+        if (Purse == null || Purse.TryTakeAny(WardPrice)) Path.Add(tile);
+    }
 
     /// <summary>Lift the ward under the cursor, if there is one. The route rejoins over the gap.</summary>
     private void LiftWardAtMouse() =>

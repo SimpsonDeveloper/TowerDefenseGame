@@ -25,12 +25,31 @@ public sealed class GroundMap
 
     private GroundMap(GroundCell origin) => Origin = origin;
 
+    /// <summary>
+    /// The start is tucked against something, so its own cell is not open and neither may be the
+    /// ones beside it. Begin from the closest that are.
+    /// </summary>
+    private void StepOut(Func<GroundCell, bool> isOpen)
+    {
+        const int Farthest = 3;
+        for (int ring = 1; ring <= Farthest && _cells.Count == 1; ring++)
+            for (int dy = -ring; dy <= ring; dy++)
+                for (int dx = -ring; dx <= ring; dx++)
+                {
+                    GroundCell cell = new(Origin.X + dx, Origin.Y + dy);
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring || !isOpen(cell)) continue;
+                    _reached[cell] = (Origin, ring);
+                    _cells.Add(cell);
+                }
+    }
+
     /// <summary>Fill outward from <paramref name="origin"/>, no further than <paramref name="radius"/> cells either way.</summary>
     public static GroundMap Flood(GroundCell origin, int radius, Func<GroundCell, bool> isOpen)
     {
         GroundMap map = new(origin);
         map._reached[origin] = (origin, 0);   // stood on, so reachable whatever it is
         map._cells.Add(origin);
+        if (!isOpen(origin)) map.StepOut(isOpen);
 
         for (int i = 0; i < map._cells.Count; i++)
         {
@@ -51,10 +70,10 @@ public sealed class GroundMap
     public bool Reaches(GroundCell cell) => _reached.ContainsKey(cell);
 
     /// <summary>Steps home, or -1 if it cannot be reached.</summary>
-    public int StepsFrom(GroundCell cell) => _reached.TryGetValue(cell, out var at) ? at.Steps : -1;
+    public int StepsFrom(GroundCell cell) => _reached.TryGetValue(cell, out (GroundCell Next, int Steps) at) ? at.Steps : -1;
 
     /// <summary>The next cell on the way to the origin, or null off the map.</summary>
-    public GroundCell? TowardOrigin(GroundCell cell) => _reached.TryGetValue(cell, out var at) ? at.Next : null;
+    public GroundCell? TowardOrigin(GroundCell cell) => _reached.TryGetValue(cell, out (GroundCell Next, int Steps) at) ? at.Next : null;
 
     /// <summary>The way from the origin out to a cell, both ends included. Empty if there is none.</summary>
     public IReadOnlyList<GroundCell> PathTo(GroundCell cell)

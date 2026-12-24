@@ -10,7 +10,7 @@ namespace towerdefensegame.scripts.components;
 public partial class BreakerComponent : Node2D
 {
     /// <summary>Seconds between break ticks while in contact with a breakable.</summary>
-    [Export] public float BreakTickInterval { get; set; } = 0.5f;
+    [Export] public float BreakTickInterval { get; set; } = 0.3f;
 
     /// <summary>DetectionZone used to detect nearby Breakables.</summary>
     [Export] public DetectionZone HitBox { get; set; }

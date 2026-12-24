@@ -8,6 +8,8 @@ public partial class PlayerCameraController : Camera2D
 	[Export] public float ZoomSpeed { get; set; } = 0.1f;
 	[Export] public float MinZoom { get; set; } = 0.5f;
 	[Export] public float MaxZoom { get; set; } = 4.0f;
+	// 1.5 keeps sprites, drawn at 2x, on whole screen pixels.
+	[Export] public float StartZoom { get; set; } = 1.5f;
 	[Export] public float SmoothSpeed { get; set; } = 5.0f;
 	[Export] public bool UseSmoothing { get; set; }
 	[Export] public bool SnapZoom { get; set; } = true;
@@ -17,7 +19,7 @@ public partial class PlayerCameraController : Camera2D
 
 	public override void _Ready()
 	{
-		Zoom = new Vector2(2, 2);
+		Zoom = Vector2.One * StartZoom;
 		_targetZoom = Zoom.X;
 	}
 

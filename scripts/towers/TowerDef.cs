@@ -56,4 +56,18 @@ public partial class TowerDef : Resource
 
     /// <summary>How much more each one already standing adds to the price.</summary>
     [Export] public int PriceStep { get; set; }
+
+    [ExportGroup("Charging")]
+    /// <summary>Crystals the first charge costs, of any kind.</summary>
+    [Export] public int ChargePrice { get; set; } = 5;
+
+    /// <summary>How many more crystals each further charge costs.</summary>
+    [Export] public int ChargePriceStep { get; set; } = 3;
+
+    [Export] public int MaxCharge { get; set; } = 4;
+
+    /// <summary>Core energy each charge adds. It also opens one more row of the lattice.</summary>
+    [Export] public double ChargeEnergy { get; set; } = 60;
+
+    [Export] public double ChargeHp { get; set; } = 60;
 }

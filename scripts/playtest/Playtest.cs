@@ -59,6 +59,10 @@ public partial class Playtest : Node
     public CrystalLatticeEditor LatticeEditor { get; private set; }
     public RunDirector Run { get; private set; }
     public CrystalPurse Purse => Run.Purse;
+    public double GameTime => _gameTime;
+
+    /// <summary>The turret on offer.</summary>
+    public TowerDef TowerDef { get; private set; }
     public OverworldDirector Overworld => Run.GetNode<OverworldDirector>("OverworldDirector");
     public PlayerController Player => (PlayerController)GetTree().GetFirstNodeInGroup("Player");
 
@@ -75,7 +79,7 @@ public partial class Playtest : Node
 
         if (args.ContainsKey("list"))
         {
-            foreach (Type type in Scenarios()) GD.Print($"[playtest] scenario {type.Name}");
+            foreach (Type type in Scenarios()) GD.Print($"[playtest] scenario {type.Name}{(((IScenario)Activator.CreateInstance(type)).IsLong ? " long" : "")}");
             GetTree().Quit();
             return;
         }
@@ -176,6 +180,10 @@ public partial class Playtest : Node
         Core = Pocket.GetNode<Core>("Core");
         WaveSpawner = Pocket.GetNode<PocketDimensionEnemySpawner>("PocketDimensionEnemySpawner");
         LatticeEditor = Game.GetNode<CrystalLatticeEditor>("WhenPaused/LatticeEditorLayer/CrystalLatticeEditor");
+        TowerDef = Pocket.GetNode<TowerPlacementUI>("TowerPlacementUI").AvailableTowers[0];
+
+        // A playtest's run log belongs with its other output, not among the player's own runs.
+        Run.GetNode<RunLog>("RunLog").Folder = _outDir;
     }
 
     private async Task WaitUntilPlayable()
@@ -285,11 +293,11 @@ public partial class Playtest : Node
         }
     }
 
-    /// <summary>Click a visible button by its text, anywhere under <paramref name="under"/>.</summary>
+    /// <summary>Click a visible button by its text, or the first words of it, anywhere under <paramref name="under"/>.</summary>
     public async Task ClickButton(Node under, string text)
     {
         Button button = under.FindChildren("*", nameof(Button), true, false).OfType<Button>()
-                             .FirstOrDefault(b => b.IsVisibleInTree() && b.Text == text)
+                             .FirstOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.Text.StartsWith(text + " ")))
                         ?? throw new PlaytestFailure($"no visible button '{text}'");
         await ClickScreen(button.GetGlobalRect().GetCenter());
     }
@@ -331,7 +339,8 @@ public partial class Playtest : Node
         return done();
     }
 
-    private Vector2 NextStep(Vector2 goal)
+    /// <summary>Where to walk next to get round obstacles to a point in the overworld.</summary>
+    public Vector2 NextStep(Vector2 goal)
     {
         IReadOnlyList<GroundCell> path = Overworld.Ground.PathTo(OverworldDirector.CellAt(goal));
         // The survey is a moment old, so join its path at the point closest to the player.
@@ -444,6 +453,9 @@ public interface IScenario
     /// screen instead, to play a real run.
     /// </summary>
     bool StartsAtTitle => false;
+
+    /// <summary>True for whole runs. They are played only when asked for by name.</summary>
+    bool IsLong => false;
 
     Task Run(Playtest play);
 }

@@ -43,6 +43,8 @@ public partial class CrystalLatticeEditor : Control
     private Label _hint;
     private FileDialog _dialog;
     private Button _close;
+    private Button _charge;
+    private int? _chargePrice;
     private SpinBox _coreSpin;
     private bool _editingExisting;
     private CrystalPurse _purse;
@@ -55,6 +57,9 @@ public partial class CrystalLatticeEditor : Control
 
     /// <summary>The user asked to leave. Only reachable when hosted — see <see cref="Edit"/>.</summary>
     public event Action CloseRequested;
+
+    /// <summary>The player asked to charge the turret whose lattice is open.</summary>
+    public event Action ChargeRequested;
 
     public override void _Ready()
     {
@@ -102,6 +107,15 @@ public partial class CrystalLatticeEditor : Control
     /// In a run the player spends what they harvested, so the authoring tools go away: a turret's
     /// energy and contour are the game's to decide, and templates would be free crystals.
     /// </summary>
+    /// <summary>Offer to charge the open turret at this price, or say it is full.</summary>
+    public void OfferCharge(int? price)
+    {
+        _chargePrice = price;
+        _charge.Visible = true;
+        _charge.Text = price is { } cost ? $"Charge up  (any {cost})" : "Fully charged";
+        _charge.Disabled = price is not { } needed || !(_purse?.CanTakeAny(needed) ?? true);
+    }
+
     private void SetPurse(CrystalPurse purse)
     {
         if (_purse != null) _purse.Changed -= RefreshCounts;
@@ -125,6 +139,7 @@ public partial class CrystalLatticeEditor : Control
                 : $"{kind}  ({CrystalStats.Default.Cost(kind):0})";
             swatch.TooltipText = $"Draws {CrystalStats.Default.Cost(kind):0} energy";
         }
+        if (_charge.Visible) OfferCharge(_chargePrice);
     }
 
     // ── UI construction ──────────────────────────────────────────────────────────
@@ -240,6 +255,10 @@ public partial class CrystalLatticeEditor : Control
         Button reset = new Button { Text = "Clear" };
         reset.Pressed += NewLattice;
         panel.AddChild(reset);
+
+        _charge = new Button { Visible = false, TooltipText = "More energy, more health, one more row" };
+        _charge.Pressed += () => ChargeRequested?.Invoke();
+        panel.AddChild(_charge);
 
         // Only meaningful when hosted over the world; the standalone dev scene has nowhere to go.
         _close = new Button { Text = "Done", Visible = false };

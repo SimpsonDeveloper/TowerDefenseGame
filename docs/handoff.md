@@ -21,7 +21,7 @@ Roadmap items 1–4 are built and item 5 is partly built. Everything is committe
 | 4 | Primitive ops | Built: all 7 |
 | – | Interactive ops | Built: all 14 |
 | 5a | Wards (player-placed paths) | Placement, routing, preview and enemies walking the route built |
-| 5 | Mind-driven deviation | Not built. The Mind meter exists and drains |
+| 5 | Mind-driven deviation | Built |
 | 6 | Delivery shapes, impact cap, investment axes | Later |
 
 The last session (November 7) fixed a crash after a turret is destroyed, built the route follower,
@@ -31,23 +31,14 @@ no next task named.
 
 ## 2. What to do next
 
-The current direction is in [vision.md](vision.md). Left over from the roadmap:
-
-1. **Mind deviation.** The wards exist to serve it and everything it needs is now in place. The math
-   is decided: `p = Pmax · (Mind / MindMax)`, rolled at intervals, skipped while frozen. It needs a
-   fourth `RouteCursor` stage for an enemy that has left the route and must not rejoin.
-   See [illusion.md](tower-design/effect-vocab/vocab-overview/illusion.md) and
-   [paths.md](tower-design/impl-planning/combat/paths.md) §7–§9.
+The current direction is in [vision.md](vision.md). Nothing is left over from roadmap items 1–5.
 
 ## 3. Open decisions
 
-- **Is a Mind-0 enemy always railroaded?** If so, draining Mind at the entrance makes a huge ward
-  maze a free, endless gauntlet, and only a cost can limit it. You leaned towards ward cost plus
-  upkeep (options A and E in `paths.md` §6) and chose to note it and move on.
-- **Ward cost.** Turrets and crystals now cost harvested crystals. Wards are still free.
 - **Conditional branches at splits.** You raised these as a future idea. The agreed model is that a
   cut edge counts as not productive, so all energy goes down the branch taken.
-- **Tuning.** Every `*Tuning` value in `scripts/combat/core/ops/` is a placeholder.
+- **Ward upkeep.** Wards cost a crystal each. Whether they should also cost something per wave waits on
+  playing it.
 
 ## 4. How it works
 
@@ -92,6 +83,17 @@ New turrets load `resources/crystal_templates/turret_starter.tres` (Ruby, Ruby, 
 an op, change that template. Tests run with `dotnet test tests/CrystalCore.Tests`.
 
 To build, run and play the game unattended, use the harness in [playtest.md](playtest.md).
+
+**A run.** `Run` in the main scene owns it: `RunDirector` (title, playing, won, lost), `CrystalPurse`
+(what things cost), `OverworldDirector` (crystals to gather, hunters), `RunLog`. A turret costs
+crystals, holds the ones you put in it, and can be **charged up** from its lattice screen for more
+energy, health and one more row.
+
+**Run logs.** Every run, yours or the bot's, writes one line per wave to
+`%APPDATA%\Godot\app_userdata\<project>\runs\`, so two runs can be compared.
+
+**Balance.** `tests/CrystalCore.Tests/Balance/` scores every small lattice against packs, shields and a
+boss. Its tests fail if a lattice kills things of any size or a combo falls far behind.
 
 ## 5. Decisions to keep
 
@@ -138,7 +140,6 @@ Trust the code over these until they are fixed.
 |---|---|
 | `impl-planning/combat/enemy-mind.md` | Says enemies do not follow wards yet and pathing does not exist |
 | `impl-planning/combat/primitives.md` | §1 says one op is written; §6 calls the Shield bar future work; §7 lists Mark twice |
-| `impl-planning/combat/paths.md` | §6 says wards are the only free thing |
 | Memory: enemy pathfinding, island index | Name files that no longer exist, such as `EnemyNavAgentController.cs` and `TowerIslandIndex.cs` |
 | Memory: inventory system | Names removed files, such as `HitBoxComponent.cs` |
 | Memory: pocket dimension | Names the deleted `pocket_dimension.tscn` and a 32×32-chunk size; it is now 4×4 |

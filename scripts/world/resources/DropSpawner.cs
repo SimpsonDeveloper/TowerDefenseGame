@@ -7,7 +7,7 @@ namespace towerdefensegame.scripts.world.resources;
 public partial class DropSpawner : Node2D
 {
     [Export] public PackedScene DropScene { get; set; }
-    [Export] public int MinDropCount { get; set; } = 1;
+    [Export] public int MinDropCount { get; set; } = 2;
     [Export] public int MaxDropCount { get; set; } = 3;
 
     public ResourceId ResourceId { get; set; }

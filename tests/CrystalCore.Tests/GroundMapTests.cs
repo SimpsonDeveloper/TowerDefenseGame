@@ -59,4 +59,15 @@ public class GroundMapTests
     [Fact]
     public void StaysInsideTheRadius() =>
         Assert.Equal(25, GroundMap.Flood(new GroundCell(0, 0), 2, _ => true).Cells.Count);
+
+    /// <summary>Hugging a wall used to leave a map of one cell: nothing spawned and hunters gave up.</summary>
+    [Fact]
+    public void StartingAgainstRockStillFindsTheOpen()
+    {
+        bool Open(GroundCell c) => c.X >= 2 && c.X < 6 && c.Y is >= 0 and < 4;
+        GroundMap map = GroundMap.Flood(new GroundCell(0, 1), 10, Open);
+
+        Assert.True(map.Reaches(new GroundCell(5, 3)));
+        Assert.Equal(new GroundCell(0, 1), map.PathTo(new GroundCell(5, 3))[0]);
+    }
 }

@@ -58,7 +58,7 @@ shape = SubResource("CircleShape2D_detect")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("6_n57wg")
-MaxHp = 20
+MaxHp = 120.0
 
 [node name="DamageFlash" type="Node" parent="." node_paths=PackedStringArray("Health", "Targets")]
 script = ExtResource("7_wexev")

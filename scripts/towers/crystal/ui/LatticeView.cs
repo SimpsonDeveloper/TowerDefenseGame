@@ -121,6 +121,9 @@ public partial class LatticeView : Control
 
     private Vector2 Centre(CellCoord coord) => Px(_camera.CenterOf(coord));
 
+    /// <summary>Where the middle of a slot is on screen.</summary>
+    public Vector2 ScreenOf(CellCoord coord) => GetGlobalTransformWithCanvas() * Centre(coord);
+
     private Vector2[] Triangle(CellCoord coord) => _camera.CornersOf(coord).Select(Px).ToArray();
 
     // ── drawing ──────────────────────────────────────────────────────────────────
