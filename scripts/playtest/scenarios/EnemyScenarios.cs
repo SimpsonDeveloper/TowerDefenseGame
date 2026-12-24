@@ -138,10 +138,11 @@ public sealed class WardsOnlyHoldWhatTouchesThem : IScenario
 
         await play.Press(Key.Key4);
         await play.ClickWorld(new Vector2(800, 700));
+        await play.ClickWorld(new Vector2(1100, 1350));   // in its way, but well inside the ring
         await play.LookAt(new Vector2(1000, 1100));
         await play.Shot("inside");
         EnemyNavController first = Brute(play);
-        await play.Until(() => turret.Hp < turret.MaxHp, 40, "a brute to hit the turret, the trail being behind it");
+        await play.Until(() => turret.Hp < turret.MaxHp, 40, "a brute to hit the turret, having noticed it before the trail");
         first.QueueFree();
 
         await play.ClickWorld(new Vector2(800, 1700));
