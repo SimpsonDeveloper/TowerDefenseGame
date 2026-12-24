@@ -31,6 +31,10 @@ window/stretch/mode="canvas_items"
 
 project/assembly_name="tower-defense-game"
 
+[editor]
+
+movie_writer/video_quality=0.4
+
 [input]
 
 swap_dimensions={

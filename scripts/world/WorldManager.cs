@@ -36,6 +36,9 @@ public partial class WorldManager : Node2D
     /// </summary>
     [Export] public PocketDimensionEnemySpawner PocketSpawner { get; set; }
 
+    /// <summary>Border around the small view, which would otherwise blend into the ground behind it.</summary>
+    [Export] public Panel InsetFrame { get; set; }
+
     /// <summary>
     /// Singleton accessor. WorldManager sits above both SubViewports — nodes
     /// inside either sub-viewport see a different GetViewport() than the root,
@@ -166,6 +169,9 @@ public partial class WorldManager : Node2D
         miniContainer.Position = miniPos;
         miniContainer.Size     = miniSize;
         miniContainer.ZIndex   = 1; // draw on top of main
+
+        InsetFrame.Position = miniPos;
+        InsetFrame.Size     = miniSize;
 
         // Both viewports handle input locally. The mini viewport's nodes have their
         // own input guards (e.g. PocketCameraController.InputEnabled) to stay inert.

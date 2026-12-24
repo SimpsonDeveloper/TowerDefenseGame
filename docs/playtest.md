@@ -44,8 +44,9 @@ and fills lattices. Each `Bot…` scenario is one plan. They are long, so they r
 powershell -ExecutionPolicy Bypass -File tools/playtest.ps1 -SkipUnit -Scenario BotFire,BotFrost,BotMixed,BotLazy
 ```
 
-The bot moves its mouse at about a person's speed. The result line says how far each got, and the run's log (`.jsonl`, one line per wave) is beside its
-other output. The target: a decent plan wins around wave 20, `BotLazy` does not.
+The bot moves its mouse at about a person's speed. The result line says how far each got, and the
+run's log (`.jsonl`, one line per wave) is beside its other output. The target: a decent plan wins
+around wave 20, `BotLazy` does not. `BotEndless` carries on past the win and checks that it ends.
 
 ## Writing a scenario
 
@@ -85,4 +86,6 @@ public sealed class TurretCanBePlaced : IScenario
 - Whether the game is fun, readable or well paced.
 - Frame rate. Runs are not in real time.
 - Sound.
+- A rare `FATAL` from `csharp_script.cpp: finalize` after a `RESULT PASS` line is Godot crashing as it
+  closes, not the game. Run it again.
 - Exact repeats: wave portals pick random spots, and bakes finish on their own threads.

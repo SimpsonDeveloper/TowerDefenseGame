@@ -11,8 +11,10 @@ public abstract class BotRun : IScenario
     public bool IsLong => true;
 
     private const double PhotoInterval = 25;
+    private const int FarEnough = 60;
 
     protected abstract BotPlan Plan { get; }
+    protected virtual bool Endless => false;
 
     public async Task Run(Playtest play)
     {
@@ -21,6 +23,13 @@ public abstract class BotRun : IScenario
         Bot bot = new(play, Plan);
         _ = Photograph(play);
         await bot.PlayUntil(() => play.Run.Wave > play.Run.Config.FinalWave);
+
+        if (Endless && play.Run.Phase == RunDirector.RunPhase.Won)
+        {
+            await play.ClickButton(play.Run, "Continue into endless");
+            await bot.PlayUntil(() => play.Run.Wave >= FarEnough);
+            play.Check(play.Run.Phase == RunDirector.RunPhase.Lost, $"endless ends before wave {FarEnough}");
+        }
 
         int charge = play.Turrets.Sum(t => t.Charge);
         play.Note($"{Plan.Name}: {play.Run.Phase} at wave {play.Run.Wave} after {play.Run.Elapsed:0}s, " +
@@ -48,6 +57,13 @@ public sealed class BotFire : BotRun { protected override BotPlan Plan { get; } 
 public sealed class BotFrost : BotRun { protected override BotPlan Plan { get; } = new("frost", 0, "SSQSSQ", "SSCCSS"); }
 
 public sealed class BotMixed : BotRun { protected override BotPlan Plan { get; } = new("mixed", 6, "SSCCSS", "EEQEAE", "RACQCC", "AARRAR"); }
+
+/// <summary>The strongest plan, carried on past the win until it falls.</summary>
+public sealed class BotEndless : BotRun
+{
+    protected override BotPlan Plan { get; } = new("endless", 0, "RRQRCR", "RRCCRC");
+    protected override bool Endless => true;
+}
 
 /// <summary>Builds turrets and never touches a lattice. It should not get far.</summary>
 public sealed class BotLazy : BotRun { protected override BotPlan Plan { get; } = new("lazy", 0, ""); }

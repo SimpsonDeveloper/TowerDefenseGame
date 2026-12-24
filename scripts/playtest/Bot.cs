@@ -47,6 +47,7 @@ public sealed class Bot
 
     public async Task PlayUntil(Func<bool> done)
     {
+        if (_play.PocketContainer.Position == Vector2.Zero) await _play.Press(Key.Tab);   // start from the overworld
         while (!done() && _play.Run.IsRunning)
         {
             await Gather(done);

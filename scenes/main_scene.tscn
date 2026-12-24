@@ -161,8 +161,9 @@ process_mode = 1
 [node name="SpawnFadeOverlay" type="CanvasLayer" parent="Pausable"]
 script = ExtResource("1_to7gp")
 
-[node name="WorldManager" type="Node2D" parent="Pausable" node_paths=PackedStringArray("OverworldContainer", "PocketDimensionContainer", "OverworldViewport", "PocketDimensionViewport", "PocketDimensionCamera", "OverworldCamera", "PocketSpawner")]
+[node name="WorldManager" type="Node2D" parent="Pausable" node_paths=PackedStringArray("OverworldContainer", "PocketDimensionContainer", "OverworldViewport", "PocketDimensionViewport", "PocketDimensionCamera", "OverworldCamera", "PocketSpawner", "InsetFrame")]
 script = ExtResource("0_wm")
+InsetFrame = NodePath("../InsetFrame")
 OverworldContainer = NodePath("../OverworldContainer")
 PocketDimensionContainer = NodePath("../PocketDimensionContainer")
 OverworldViewport = NodePath("../OverworldContainer/OverworldViewport")
@@ -403,6 +404,12 @@ CoordConfig = ExtResource("33_coordcfg")
 EnemyScene = ExtResource("40_s3172")
 PortalScene = ExtResource("41_lwwcw")
 EnemiesContainer = NodePath("../SpawnedEnemies")
+
+[node name="InsetFrame" type="Panel" parent="Pausable"]
+z_index = 2
+mouse_filter = 2
+theme = ExtResource("70_runtheme")
+theme_type_variation = &"InsetFrame"
 
 [node name="WaveTimerOverlay" type="CanvasLayer" parent="Pausable" node_paths=PackedStringArray("Spawner")]
 script = ExtResource("1_wto")
