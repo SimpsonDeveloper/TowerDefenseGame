@@ -40,6 +40,10 @@ public sealed class CombosReachOtherEnemies : IScenario
         states[0].Health.TakeDamage(1e6);
         await play.Frames(2);
         play.Check(states[1].State.Stacks(StateId.Chill) > 0, "a hexed enemy leaves its chill to its neighbours");
+        states[1].State.SetFlag(StateId.Mark, 5);
+        await play.Frames(2);
+        await play.LookAt(states[1].GetParent<Node2D>().GlobalPosition);
+        await play.Shot("icons");
     }
 }
 

@@ -51,6 +51,9 @@
 [ext_resource type="Script" path="res://scripts/ui/DebugToggle.cs" id="64_debug"]
 [ext_resource type="Script" path="res://scripts/run/OverworldDirector.cs" id="65_over"]
 [ext_resource type="PackedScene" path="res://scenes/enemy_raycast.tscn" id="66_hunter"]
+[ext_resource type="Script" path="res://scripts/world/InsetMarkers.cs" id="68_marks"]
+[ext_resource type="Script" path="res://scripts/run/ui/RunAlerts.cs" id="69_alerts"]
+[ext_resource type="Theme" path="res://resources/ui/run_theme.tres" id="70_runtheme"]
 
 [sub_resource type="Resource" id="Resource_ak604"]
 script = ExtResource("7_02d50")
@@ -113,6 +116,25 @@ script = ExtResource("67_log")
 Run = NodePath("..")
 Overworld = NodePath("../OverworldDirector")
 Wards = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/MiragePath")
+
+[node name="RunAlerts" type="CanvasLayer" parent="Run" node_paths=PackedStringArray("Run", "Towers", "Message")]
+layer = 55
+script = ExtResource("69_alerts")
+Run = NodePath("..")
+Towers = NodePath("../../Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager")
+Message = NodePath("Message")
+
+[node name="Message" type="Label" parent="Run/RunAlerts"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 90.0
+offset_bottom = 150.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("70_runtheme")
+theme_type_variation = &"Alert"
+text = "The core is under attack"
+horizontal_alignment = 1
 
 [node name="DebugToggle" type="Node" parent="Run" node_paths=PackedStringArray("Sliders")]
 script = ExtResource("64_debug")
@@ -314,7 +336,7 @@ BoundsMax = Vector2i(3, 3)
 PreGenerateAll = true
 
 [node name="PocketCamera" type="Camera2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension"]
-position = Vector2(1024, 1024)
+position = Vector2(960, 540)
 script = ExtResource("30_gnlsw")
 MinZoom = 1.0
 
@@ -371,6 +393,9 @@ LatticeEditor = NodePath("../../../../../WhenPaused/LatticeEditorLayer/CrystalLa
 
 [node name="SpawnedEnemies" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension"]
 
+[node name="InsetMarkers" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension"]
+script = ExtResource("68_marks")
+
 [node name="PocketDimensionEnemySpawner" type="Node2D" parent="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension" node_paths=PackedStringArray("ChunkManager", "EnemiesContainer")]
 script = ExtResource("39_hp8ga")
 ChunkManager = NodePath("../TerrainGen/ChunkManager")
@@ -383,6 +408,7 @@ EnemiesContainer = NodePath("../SpawnedEnemies")
 script = ExtResource("1_wto")
 Spawner = NodePath("../PocketDimensionContainer/PocketDimensionViewport/PocketDimension/PocketDimensionEnemySpawner")
 
+[connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/InsetMarkers" method="OnDimensionSwapped"]
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementManager" method="OnDimensionSwapped"]
 [connection signal="DimensionSwapped" from="Pausable/WorldManager" to="Pausable/PocketDimensionContainer/PocketDimensionViewport/PocketDimension/TowerPlacementUI" method="OnDimensionSwapped"]
 [connection signal="PlayerSpawned" from="Pausable/OverworldContainer/OverworldViewport/PlayerSpawner" to="Pausable/SpawnFadeOverlay" method="OnPlayerSpawned"]

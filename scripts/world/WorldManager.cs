@@ -44,7 +44,7 @@ public partial class WorldManager : Node2D
     public static WorldManager Instance { get; private set; }
 
     /// <summary>Fraction of window size used for the mini viewport (each axis).</summary>
-    [Export] public float MiniViewportScale { get; set; } = 0.25f;
+    [Export] public float MiniViewportScale { get; set; } = 0.34f;
 
     private PlayerController _overworldPlayer;
     private bool _overworldIsMain = true;
@@ -148,7 +148,7 @@ public partial class WorldManager : Node2D
     {
         _isDraggingMini = false;
         Vector2 windowSize = GetViewport().GetVisibleRect().Size;
-        Vector2 miniSize   = windowSize * MiniViewportScale;
+        Vector2 miniSize   = Vector2.One * Mathf.Round(windowSize.Y * MiniViewportScale);   // square, like the pocket
         // Bottom-left corner
         Vector2 miniPos    = new Vector2(0, windowSize.Y - miniSize.Y);
 
@@ -177,7 +177,11 @@ public partial class WorldManager : Node2D
         // Disable PocketCamera's own drag handler when it is the mini viewport;
         // WorldManager drives it via ApplyPan in that case.
         if (PocketDimensionCamera != null)
+        {
             PocketDimensionCamera.InputEnabled = !_overworldIsMain;
+            PocketDimensionCamera.SetInset(_overworldIsMain, miniSize);
+        }
+        OverworldCamera?.SetInset(!_overworldIsMain);
 
         // Enable player movement only in active world (probably not needed, but keeping it as commented)
         // if (OverworldPlayer != null)

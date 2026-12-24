@@ -379,7 +379,7 @@ public partial class Playtest : Node
     {
         Vector2 size = Screen.GetVisibleRect().Size;
         Rect2 usable = new Rect2(Vector2.Zero, size).Grow(-ScreenMargin);
-        Rect2 mini = new(0, size.Y * 0.7f, size.X * 0.3f, size.Y * 0.3f);   // the other world's inset
+        Rect2 mini = new(0, size.Y * 0.64f, size.X * 0.22f, size.Y * 0.36f);   // the other world's inset
         Vector2 screen = ToScreen(world);
         if (!usable.HasPoint(screen) || mini.HasPoint(screen)) await LookAt(world);
     }

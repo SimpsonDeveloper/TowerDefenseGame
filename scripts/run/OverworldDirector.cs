@@ -91,6 +91,9 @@ public partial class OverworldDirector : Node
         if (_untilHunter > 0 && Run.IsRunning) _untilHunter -= RestockInterval;
 
         SurveyGround();
+        FreeFromRock(_player);
+        foreach (Node2D hunter in _hunters)
+            if (IsAlive(hunter)) FreeFromRock(hunter);
         Prune(_crystals);
         Prune(_hunters);
 
@@ -154,6 +157,7 @@ public partial class OverworldDirector : Node
 
     /// <summary>Ground cell side: wide enough that anything can walk through an open one.</summary>
     private const float CellSize = 64f;
+    private const int RescueCells = 8;
 
     /// <summary>What the player can currently walk to. Refreshed as they move.</summary>
     public GroundMap Ground => _ground;
@@ -171,6 +175,18 @@ public partial class OverworldDirector : Node
     /// surveyed ground: head straight for them. Steps are between neighbouring open cells, so
     /// walking one never cuts a corner.
     /// </summary>
+    /// <summary>
+    /// Rock only blocks once its collision is built, a moment after the ground appears. Anything that
+    /// got into it by then would be shut in for good, so put it on the nearest open ground.
+    /// </summary>
+    private void FreeFromRock(Node2D body)
+    {
+        if (Chunks.GetTerrainTypeAtWorldPos(body.GlobalPosition) is not { } terrain || !terrain.HasCollision()) return;
+
+        GroundMap around = body == _player ? _ground : GroundMap.Flood(CellAt(body.GlobalPosition), RescueCells, IsOpen);
+        if (around.NearestOpen() is { } cell) body.GlobalPosition = CentreOf(cell);
+    }
+
     private Vector2? NextStepToPlayer(Vector2 from)
     {
         GroundCell cell = CellAt(from);

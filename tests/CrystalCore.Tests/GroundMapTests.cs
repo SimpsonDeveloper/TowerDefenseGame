@@ -69,5 +69,6 @@ public class GroundMapTests
 
         Assert.True(map.Reaches(new GroundCell(5, 3)));
         Assert.Equal(new GroundCell(0, 1), map.PathTo(new GroundCell(5, 3))[0]);
+        Assert.Equal(2, map.NearestOpen()?.X);
     }
 }

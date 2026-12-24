@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
+using towerdefensegame.scripts.terrain;
 
 namespace towerdefensegame.scripts.playtest.scenarios;
 
@@ -53,5 +54,62 @@ public sealed class DashOutrunsWalking : IScenario
             await play.Seconds(1.5);
         }
         play.Check(best > play.Player.MoveSpeed * 0.3f, $"dashed {best:0}px in about 0.25s");
+    }
+}
+
+/// <summary>Whatever ends up inside rock is put back on open ground instead of being shut in.</summary>
+public sealed class RockLetsGo : IScenario
+{
+    public async Task Run(Playtest play)
+    {
+        await play.Seconds(1);
+        Vector2 start = play.Player.GlobalPosition;
+        bool InRock(Vector2 at) => play.Overworld.Chunks.GetTerrainTypeAtWorldPos(at) is { } terrain && terrain.HasCollision();
+
+        // Well inside: rock 64px to every side as well.
+        Vector2? deep = null;
+        for (int ring = 1; ring < 60 && deep == null; ring++)
+            for (int turn = 0; turn < 48 && deep == null; turn++)
+            {
+                Vector2 at = start + Vector2.FromAngle(Mathf.Tau * turn / 48) * ring * 32;
+                Vector2[] around = { at, at + Vector2.Left * 64, at + Vector2.Right * 64, at + Vector2.Up * 64, at + Vector2.Down * 64 };
+                if (System.Array.TrueForAll(around, InRock)) deep = at;
+            }
+        if (deep is not { } rock) throw new PlaytestFailure("no rock near the start to test in");
+
+        play.Player.GlobalPosition = rock;
+        await play.Until(() => !InRock(play.Player.GlobalPosition), 2, "the player to be let out of the rock");
+        play.Check(play.Player.GlobalPosition.DistanceTo(rock) < 700, "it comes out nearby");
+    }
+}
+
+/// <summary>From the overworld, the inset shows the whole pocket and an alert says when it needs you.</summary>
+public sealed class PocketCallsForHelp : IScenario
+{
+    public bool StartsAtTitle => true;
+
+    public async Task Run(Playtest play)
+    {
+        await play.ClickButton(play.Run, "Two Fronts");
+        for (int i = 0; i < 5; i++) play.SpawnEnemy(new Vector2(900 + i * 220, 700 + i * 200));
+        await play.Seconds(0.5);
+
+        foreach (Vector2 corner in new[] { new Vector2(40, 40), new Vector2(2008, 2008) })
+        {
+            Vector2 at = play.PocketViewport.CanvasTransform * corner;
+            play.Check(new Rect2(Vector2.Zero, play.PocketViewport.Size).HasPoint(at), $"the inset reaches {corner}");
+        }
+
+        Label message = play.Run.GetNode<Label>("RunAlerts/Message");
+        play.Check(!message.Visible, "nothing is said while the core is safe");
+        play.Core.Health.TakeDamage(700);
+        await play.Frames(2);
+        play.Check(message.Visible, "an alert says the core is under attack");
+        await play.Shot("alert");
+
+        await play.EnterPocket();
+        await play.Frames(5);
+        await play.Shot("first-look");
+        play.Check(play.PocketCamera.Zoom.X >= 1f, "the pocket opens at full size");
     }
 }

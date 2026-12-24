@@ -83,6 +83,9 @@ public partial class TowerPlacementManager : Node2D
     /// <summary>Fired after a placed tower is removed. Carries the tile footprint it occupied.</summary>
     public event Action<IReadOnlyList<Vector2I>>? TowerRemoved;
 
+    /// <summary>Raised when enemies brought a tower down, not when the player took it away.</summary>
+    public event Action? TowerLost;
+
     /// <summary>
     /// A tower was clicked in Editing mode. The manager deliberately stops here: opening the
     /// crystal editor is a UI decision, and this node stays free of any dependency on it.
@@ -343,6 +346,7 @@ public partial class TowerPlacementManager : Node2D
         var tiles = new List<Vector2I>(fp.Tiles);
         FootprintTracker.Unregister(tower);
         TowerRemoved?.Invoke(tiles);
+        if (tower is TurretTower { Health.IsDead: true }) TowerLost?.Invoke();
     }
 
     private void OnDimensionSwapped(bool pocketIsMain)

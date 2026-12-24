@@ -17,6 +17,7 @@ public sealed class GroundMap
 
     private readonly Dictionary<GroundCell, (GroundCell Next, int Steps)> _reached = new();
     private readonly List<GroundCell> _cells = new();
+    private bool _startShut;
 
     public GroundCell Origin { get; }
 
@@ -31,7 +32,7 @@ public sealed class GroundMap
     /// </summary>
     private void StepOut(Func<GroundCell, bool> isOpen)
     {
-        const int Farthest = 3;
+        const int Farthest = 8;
         for (int ring = 1; ring <= Farthest && _cells.Count == 1; ring++)
             for (int dy = -ring; dy <= ring; dy++)
                 for (int dx = -ring; dx <= ring; dx++)
@@ -41,7 +42,11 @@ public sealed class GroundMap
                     _reached[cell] = (Origin, ring);
                     _cells.Add(cell);
                 }
+        _startShut = true;
     }
+
+    /// <summary>Where to put something standing in the start cell when that is not open ground.</summary>
+    public GroundCell? NearestOpen() => _startShut && _cells.Count > 1 ? _cells[1] : null;
 
     /// <summary>Fill outward from <paramref name="origin"/>, no further than <paramref name="radius"/> cells either way.</summary>
     public static GroundMap Flood(GroundCell origin, int radius, Func<GroundCell, bool> isOpen)

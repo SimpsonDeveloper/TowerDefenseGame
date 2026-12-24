@@ -44,7 +44,7 @@ public partial class WaveTimerOverlay : CanvasLayer
                 ? $"Wave {run.Wave} (endless)"
                 : $"Wave {run.Wave} of {run.Config.FinalWave}";
             _label.Text = $"{wave}\nArrives in {Spawner.SecondsRemaining:F0}s\nIncoming: {queued}\n" +
-                          $"Core: {run.Core.Health.Hp:F0}";
+                          $"Core: {run.Core.Health.Hp / run.Core.Health.MaxHp:P0}";
             return;
         }
 

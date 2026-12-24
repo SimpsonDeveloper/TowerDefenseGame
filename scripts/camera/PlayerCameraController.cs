@@ -15,6 +15,11 @@ public partial class PlayerCameraController : Camera2D
 	[Export] public bool SnapZoom { get; set; } = true;
 	
 	private Node2D _player;
+	/// <summary>Zoom while the overworld is the small inset, wide enough to see a hunter coming.</summary>
+	[Export] public float InsetZoom { get; set; } = 0.4f;
+
+	private bool _isInset;
+	private float _mainZoom;
 	private float _targetZoom;
 
 	public override void _Ready()
@@ -59,7 +64,16 @@ public partial class PlayerCameraController : Camera2D
 		else
 			_targetZoom += direction * ZoomSpeed;
 
-		_targetZoom = Mathf.Clamp(_targetZoom, MinZoom, MaxZoom);
+		_targetZoom = Mathf.Clamp(_targetZoom, _isInset ? InsetZoom : MinZoom, MaxZoom);
+	}
+
+	/// <summary>Zoom out while this is the inset, and back in when it fills the screen again.</summary>
+	public void SetInset(bool inset)
+	{
+		if (inset == _isInset) return;
+		_isInset = inset;
+		if (inset) (_mainZoom, _targetZoom) = (_targetZoom, InsetZoom);
+		else _targetZoom = _mainZoom;
 	}
 
 	/// <summary>Called via the PlayerSpawner.PlayerSpawned signal.</summary>

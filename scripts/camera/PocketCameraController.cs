@@ -36,13 +36,22 @@ public partial class PocketCameraController : Camera2D
         }
     }
 
+    /// <summary>World rectangle shown while this is the small inset: the whole pocket.</summary>
+    [Export] public Rect2 InsetView { get; set; } = new(0, 0, 2048, 2048);
+
+    private bool _isInset;
+    private float _insetZoom;
+    private Vector2 _mainPosition;
+    private float _mainZoom;
+
     private bool _edgeScrollEnabled;
     private bool _edgeScrollArmed;
     private float _targetZoom;
     private bool _isDragging;
     private Vector2 _lastMousePos;
 
-    public override void _Ready()
+    // Before _Ready: the world manager lays the views out while the scene is still starting.
+    public override void _EnterTree()
     {
         _targetZoom = Zoom.X;
     }
@@ -121,7 +130,28 @@ public partial class PocketCameraController : Camera2D
         else
             _targetZoom += direction * ZoomSpeed;
         
-        _targetZoom = Mathf.Clamp(_targetZoom, MinZoom, MaxZoom);
+        _targetZoom = Mathf.Clamp(_targetZoom, _isInset ? _insetZoom : MinZoom, MaxZoom);
+    }
+
+    /// <summary>
+    /// Show the whole pocket while it is the inset, <paramref name="size"/> pixels across, and go
+    /// back to where the player was looking when it fills the screen again.
+    /// </summary>
+    public void SetInset(bool inset, Vector2 size)
+    {
+        if (inset)
+        {
+            if (!_isInset) (_mainPosition, _mainZoom) = (Position, _targetZoom);
+            _insetZoom = Mathf.Min(size.X / InsetView.Size.X, size.Y / InsetView.Size.Y);
+            Position = InsetView.GetCenter();
+            _targetZoom = _insetZoom;
+        }
+        else if (_isInset)
+        {
+            (Position, _targetZoom) = (_mainPosition, _mainZoom);
+        }
+        _isInset = inset;
+        Zoom = Vector2.One * _targetZoom;
     }
 
     /// <summary>
