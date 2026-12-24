@@ -89,7 +89,7 @@ public partial class Tutorial : CanvasLayer
         new(null, "It is empty, so its shots are weak.\nClick the turret to open it.", Place.Pocket,
             () => Editor.Visible, () => OnScreen(Turret)) { Needs = () => Turret != null },
 
-        new(null, "Two crystals that touch make a combo.\nPut two rubies side by side.", Place.Pocket,
+        new(null, "Two crystals that touch make a combo.\nPut two rubies side by side. They are in for good:\nif the turret falls, they fall with it.", Place.Pocket,
             () => Turret.Shot.Shot.Count > 0,
             () => Editor.ScreenOf(Turret.Lattice.At(0, 0) == null ? new CellCoord(0, 0) : new CellCoord(0, 1)),
             () => AtLeast(CrystalKind.Ruby, 2)) { Needs = () => Editor.Visible },

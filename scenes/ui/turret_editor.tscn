@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://scripts/towers/crystal/ui/LatticeBoard.cs" id="LatticeBoard_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/core.png" id="core_texture2d"]
 
-[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Empty", "Done", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Scroll", "Rows", "RestHint", "Rest")]
+[node name="TurretEditor" type="Control" node_paths=PackedStringArray("Palette", "Title", "BoardFrame", "Board", "EnergyBar", "EnergyText", "Charge", "ChargeGain", "Done", "ShotTab", "BookTab", "BuildsTab", "PageHint", "Scroll", "Rows", "RestHint", "Rest")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -27,7 +27,6 @@ EnergyBar = NodePath("Margin/Columns/Middle/Energy/Bar")
 EnergyText = NodePath("Margin/Columns/Middle/Energy/Text")
 Charge = NodePath("Margin/Columns/Middle/Charge/Button")
 ChargeGain = NodePath("Margin/Columns/Middle/Charge/Gain")
-Empty = NodePath("Margin/Columns/Middle/Header/Empty")
 Done = NodePath("Margin/Columns/Right/Done")
 ShotTab = NodePath("Margin/Columns/Right/Tabs/Shot")
 BookTab = NodePath("Margin/Columns/Right/Tabs/Book")
@@ -83,11 +82,6 @@ layout_mode = 2
 theme_type_variation = &"Dim"
 text = "Left click puts it in"
 
-[node name="TakeOut" type="Label" parent="Margin/Columns/Left"]
-layout_mode = 2
-theme_type_variation = &"Dim"
-text = "Right click takes it out"
-
 [node name="Middle" type="VBoxContainer" parent="Margin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -109,13 +103,6 @@ theme_type_variation = &"Title"
 text = "Turret"
 size_flags_horizontal = 3
 size_flags_vertical = 4
-
-[node name="Empty" type="Button" parent="Margin/Columns/Middle/Header"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"SmallButton"
-focus_mode = 0
-text = "Take all out"
 
 [node name="Panel" type="PanelContainer" parent="Margin/Columns/Middle"]
 layout_mode = 2

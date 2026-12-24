@@ -8,9 +8,9 @@ using towerdefensegame.scripts.towers.crystal.core;
 namespace towerdefensegame.scripts.towers.crystal.ui;
 
 /// <summary>
-/// A turret's crystals as the player sees them: place or swap with the left button, take out with the
-/// right. Holding a crystal over a slot shows what it would make before it is spent. The crystals stay
-/// in one piece: a new one has to touch another, and one that holds others on cannot come out.
+/// A turret's crystals as the player sees them. They are in for good: nothing hands one back, so a dying
+/// turret cannot be emptied first. One put over another destroys it. Holding a crystal over a slot shows
+/// what it would make before it is spent. The crystals stay in one piece: a new one has to touch another.
 ///
 /// Lives in a half-size viewport that is shown doubled, so everything drawn here has the same chunky
 /// pixels as the rest of the game. <see cref="LatticeView"/> is the development tool's version, which
@@ -33,7 +33,7 @@ public partial class LatticeBoard : Control
     [Export] public Color Plate { get; set; } = new("0e0d13");
     [Export] public Color PlateNew { get; set; } = new("0046a8");
 
-    /// <summary>A crystal went in or came out.</summary>
+    /// <summary>A crystal went in.</summary>
     public event Action Changed;
 
     /// <summary>The mouse is over a different slot, so <see cref="Preview"/> may have changed.</summary>
@@ -79,40 +79,24 @@ public partial class LatticeBoard : Control
     }
 
     /// <summary>
-    /// Put a crystal in a slot, paid for from the purse, handing back the one it replaces. False if it
-    /// may not go there or there is none.
+    /// Put a crystal in a slot, paid for from the purse. One already there is destroyed. False if it may
+    /// not go there or there is none.
     /// </summary>
     public bool TryPlace(CellCoord slot, CrystalKind kind)
     {
         if (!CanPut(slot, kind) || !(_purse?.TryTake(kind) ?? true)) return false;
-        if (Lattice.At(slot.Row, slot.Col) is { } old) HandBack(old);
+        Lattice.Remove(slot.Row, slot.Col);
         Lattice.Place(slot.Row, slot.Col, kind);
         AfterEdit();
         return true;
     }
 
-    /// <summary>Take a crystal out and hand it back. False if others hang on it.</summary>
-    public bool TryTakeOut(CellCoord slot)
+    /// <summary>Put in whichever of these are missing, as far as they can be paid for.</summary>
+    public void Fill(IEnumerable<PlacedCrystal> crystals)
     {
-        if (!Lattice.CanTakeOut(slot.Row, slot.Col)) return false;
-        HandBack(Lattice.At(slot.Row, slot.Col));
-        AfterEdit();
-        return true;
-    }
-
-    /// <summary>Hand back everything in the turret and put these in instead, as far as they can be paid for.</summary>
-    public void Refill(IEnumerable<PlacedCrystal> crystals)
-    {
-        foreach (Cell cell in Lattice.Cells.ToList()) HandBack(cell);
         foreach (PlacedCrystal c in crystals)
             if (Lattice.CanPlace(c.Row, c.Col) && (_purse?.TryTake(c.Kind) ?? true)) Lattice.Place(c.Row, c.Col, c.Kind);
         AfterEdit();
-    }
-
-    private void HandBack(Cell cell)
-    {
-        Lattice.Remove(cell.Row, cell.Col);
-        _purse?.Give(cell.Kind);
     }
 
     private bool CanPut(CellCoord slot, CrystalKind kind) =>
@@ -164,12 +148,8 @@ public partial class LatticeBoard : Control
         if (@event is InputEventMouse mouse) Hover(SlotAt(mouse.Position));
         if (@event is not InputEventMouseButton { Pressed: true } click || _hover is not { } slot) return;
 
-        if (click.ButtonIndex == MouseButton.Left) TryPlace(slot, Selected);
-        else if (click.ButtonIndex == MouseButton.Right)
-        {
-            if (Lattice.At(slot.Row, slot.Col) != null && !TryTakeOut(slot)) _refusal = "Others hang on this one";
-        }
-        else return;
+        if (click.ButtonIndex != MouseButton.Left) return;
+        TryPlace(slot, Selected);
         AcceptEvent();
     }
 
@@ -215,7 +195,8 @@ public partial class LatticeBoard : Control
         foreach (EdgeOp op in shown.Ops) DrawFlow(op);
         foreach (EdgeOp op in shown.Ops) DrawName(op);
         if (_hover is not { } hovered) return;
-        DrawOutline(Shrunk(hovered, 0.94f), _refusal == null ? SlotHover : NoFlow, 2);
+        bool destroys = Preview != null && Lattice.At(hovered.Row, hovered.Col) != null;
+        DrawOutline(Shrunk(hovered, 0.94f), _refusal == null && !destroys ? SlotHover : NoFlow, 2);
         if (_refusal != null) DrawPlate(CentreOf(hovered), _refusal, Plate, NoFlow);
     }
 

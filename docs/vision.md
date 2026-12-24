@@ -36,7 +36,7 @@ The crystal upgrade system is what makes the game unique. It gets the most depth
 | Winning | Takes all three: smart exploration, smart crystal combos and well-placed wards. Neglect one and you lose | Yours |
 | Crystals in a turret | One connected piece, no loose ones | Yours |
 | Economy | Two resources, both from exploring. Ore pays for turrets and wards, crystals only go inside turrets. Defending never pays: it keeps you alive. Not built yet | Yours |
-| Crystal cost | Placing one uses one you harvested; removing it returns it | Claude's, easy to change |
+| Crystals are an investment | Once in a turret they never come back out, and they are lost with it | Yours |
 
 Questions to you are kept to a minimum: playable builds first.
 

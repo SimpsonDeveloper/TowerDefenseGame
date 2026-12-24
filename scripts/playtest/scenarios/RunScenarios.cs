@@ -1,3 +1,5 @@
+using towerdefensegame.scripts.towers.crystal.core;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
@@ -65,7 +67,7 @@ public sealed class RunIsWonThenEndless : IScenario
     }
 }
 
-/// <summary>In a run, turrets and crystals are paid for out of what was harvested, and given back.</summary>
+/// <summary>In a run, turrets and crystals are paid for out of what was harvested, and never given back.</summary>
 public sealed class CrystalsCostWhatYouHarvest : IScenario
 {
     public bool StartsAtTitle => true;
@@ -92,14 +94,21 @@ public sealed class CrystalsCostWhatYouHarvest : IScenario
         await play.ClickButton(play.Editor, "Use");
         int inside = turret.Lattice.Cells.Count;
         play.Check(inside > 0 && play.Purse.Total == before - inside, "filling it uses crystals");
-        await play.ClickButton(play.Editor, "Take all out");
-        play.Check(play.Purse.Total == before, "taking them out hands them back");
+        CrystalKind other = Enum.GetValues<CrystalKind>().First(k => play.Purse.Count(k) > 0 && k != turret.Lattice.At(0, 0).Kind);
+        await play.ClickButton(play.Editor, other.ToString());
+        await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 0)));
+        play.Check(turret.Lattice.At(0, 0).Kind == other && play.Purse.Total == before - inside - 1, "one put over another destroys it");
         await play.ClickButton(play.Editor, "Done");
+
+        int left = play.Purse.Total;
+        await play.Press(Key.Key2);
+        await play.ClickWorld(new Vector2(1024, 1024), MouseButton.Right);
+        play.Check(play.Turrets.Count == 0 && play.Purse.Total == left, "taking the turret down gives nothing back");
 
         play.Purse.TryTakeAny(play.Purse.Total);
         await play.Press(Key.Key2);
         await play.ClickWorld(new Vector2(1300, 1024));
-        play.Check(play.Turrets.Count == 1, "with nothing left, no turret is built");
+        play.Check(play.Turrets.Count == 0, "with nothing left, no turret is built");
         await play.Shot("broke");
     }
 }

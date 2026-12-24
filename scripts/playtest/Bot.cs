@@ -21,8 +21,6 @@ public sealed record BotPlan(string Name, Vector2[] Trail, params string[] Latti
     /// <summary>Slots in filling order, matching the letters of a lattice. A row opens with each charge.</summary>
     public static readonly (int Row, int Col)[] Order =
         { (0, 0), (0, 1), (1, 1), (0, 2), (1, 2), (2, 2), (2, 1), (3, 1), (3, 2), (4, 2) };
-
-    public string For(int turret) => Lattices[turret % Lattices.Length];
 }
 
 /// <summary>
@@ -38,6 +36,7 @@ public sealed class Bot
     private readonly Playtest _play;
     private readonly BotPlan _plan;
     private readonly HashSet<Vector2> _noRoom = new();
+    private readonly Dictionary<TurretTower, string> _lattices = new();
     private readonly Vector2 _home;
 
     public Bot(Playtest play, BotPlan plan)
@@ -148,7 +147,7 @@ public sealed class Bot
         for (int i = 0; i < _play.Turrets.Count; i++)
         {
             TurretTower turret = _play.Turrets[i];
-            string plan = _plan.For(i);
+            string plan = LatticeOf(turret);
             double cost = 0;
             for (int c = 0; c < plan.Length; c++)
             {
@@ -156,10 +155,23 @@ public sealed class Bot
                 CrystalKind kind = KindFor(plan[c]);
                 cost += CrystalStats.Default.Cost(kind);
                 if (!turret.Lattice.Mask.IsUsable(row, col) || cost > turret.CoreEnergy * 0.75) break;
-                if (turret.Lattice.At(row, col)?.Kind != kind) gaps.Add((turret, new CellCoord(row, col), kind));
+                if (turret.Lattice.At(row, col) == null) gaps.Add((turret, new CellCoord(row, col), kind));
             }
         }
         return gaps;
+    }
+
+    /// <summary>
+    /// The lattice a turret was given when it was built. It keeps it, since crystals never come back out:
+    /// a new one gets whichever the turrets still standing have least of.
+    /// </summary>
+    private string LatticeOf(TurretTower turret)
+    {
+        if (_lattices.TryGetValue(turret, out string lattice)) return lattice;
+        foreach (TurretTower gone in _lattices.Keys.Where(t => !Alive(t)).ToList()) _lattices.Remove(gone);
+        lattice = _plan.Lattices.MinBy(l => _lattices.Values.Count(used => used == l));
+        _lattices[turret] = lattice;
+        return lattice;
     }
 
     private HashSet<CrystalKind> Wanted() => Gaps().Select(g => g.Kind).ToHashSet();

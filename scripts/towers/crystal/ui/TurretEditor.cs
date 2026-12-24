@@ -31,7 +31,6 @@ public partial class TurretEditor : Control
     [Export] public Label EnergyText { get; set; }
     [Export] public Button Charge { get; set; }
     [Export] public Label ChargeGain { get; set; }
-    [Export] public Button Empty { get; set; }
     [Export] public Button Done { get; set; }
 
     [ExportGroup("Pages")]
@@ -72,7 +71,6 @@ public partial class TurretEditor : Control
         Board.Changed += OnBoardChanged;
         Board.HoverChanged += () => { if (_turret != null && ShotTab.ButtonPressed) ShowPage(); };
         Charge.Pressed += OnCharge;
-        Empty.Pressed += () => Board.Refill([]);
         Done.Pressed += Close;
     }
 
@@ -198,7 +196,6 @@ public partial class TurretEditor : Control
         Charge.Text = price is { } cost ? (_purse.Free ? "Charge up" : $"Charge up  {cost} crystals") : "Fully charged";
         Charge.Disabled = price is not { } needed || !_purse.CanTakeAny(needed);
         ChargeGain.Visible = price != null;
-        Empty.Disabled = _turret.Lattice.Cells.Count == 0;
     }
 
     // ── Pages ────────────────────────────────────────────────────────────────────
@@ -261,15 +258,22 @@ public partial class TurretEditor : Control
         row.Picked += () => Build(build);
     }
 
-    /// <summary>What is already in the turret comes back first, so it counts toward the price.</summary>
-    private bool CanBuild(ReadyBuild build) =>
-        build.Crystals.All(c => _turret.Lattice.Mask.IsUsable(c.Row, c.Col))
-        && (_purse.Free || build.Crystals.GroupBy(c => c.Kind).All(
-            kind => _purse.Count(kind.Key) + _turret.Lattice.Cells.Count(c => c.Kind == kind.Key) >= kind.Count()));
+    /// <summary>
+    /// A build only adds: everything already in the turret has to be part of it, and the rest paid for.
+    /// </summary>
+    private bool CanBuild(ReadyBuild build)
+    {
+        Lattice lattice = _turret.Lattice;
+        List<PlacedCrystal> missing = build.Crystals.Where(c => lattice.At(c.Row, c.Col)?.Kind != c.Kind).ToList();
+        return missing.Count > 0
+            && missing.Count + lattice.Cells.Count == build.Crystals.Count
+            && missing.All(c => lattice.CanPlace(c.Row, c.Col))
+            && (_purse.Free || missing.GroupBy(c => c.Kind).All(kind => _purse.Count(kind.Key) >= kind.Count()));
+    }
 
     private void Build(ReadyBuild build)
     {
-        Board.Refill(build.Crystals);
+        Board.Fill(build.Crystals);
         ShotTab.ButtonPressed = true;
     }
 

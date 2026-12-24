@@ -68,10 +68,4 @@ public partial class CrystalPurse : Node
         if (Free) return;
         for (int i = 0; i < amount; i++) _inventory?.AddItem(_ids[kind]);
     }
-
-    public void GiveAll(Lattice lattice)
-    {
-        if (lattice == null) return;
-        foreach (Cell cell in lattice.Cells.ToList()) Give(cell.Kind);
-    }
 }

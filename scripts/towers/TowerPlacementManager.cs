@@ -180,8 +180,6 @@ public partial class TowerPlacementManager : Node2D
     /// tower's <c>Destroyed</c> event.</summary>
     public void DestroyTower(Node2D tower)
     {
-        // Taken down by choice, it gives its crystals back. One an enemy kills does not.
-        if (tower is TurretTower turret) Purse?.GiveAll(turret.Lattice);
         if (tower is ITowerPlaceable placeable)
             placeable.Destroy();
     }

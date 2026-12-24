@@ -86,27 +86,28 @@ public sealed class EditCrystals : IScenario
         await play.ClickScreen(play.Editor.ScreenOf(far));
         play.Check(turret.Lattice.At(0, 4) == null, "a crystal that touches no other is refused");
         await play.Shot("refused");
-        await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 2)));
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 1)), MouseButton.Right);
-        play.Check(turret.Lattice.Cells.Count == 3, "one that holds others on cannot be taken out");
+        play.Check(turret.Lattice.Cells.Count == 2, "a crystal cannot be taken out");
         await play.Press(Key.Key4);
+        await play.HoverScreen(play.Editor.ScreenOf(new CellCoord(0, 0)));
+        await play.HoverScreen(play.Editor.ScreenOf(new CellCoord(0, 1)));
+        await play.Shot("destroys");
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 1)));
-        play.Check(turret.Lattice.At(0, 1).Kind == CrystalKind.Citrine, "but it can be swapped for another");
+        play.Check(turret.Lattice.At(0, 1).Kind == CrystalKind.Citrine, "but another can be put in its place");
+        await play.ClickButton(play.Editor, "Builds");
+        play.Check(play.Editor.Rows.GetChildren().OfType<BuildRow>().All(r => r.Use.Disabled), "no build may replace what is there");
         await play.Press(Key.Key1);
         await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 1)));
-        await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 2)), MouseButton.Right);
 
         await play.Press(Key.Key4);
         await play.ClickButton(play.Editor, "Combos");
         await play.Shot("combos");
         play.Check(play.Editor.Rows.GetChildCount() == 6 && play.Editor.Rest.GetChildCount() == 15,
             "it lists every combo, those of the picked crystal first");
-        await play.ClickScreen(play.Editor.ScreenOf(new CellCoord(0, 1)), MouseButton.Right);
-        play.Check(turret.Lattice.Cells.Count == 1, "right-click takes one out");
 
         await play.ClickButton(play.Editor, "Builds");
         await play.ClickButton(play.Editor, "Use");
-        play.Check(turret.Lattice.Cells.Count == 3, "a ready build replaces what was there");
+        play.Check(turret.Lattice.Cells.Count == 3, "a ready build adds what is missing");
         await play.ClickButton(play.Editor, "Charge up");
         await play.Shot("editor");
 
