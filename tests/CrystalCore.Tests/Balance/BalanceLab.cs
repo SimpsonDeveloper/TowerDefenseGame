@@ -29,8 +29,8 @@ public static class BalanceLab
     {
         new("pack", 6, 75, 0, 60, 300),
         new("line", 3, 200, 180, 100, 220),
-        new("brute", 2, 500, 0, 150, 140, 0.85),
-        new("titan", 1, 2200, 600, 400, 110, 0.7),
+        new("brute", 2, 500, 0, 150, 140, 0.95),
+        new("titan", 1, 2200, 600, 400, 110, 0.85),
     };
 
     private sealed class Walker : IEnemyVitals

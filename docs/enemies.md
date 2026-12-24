@@ -8,8 +8,8 @@ A run takes smart exploration, smart crystals and well-placed wards. Enemies are
 |---|---|---|---|
 | Skitter | Swarm | Fast, in packs | Sapphire: frost slows them |
 | Chonky | Line | A shield in front of its health; turns on turrets from 450px | Citrine: lightning switches the shield off |
-| Grasper | Brute | Armour turns away 85% of damage; goes for turrets from 650px | Emerald: any acid on it opens the armour |
-| Titan | Boss, waves 10 and 20 | 70% armour, a shield, and it goes for turrets from 900px | Emerald first |
+| Grasper | Brute | Armour turns away 95% of damage; goes for turrets from 650px | Emerald: any acid on it opens the armour |
+| Titan | Boss, waves 10 and 20 | 85% armour, a shield, and it goes for turrets from 900px | Emerald first |
 
 Numbers live in `assets/enemies/*.tres`. The coming-wave panel shows each kind's answer as a crystal
 (`EnemyType.Weakness`), and `BalanceTests.TheNamedWeaknessIsReal` keeps that honest.

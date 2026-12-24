@@ -21,7 +21,7 @@ public sealed record WaveTuning(
     double BudgetStart = 3, double BudgetPerWave = 0.95,
     double SwarmCost = 1, double LineCost = 2.5, double BruteCost = 5,
     int BossEvery = 10,
-    double HpGrowth = 1.065);
+    double HpGrowth = 1.055);
 
 /// <summary>What arrives on each wave. Waves count from 1. Pure, so it can be tested and simulated.</summary>
 public static class WavePlan
